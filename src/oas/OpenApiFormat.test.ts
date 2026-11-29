@@ -17,6 +17,22 @@ describe('OpenApiFormat', () => {
       expect(oas.info.title).toStrictEqual('CRM API')
       expect(oas).toMatchSnapshot()
     })
+
+    it('should retain the original method map while filtering the document', () => {
+      expect(oasFormatter.supportedMethodsByPath['/crm/companies']).toContain('GET')
+      expect(oasFormatter.supportedMethodsByPath['/crm/companies']).toContain('POST')
+    })
+
+    it('should retain methods omitted by a method filter for fuzzing', async () => {
+      const formatter = new OpenApiFormatter()
+      const filtered = await formatter.filter({
+        inputFile: '__tests__/fixtures/unsupported-methods.openapi.yml',
+        filterFile: '__tests__/fixtures/unsupported-methods-filter.json'
+      })
+      expect(Object.keys(filtered.paths['/customers'] || {})).toContain('get')
+      expect(Object.keys(filtered.paths['/customers'] || {})).not.toContain('post')
+      expect(formatter.supportedMethodsByPath['/customers']).toEqual(['GET', 'POST'])
+    })
   })
 
   describe('changeCase', () => {

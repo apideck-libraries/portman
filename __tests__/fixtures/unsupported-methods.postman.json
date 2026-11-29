@@ -1,0 +1,40 @@
+{
+  "info": {
+    "name": "Unsupported methods fixture",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "GET /customers",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/customers",
+          "host": ["{{baseUrl}}"],
+          "path": ["customers"]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "fixture-token", "type": "string" }]
+        }
+      }
+    },
+    {
+      "name": "POST /customers",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/customers",
+          "host": ["{{baseUrl}}"],
+          "path": ["customers"]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "post-token", "type": "string" }]
+        }
+      }
+    }
+  ]
+}

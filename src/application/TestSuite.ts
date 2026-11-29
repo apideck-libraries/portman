@@ -213,6 +213,17 @@ export class TestSuite {
             if (matchCodes.length > 0) {
               // Configured an openApiResponse, generate variations for the matched response codes
               this.variationWriter.add(pmOperation, oaOperation, variationTest)
+            } else if (
+              variationTest.variations.some(variation =>
+                (variation.fuzzing || []).some(fuzz =>
+                  (fuzz.requestMethods || []).some(
+                    config => config.unsupportedMethods?.enabled === true
+                  )
+                )
+              )
+            ) {
+              // Method fuzzing may explicitly assert a response that is not in the OpenAPI spec.
+              this.variationWriter.add(pmOperation, oaOperation, variationTest, undefined, true)
             }
             // Configured an openApiResponse, but it doesn't exist in OpenAPI, do nothing
           }
@@ -295,8 +306,19 @@ export class TestSuite {
     openApiResponseCode: string | undefined,
     openApiContentType?: string | undefined
   ): PostmanMappedOperation => {
-    // Early exit if no responses defined
-    if (!oaOperation.schema?.responses) return pmOperation
+    const optStatusCode = contractTest['statusCode']
+    const shouldAssertExplicitStatus =
+      optStatusCode?.enabled === true &&
+      optStatusCode.code !== undefined &&
+      !inOperations(pmOperation, optStatusCode?.excludeForOperations)
+
+    // An explicit status assertion does not need a matching OpenAPI response object.
+    if (!oaOperation.schema?.responses) {
+      if (shouldAssertExplicitStatus) {
+        pmOperation = testResponseStatusCode(optStatusCode, pmOperation, this.config?.globals)
+      }
+      return pmOperation
+    }
 
     // Only support 2xx response checks - Happy path
     let response = Object.entries(oaOperation.schema.responses).filter(res =>
@@ -315,7 +337,12 @@ export class TestSuite {
     }
 
     // No response object matching
-    if (!response[0]?.[1]) return pmOperation
+    if (!response[0]?.[1]) {
+      if (shouldAssertExplicitStatus) {
+        pmOperation = testResponseStatusCode(optStatusCode, pmOperation, this.config?.globals)
+      }
+      return pmOperation
+    }
 
     const responseKey = response[0][0]
     const responseCode = parseInt(responseKey) as number
@@ -323,7 +350,6 @@ export class TestSuite {
 
     // List excludeForOperations
     const optStatusSuccess = contractTest['statusSuccess']
-    const optStatusCode = contractTest['statusCode']
     const optResponseTime = contractTest['responseTime']
     const optContentType = contractTest['contentType']
     const optJsonBody = contractTest['jsonBody']

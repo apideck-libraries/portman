@@ -6,6 +6,7 @@ import { getConfig } from '../lib'
 import { OpenApiParser } from '../oas'
 import { PostmanParser } from '../postman'
 import { omitKeys, PortmanError } from '../utils'
+import { validate } from '../utils/PortmanConfig.validator'
 
 describe('TestSuite Variations', () => {
   let postmanParser: PostmanParser
@@ -45,6 +46,56 @@ describe('TestSuite Variations', () => {
   it('should generateVariationTests for variations', () => {
     testSuite.generateVariationTests()
     expect(omitKeys(testSuite.collection.toJSON(), ['id', '_postman_id'])).toMatchSnapshot()
+  })
+})
+
+describe('TestSuite Variations unsupported methods', () => {
+  it('generates one request for each undocumented method when 405 is not documented', async () => {
+    const oasParser = new OpenApiParser()
+    await oasParser.convert({ inputFile: '__tests__/fixtures/unsupported-methods.openapi.yml' })
+
+    const configResult = await getConfig(
+      '__tests__/fixtures/portman-config-unsupported-methods.json'
+    )
+    expect(Either.isRight(configResult)).toBe(true)
+    if (Either.isLeft(configResult)) return
+    const validationResult = validate(configResult.right)
+    expect(Either.isRight(validationResult)).toBe(true)
+    if (Either.isLeft(validationResult)) return
+
+    const postmanCollection = JSON.parse(
+      fs.readFileSync('__tests__/fixtures/unsupported-methods.postman.json').toString()
+    )
+    const postmanParser = new PostmanParser({
+      collection: new Collection(postmanCollection),
+      oasParser
+    })
+    const testSuite = new TestSuite({
+      oasParser,
+      postmanParser,
+      config: validationResult.right,
+      options: { includeTests: true }
+    })
+    testSuite.variationWriter = new VariationWriter({
+      testSuite,
+      variationFolderName: 'Variations'
+    })
+
+    testSuite.generateVariationTests()
+
+    const generatedFolders = (testSuite.collection.toJSON().item as any[]).find(
+      item => item.name === 'Variations'
+    )?.item
+    const generated = generatedFolders?.flatMap(item => item.item || [item])
+    expect(generated).toHaveLength(4)
+    expect(generated?.map(item => item.request.method)).toEqual(['PUT', 'PATCH', 'DELETE', 'TRACE'])
+    expect(generated?.every(item => item.request.auth?.type === 'bearer')).toBe(true)
+    expect(
+      generated?.every(item => item.request.header.some(header => header.key === 'X-Test'))
+    ).toBe(true)
+    const generatedTests = generated?.[0]?.event?.find(event => event.listen === 'test')?.script
+      ?.exec
+    expect(generatedTests?.join('\n')).toContain('equal(405)')
   })
 })
 
