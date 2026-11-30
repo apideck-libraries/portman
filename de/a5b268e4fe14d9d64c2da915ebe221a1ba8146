@@ -1,0 +1,19 @@
+.github/workflows/tests.yml
+  s_cad021fa7100b9::t_074f1da8faf899 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dea5b268e4fe14d9d64c2da915ebe221a1ba8146",
+  "prompts": {},
+  "sessions": {
+    "s_cad021fa7100b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f549533a-acb6-487f-8310-0c4b1dca9bc1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    }
+  }
+}
