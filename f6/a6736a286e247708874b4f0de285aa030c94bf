@@ -1,0 +1,19 @@
+src/__tests__/PortmanNewmanExitCode.test.ts
+  s_aa04c40a309521::t_c91e5340e3b918 45-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f6a6736a286e247708874b4f0de285aa030c94bf",
+  "prompts": {},
+  "sessions": {
+    "s_aa04c40a309521": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3f16ee2e-aa0d-4bea-b763-61498ebc5193",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    }
+  }
+}
