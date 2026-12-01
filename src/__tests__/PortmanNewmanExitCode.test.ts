@@ -42,7 +42,8 @@ describe('Portman.runNewmanSuite() exit code', () => {
       '__tests__/fixtures/crm.postman.json',
       expect.any(String),
       undefined,
-      { abortOnFailure: false }
+      { abortOnFailure: false },
+      expect.objectContaining({ jsonReport: undefined })
     )
     expect(exitSpy).toHaveBeenCalledWith(1)
   })
