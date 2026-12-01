@@ -55,5 +55,3 @@ For an `apiKey` security scheme, replace the invalid-credentials overwrite with:
 - It only tests what's in the spec. Endpoints the spec doesn't list stay invisible to it.
 - Authorization between users (OWASP API1 and API5, who can see whose data) needs variations you write, with real test users per tenant: for example, request another tenant's resource with your token and expect a 403 or 404.
 - It never proves an API is secure, only that it matches the spec.
-- It is not a penetration test. In a pentest, a person tries to break in, and buyers and auditors expect injection, SSRF and business-logic testing. Portman does none of these.
-- For SOC 2 or ISO 27001 evidence, describe the results as an automated API security test report. That claim is accurate.
