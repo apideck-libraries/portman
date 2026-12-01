@@ -21,54 +21,27 @@ export const renderChainPath = (path: string, legacyMode = false): string => {
   return safePath
     .replace(/\./g, '?.')
     .replace(/\[+/g, '?.[')
-    .replace(/\?\.\?\.+/g, '?.')
+    .replace(/\?\.\?\.+\//g, '?.')
 }
 
-export const detectUnsafeCharacters = (path: string): boolean => {
-  // If path is wrapped in quotes already, it's safe/handled
+export const detectUnsafeCharacters = (segment: string): boolean => {
+  if (!segment) return false
+  // If segment is already wrapped in quotes or is a pure number/array index, it's safe
   if (
-    (path.startsWith("'") && path.endsWith("'")) ||
-    (path.startsWith('"') && path.endsWith('"'))
+    (segment.startsWith("'") && segment.endsWith("'")) ||
+    (segment.startsWith('"') && segment.endsWith('"')) ||
+    /^\d+$/.test(segment) ||
+    segment === '*'
   ) {
     return false
   }
 
-  // Check if a segment is a valid JS identifier (/^[A-Za-z_$][\w$]*$/)
+  // Check if segment is a valid JS identifier (/^[A-Za-z_$][\w$]*$/)
   const isValidIdentifier = (str: string): boolean => {
     return /^[A-Za-z_$][\w$]*$/.test(str)
   }
 
-  // Get string between brackets
-  const getStringBetweenBrackets = (str: string): string => {
-    const start = str.indexOf('[')
-    const end = str.indexOf(']')
-    return str.slice(start + 1, end)
-  }
-
-  // Detect if the path is within brackets
-  const regexCharacterInBrackets = /\[.*?\]/g
-  const matches = path.match(regexCharacterInBrackets)
-  if (matches) {
-    for (const match of matches) {
-      let str = getStringBetweenBrackets(match)
-      if (
-        (str.startsWith("'") && str.endsWith("'")) ||
-        (str.startsWith('"') && str.endsWith('"'))
-      ) {
-        str = str.slice(1, -1)
-      }
-      if (!isValidIdentifier(str)) {
-        return true
-      }
-    }
-  }
-
-  // If it's a dotted segment or top-level path
-  if (!isValidIdentifier(path)) {
-    return true
-  }
-
-  return false
+  return !isValidIdentifier(segment)
 }
 
 export const renderSafeFullPath = (path: string): string => {
@@ -92,52 +65,64 @@ export const renderSafeFullPath = (path: string): string => {
 }
 
 export const renderBracketPath = (path: string): string => {
-  const s = path.split('.')
-  if (s.length === 1) {
-    if (detectUnsafeCharacters(path)) {
-      return `["${path}"]`
-    }
-    return path
-  }
+  // Handle leading/root cases
+  if (path === '.') return '.'
 
-  let newPath = ``
-  for (let index = 0; index < s.length; index++) {
-    const nextPath = s[index]
+  // Clean up any leading jsonData prefix if present for uniform parsing
+  const cleanPath = path.startsWith('jsonData.') ? path.replace('jsonData.', '') : path
 
-    // Split path into parts per brackets
-    const p = nextPath.split('[')
+  const parts = cleanPath.split('.')
+  let result = ''
 
-    // Single path part (no brackets found)
-    if (p.length === 1) {
-      if (detectUnsafeCharacters(nextPath)) {
-        newPath += `["${nextPath}"].`
-      } else if (nextPath.includes(']')) {
-        newPath += `[${nextPath}.`
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i]
+
+    // Handle parts that contain brackets, e.g., data[0].name or data[0]['hydra:member'] or [0].id
+    const subParts = part.split(/(\[.*?\])/g).filter(Boolean)
+
+    for (let j = 0; j < subParts.length; j++) {
+      const sub = subParts[j]
+
+      if (sub.startsWith('[') && sub.endsWith(']')) {
+        // Inside brackets
+        const inner = sub.slice(1, -1)
+        if (
+          (inner.startsWith("'") && inner.endsWith("'")) ||
+          (inner.startsWith('"') && inner.endsWith('"'))
+        ) {
+          result += sub
+        } else if (/^\d+$/.test(inner) || inner === '*') {
+          result += sub
+        } else {
+          // Unquoted property inside brackets (e.g. [hydra:totalItems] or [first name])
+          result += `["${inner}"]`
+        }
       } else {
-        newPath += `${nextPath}.`
+        // Dotted property segment
+        if (detectUnsafeCharacters(sub)) {
+          result += `["${sub}"]`
+        } else {
+          if (result && !result.endsWith('[') && !result.endsWith('.')) {
+            result += '.'
+          }
+          result += sub
+        }
       }
     }
 
-    // Multiple path parts (split by brackets)
-    let newPart = ``
-    for (let partIndex = 0; partIndex < p.length; partIndex++) {
-      const nextPart = p[partIndex]
-
-      if (detectUnsafeCharacters(nextPart)) {
-        newPart += `["${nextPart}"]`
-      } else if (nextPart.includes(']')) {
-        newPart += `[${nextPart}`
-      } else {
-        newPart += `${nextPart}`
+    if (i < parts.length - 1) {
+      if (!result.endsWith('.')) {
+        result += '.'
       }
     }
-
-    // Check every nextPath to see if it is unsafe
-    if (p.length > 1) {
-      newPath += `${newPart}.`
-    }
   }
-  return newPath.slice(0, -1).replace(/\.$/, '')
+
+  // Re-attach jsonData prefix if original path had it
+  if (path.startsWith('jsonData.')) {
+    return `jsonData.${result}`
+  }
+
+  return result
 }
 
 export const sanitizeKeyForVar = (key: string): string => {
