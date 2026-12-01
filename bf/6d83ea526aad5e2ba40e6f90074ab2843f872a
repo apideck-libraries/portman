@@ -1,0 +1,43 @@
+CHANGELOG.md
+  s_4de861b9446b0a::t_e7dbdb78b5981f 6-9
+README.md
+  s_4de861b9446b0a::t_644fc034684af1 183-184,994-1007
+package-lock.json
+  s_066d9a1d163e99::t_15f461c938bba8 3,9,12,24,65-68,70,1179-1181,1394,1409-1411,1413,1422,1434,1592-1594,1612-1614,1632-1634,1652-1654,1672-1674,1692-1694,1712-1714,1732-1734,1939-1941,1959-1961,1979-1981,1999-2001,2019-2021,2039-2041,2059-2061,2079-2081,2286-2288,2310-2312,2334-2336,2358-2360,2382-2384,2406-2408,2895-2897,2912-2914,2929-2931,2946-2948,2963-2965,2980-2982,2997-2999,3014-3016,3031-3033,3048-3050,3989-3991,3993,4259,4272,4358-4360,5253-5255,5650-5652,6265-6267,6464-6466,6469,6739-6741,6801-6803,7149-7151,7153,7849,7868,9114
+package.json
+  s_4de861b9446b0a::t_398fb56c19583b 3,50,62
+src/__tests__/PortmanNewmanExitCode.test.ts
+  s_4de861b9446b0a::t_0d58751aac6f0f 1-58
+src/application/newman/runNewmanWith.test.ts
+  s_4de861b9446b0a::t_06a08b559809cc 126-171
+src/index.ts
+  s_4de861b9446b0a::t_643765973dedb5 8,158
+src/utils/promptInit.test.ts
+  s_4de861b9446b0a::t_3f4564d5344d9b 1-55
+src/utils/promptInit.ts
+  s_4de861b9446b0a::t_b8ad0651b16c7e 18-36,38-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bf6d83ea526aad5e2ba40e6f90074ab2843f872a",
+  "prompts": {},
+  "sessions": {
+    "s_066d9a1d163e99": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "739974dc-accd-4a52-9722-fb5167ae0562",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    },
+    "s_4de861b9446b0a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee240cb0-0b19-43b1-aad5-228cc6740fb7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    }
+  }
+}
