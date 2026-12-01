@@ -1,0 +1,19 @@
+examples/testsuite-security-tests/readme.md
+  s_cad021fa7100b9::t_4ed272b88a394d 58-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f7d42f3984fc42af225b5e9d681a26556fe49025",
+  "prompts": {},
+  "sessions": {
+    "s_cad021fa7100b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f549533a-acb6-487f-8310-0c4b1dca9bc1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    }
+  }
+}
