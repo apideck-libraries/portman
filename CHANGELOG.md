@@ -2,6 +2,10 @@
 
 - feat: Add `--requireChecks` option to enforce required contract tests for every operation
 
+## v1.35.3 - (2026-11-25)
+
+- chore: bump dependencies
+
 ## v1.35.2 - (2026-10-14)
 
 - fix: ensure compiled output (#748)
