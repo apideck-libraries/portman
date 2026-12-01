@@ -1,0 +1,41 @@
+README.md
+  s_fe1be6969ee606::t_29f3a2eba724cb 652,663,674
+examples/testsuite-fuzzing-tests/portman-config.crm.json
+  s_fe1be6969ee606::t_b9fa7cafd6ee34 72-74,94-96,116-118
+examples/testsuite-fuzzing-tests/readme.md
+  s_fe1be6969ee606::t_df21d539143872 23,84-86,106-108,128-130,257-259,275,306-308,325,351-353,369
+src/application/Fuzzer.test.ts
+  s_cad021fa7100b9::t_9bfd24cb229594 11,1082-1227,1267-1268,2252-2343
+src/application/Fuzzer.ts
+  s_cad021fa7100b9::t_b94697538c4e42 31-39,133-142,220-229,308-317,892-974,984-985,1035,1121-1127,1143-1144,1183-1189,1203-1204,1243-1249
+src/application/__snapshots__/Fuzzer.test.ts.snap
+  s_cad021fa7100b9::t_273f6f1d4633e0 56,95,155,213,251,287,325,361,399,435,473,509,547,559,595,614,662,710,740,770,800,848,874,900,926,938,964,990,994-1192
+src/types/PortmanConfig.ts
+  s_cad021fa7100b9::t_3aaceca1cf21fc 310,323,332,341
+src/utils/portman-config-schema.json
+  s_cad021fa7100b9::t_e3f59468baf386 1392-1403,1473-1484,1554-1565,1844-1855,1925-1936,1997-2008
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "53bd2a32482c25815244c0d88b59dd6f17d5c8ff",
+  "prompts": {},
+  "sessions": {
+    "s_cad021fa7100b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f549533a-acb6-487f-8310-0c4b1dca9bc1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    },
+    "s_fe1be6969ee606": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a66f451c-e4eb-404f-8d58-bec2239cb544",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    }
+  }
+}
