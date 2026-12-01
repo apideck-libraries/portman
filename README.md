@@ -180,6 +180,8 @@ portman --init
 
 The `init` option will help you to configure the cliConfig options and put the default config, env file in place to kick-start the usage of Portman.
 
+The `init` option is interactive and needs a terminal (TTY). In non-interactive environments (CI, scripts, AI agents) `portman --init` exits with code 1; configure Portman with `--cliOptionsFile` or CLI flags instead.
+
 ###### Pass in the remotely hosted spec
 
 ```
@@ -988,6 +990,20 @@ The goal of Portman is to drive API automation by 'porting' a static OpenAPI doc
 Portman is a valuable tool in any OpenAPI workflow, for local development or as part of a CI/CD automation pipeline.
 
 Credits for this package for the hard work of [Nick Lloyd](https://github.com/nicklloyd) and [Tim Haselaars](https://github.com/thim81).
+
+# Related projects
+
+Open-source tools from the Portman maintainers that fit around it:
+
+- [openapi-format](https://github.com/thim81/openapi-format): format, sort and filter OpenAPI documents. Portman uses it for its filtering options.
+- [postman-to-k6](https://github.com/apideck-libraries/postman-to-k6): convert the Postman collection Portman generates into a k6 load test. See the [postman-to-k6 example](./examples/postman-to-k6).
+- [Inspectr](https://github.com/inspectr-hq/inspectr): inspect API requests, MCP server calls and webhook events while you debug.
+
+For AI coding agents:
+
+- **Docs MCP server:** `https://getportman.com/mcp` gives agents the Portman docs, config templates and comparisons (`claude mcp add --transport http portman-docs https://getportman.com/mcp`).
+- **Agent skill:** `npx skills add apideck/api-skills --skill apideck-portman`.
+- **Config schema:** `https://getportman.com/schema/portman-config.json` for editor and agent validation.
 
 # Future ideas
 
