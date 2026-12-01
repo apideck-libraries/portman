@@ -2,6 +2,10 @@
 
 - feat: Add `--initAgents` option to write Portman instructions for coding agents to AGENTS.md/CLAUDE.md
 
+## v1.35.3 - (2026-11-25)
+
+- chore: bump dependencies
+
 ## v1.35.2 - (2026-10-14)
 
 - fix: ensure compiled output (#748)
