@@ -1,0 +1,35 @@
+CHANGELOG.md
+  s_4de861b9446b0a::t_b5c2e99265402d 5-8
+README.md
+  s_4de861b9446b0a::t_0fef4266966132 182-183,927-940
+package-lock.json
+  s_4de861b9446b0a::t_b983bb5bfdb4fb 3,9,12,23,61-64,66,1175-1177,4277-4279,5172-5174,5569-5571,6383-6385,6388,6658-6660,6720-6722,7755-7757,7761-7762,7774-7776,7780
+package.json
+  s_4de861b9446b0a::t_dd15468325890c 3,47,58
+src/__tests__/PortmanNewmanExitCode.test.ts
+  s_4de861b9446b0a::t_c10c1161c0039d 1-58
+src/application/newman/runNewmanWith.test.ts
+  s_4de861b9446b0a::t_6c922c2524c64d 126-171
+src/index.ts
+  s_4de861b9446b0a::t_45e6bda82a5d5f 8,158
+src/utils/promptInit.test.ts
+  s_4de861b9446b0a::t_40460828f350fd 1-55
+src/utils/promptInit.ts
+  s_4de861b9446b0a::t_f44f29613468b8 18-36,38-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "305b7a425cfdcf2184cc6e92ceb41c4e478c07c8",
+  "prompts": {},
+  "sessions": {
+    "s_4de861b9446b0a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee240cb0-0b19-43b1-aad5-228cc6740fb7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    }
+  }
+}
