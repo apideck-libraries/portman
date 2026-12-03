@@ -288,6 +288,11 @@ export class Portman {
       process.exit(1)
     }
 
+    // Preserve methods from the unfiltered specification for method fuzzing.
+    if (filterFile) {
+      oasParser.supportedMethodsByPath = oasFormatter.supportedMethodsByPath
+    }
+
     // Assign oasParser entity
     this.oasParser = oasParser
 

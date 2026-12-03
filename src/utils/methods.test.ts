@@ -2,6 +2,7 @@ import fs from 'fs-extra'
 import { Collection } from 'postman-collection'
 import { OpenApiParser } from '../oas'
 import { PostmanMappedOperation, PostmanParser } from '../postman'
+import { getUnsupportedMethods } from './methods'
 
 describe('OpenAPI methods', () => {
   let postmanParser: PostmanParser
@@ -52,5 +53,21 @@ describe('OpenAPI methods', () => {
   it('should use the DELETE method', () => {
     mappedOperation = postmanParser.mappedOperations[6]
     expect(mappedOperation.method).toStrictEqual('DELETE')
+  })
+})
+
+describe('getUnsupportedMethods', () => {
+  it('uses the known methods and excludes OPTIONS and HEAD by default', () => {
+    expect(getUnsupportedMethods(['GET', 'POST'])).toEqual(['PUT', 'PATCH', 'DELETE', 'TRACE'])
+  })
+
+  it('accepts custom candidates and exclusions case-insensitively', () => {
+    expect(
+      getUnsupportedMethods(['GET'], ['get', 'PATCH', 'OPTIONS', 'CUSTOM'], ['options'])
+    ).toEqual(['PATCH', 'CUSTOM'])
+  })
+
+  it('allows defaults to be explicitly included by clearing exclusions', () => {
+    expect(getUnsupportedMethods(['GET'], ['OPTIONS', 'HEAD'], [])).toEqual(['OPTIONS', 'HEAD'])
   })
 })

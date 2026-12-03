@@ -1464,6 +1464,39 @@
                                   },
                                   "type": "array"
                                 },
+                                "requestMethods": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "unsupportedMethods": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "enabled": {
+                                            "type": "boolean"
+                                          },
+                                          "excludeMethods": {
+                                            "items": {
+                                              "type": "string"
+                                            },
+                                            "type": "array"
+                                          },
+                                          "methods": {
+                                            "items": {
+                                              "type": "string"
+                                            },
+                                            "type": "array"
+                                          }
+                                        },
+                                        "required": [
+                                          "enabled"
+                                        ],
+                                        "type": "object"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
                                 "requestQueryParams": {
                                   "items": {
                                     "additionalProperties": false,
@@ -1868,6 +1901,39 @@
                                   "properties": {
                                     "enabled": {
                                       "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "enabled"
+                                  ],
+                                  "type": "object"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "requestMethods": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "unsupportedMethods": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "enabled": {
+                                      "type": "boolean"
+                                    },
+                                    "excludeMethods": {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "methods": {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "type": "array"
                                     }
                                   },
                                   "required": [

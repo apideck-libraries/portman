@@ -32,12 +32,14 @@ export class VariationWriter {
   public variationCollection: Collection
   public operationFolders: Record<string, string>
   public overwriteMap: Record<string, OverwriteRequestConfig[]>
+  private requestMethodsPaths: Map<string, Map<string, Set<string>>>
 
   constructor(options: VariationWriterOptions) {
     const { testSuite, variationFolderName } = options
     this.testSuite = testSuite
     this.operationFolders = {}
     this.overwriteMap = {}
+    this.requestMethodsPaths = new Map()
     this.variationCollection = new Collection()
     this.variationFolder = new ItemGroup<Item>({
       name: variationFolderName
@@ -48,7 +50,8 @@ export class VariationWriter {
     pmOperation: PostmanMappedOperation,
     oaOperation: OasMappedOperation | null,
     variation: VariationTestConfig,
-    name?: string
+    name?: string,
+    allowUndocumentedResponse = false
   ): void {
     const variations = (variation?.variations as VariationConfig[]) || []
     const { ...variationMeta } = variation
@@ -56,7 +59,21 @@ export class VariationWriter {
     // Inject Fuzz Variations
     this.fuzzer = new Fuzzer({ testSuite: this.testSuite, variationWriter: this })
 
-    variations.map(variation => {
+    variations.map((variation, variationIndex) => {
+      const configuredResponse = variation?.openApiResponse || variationMeta?.openApiResponse
+      const configuredResponseInfo = parseOpenApiResponse(configuredResponse)
+      const responseIsDocumented =
+        !configuredResponseInfo ||
+        (configuredResponseInfo.code.includes('*')
+          ? oaOperation?.responseCodes.some(code =>
+              matchWildcard(code, configuredResponseInfo.code)
+            )
+          : oaOperation?.responseCodes.includes(configuredResponseInfo.code))
+      const hasEnabledMethodFuzzing = (variation.fuzzing || []).some(fuzz =>
+        (fuzz.requestMethods || []).some(config => config.unsupportedMethods?.enabled === true)
+      )
+      if (allowUndocumentedResponse && !responseIsDocumented && !hasEnabledMethodFuzzing) return
+
       const folderId = pmOperation.getParentFolderId()
       const folderName = pmOperation.getParentFolderName()
       const baseName = name || `${pmOperation.item.name}[${variation.name}]`
@@ -158,6 +175,15 @@ export class VariationWriter {
                 variationMeta
               )
 
+              // Generate one request per unsupported HTTP method for the path
+              this.fuzzer.injectFuzzRequestMethodsVariations(
+                pmOperation,
+                oaOperation,
+                updatedVariation,
+                variationMeta,
+                `${JSON.stringify(variationMeta || {})}:${variationIndex}`
+              )
+
               // Inject fuzzed variations to the folder
               this.fuzzer.fuzzVariations.map(operationVariation => {
                 this.addToLocalCollection(operationVariation, folderId, folderName)
@@ -187,6 +213,23 @@ export class VariationWriter {
         })
       })
     })
+  }
+
+  public claimRequestMethodsPath(scopeKey: string, variationName: string, path: string): boolean {
+    let variationPaths = this.requestMethodsPaths.get(scopeKey)
+    if (!variationPaths) {
+      variationPaths = new Map<string, Set<string>>()
+      this.requestMethodsPaths.set(scopeKey, variationPaths)
+    }
+
+    let paths = variationPaths.get(variationName)
+    if (!paths) {
+      paths = new Set<string>()
+      variationPaths.set(variationName, paths)
+    }
+    if (paths.has(path)) return false
+    paths.add(path)
+    return true
   }
 
   public mergeToCollection(collection: Collection): Collection {
