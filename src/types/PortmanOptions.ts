@@ -6,6 +6,7 @@ export interface PortmanOptions {
   baseUrl?: string
   output?: string
   runNewman?: boolean
+  checkTls?: boolean
   newmanIterationData?: string
   newmanRunOptions?: string | Partial<NewmanRunOptions>
   newmanOptionsFile?: string
