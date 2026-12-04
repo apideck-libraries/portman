@@ -1,0 +1,26 @@
+src/application/tls/checkTls.test.ts
+  s_57554c5955b385::t_08ceed65c4e170 41-43,53-56,59-62,69-71,89-92,99-103,106-110,116-120,147-153,155-157,162-164
+  s_57554c5955b385::t_833183253d6ad5 75-88,93,146,154,158-161,165-173
+  s_57554c5955b385::t_0188aabbd466e9 174
+src/application/tls/checkTls.ts
+  s_57554c5955b385::t_08ceed65c4e170 41-44,95-99,102-110,140-146,148-152
+  s_57554c5955b385::t_833183253d6ad5 1,51-53,62-64,86-87,159,182-185,190,192
+README.md
+  s_57554c5955b385::t_833183253d6ad5 325-326,330-332,335
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1b08af760a806837a71a0cec6b0850517b7218f2",
+  "prompts": {},
+  "sessions": {
+    "s_57554c5955b385": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7e2420b-4395-4c15-8b18-4f823d2b74da",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    }
+  }
+}
