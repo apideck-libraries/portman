@@ -38,7 +38,9 @@ const target = { host: 'api.example.com', port: 443 }
 describe('resolveTlsTarget', () => {
   it('prefers the --baseUrl override', () => {
     expect(
-      resolveTlsTarget('https://api.override.com/v1', { servers: [{ url: 'https://x.com' }] })
+      resolveTlsTarget('https://api.override.com/v1', {
+        servers: [{ url: 'https://x.com' }]
+      })
     ).toEqual({
       host: 'api.override.com',
       port: 443
@@ -48,35 +50,74 @@ describe('resolveTlsTarget', () => {
   it('uses the first server with variable defaults', () => {
     const oas = {
       servers: [
-        { url: 'https://{region}.example.com:8443/v2', variables: { region: { default: 'eu' } } }
+        {
+          url: 'https://{region}.example.com:8443/v2',
+          variables: { region: { default: 'eu' } }
+        }
       ]
     }
-    expect(resolveTlsTarget(undefined, oas)).toEqual({ host: 'eu.example.com', port: 8443 })
+    expect(resolveTlsTarget(undefined, oas)).toEqual({
+      host: 'eu.example.com',
+      port: 8443
+    })
   })
 
   it('skips http, Postman variables, unresolved variables and missing servers', () => {
     expect(resolveTlsTarget('http://api.example.com')).toHaveProperty('skipped')
     expect(resolveTlsTarget('{{baseUrl}}')).toHaveProperty('skipped')
     expect(
-      resolveTlsTarget(undefined, { servers: [{ url: 'https://{tenant}.example.com' }] })
+      resolveTlsTarget(undefined, {
+        servers: [{ url: 'https://{tenant}.example.com' }]
+      })
     ).toHaveProperty('skipped')
     expect(resolveTlsTarget(undefined, {})).toHaveProperty('skipped')
+  })
+
+  it('gives the Postman reason for {{baseUrl}}', () => {
+    expect(resolveTlsTarget('{{baseUrl}}')).toEqual({
+      skipped: 'the base URL is a Postman variable ({{baseUrl}})'
+    })
+  })
+
+  it('skips a relative server URL instead of guessing a host', () => {
+    const r = resolveTlsTarget(undefined, { servers: [{ url: '/api/v3' }] })
+    expect(r).toHaveProperty('skipped')
+    expect((r as { skipped: string }).skipped).toContain('--baseUrl')
+  })
+
+  it('removes the brackets of an IPv6 literal', () => {
+    expect(resolveTlsTarget('https://[::1]:8443')).toEqual({
+      host: '::1',
+      port: 8443
+    })
   })
 })
 
 describe('checkTls', () => {
   it('reports ready when the first post-quantum group is accepted', async () => {
     const { connect, calls } = fakeConnect({
-      X25519MLKEM768: { ok: true, protocol: 'TLSv1.3', group: 'X25519MLKEM768' }
+      X25519MLKEM768: {
+        ok: true,
+        protocol: 'TLSv1.3',
+        group: 'X25519MLKEM768'
+      }
     })
     const r = await checkTls(target, { connect })
-    expect(r).toMatchObject({ status: 'ready', protocol: 'TLSv1.3', group: 'X25519MLKEM768' })
+    expect(r).toMatchObject({
+      status: 'ready',
+      protocol: 'TLSv1.3',
+      group: 'X25519MLKEM768'
+    })
     expect(calls).toEqual(['X25519MLKEM768'])
   })
 
   it('tries the other post-quantum groups', async () => {
     const { connect, calls } = fakeConnect({
-      SecP384r1MLKEM1024: { ok: true, protocol: 'TLSv1.3', group: 'SecP384r1MLKEM1024' }
+      SecP384r1MLKEM1024: {
+        ok: true,
+        protocol: 'TLSv1.3',
+        group: 'SecP384r1MLKEM1024'
+      }
     })
     const r = await checkTls(target, { connect })
     expect(r.status).toBe('ready')
@@ -100,6 +141,35 @@ describe('checkTls', () => {
     const r = await checkTls(target, { connect })
     expect(r.status).toBe('tls12')
     expect(formatTlsResult(r)).toContain('needs TLS 1.3')
+  })
+
+  it('prints no empty group for TLS 1.2 with RSA key exchange', () => {
+    const out = formatTlsResult({
+      status: 'tls12',
+      host: 'api.example.com',
+      port: 443,
+      protocol: 'TLSv1.2',
+      group: null
+    })
+    expect(out).not.toContain('null')
+    expect(out).toBe(
+      'not ready (api.example.com): TLSv1.2. Post-quantum key exchange needs TLS 1.3'
+    )
+  })
+
+  it('sends no SNI for an IP address', async () => {
+    const seen: Array<{ servername?: string }> = []
+    const { connect } = fakeConnect({
+      '*': { ok: true, protocol: 'TLSv1.3', group: 'X25519MLKEM768' }
+    })
+    const spy = ((opts: { servername?: string }) => {
+      seen.push(opts)
+      return (connect as unknown as (o: unknown) => unknown)(opts)
+    }) as unknown as TlsConnect
+    await checkTls({ host: '::1', port: 8443 }, { connect: spy })
+    expect(seen[0].servername).toBeUndefined()
+    await checkTls(target, { connect: spy })
+    expect(seen[seen.length - 1].servername).toBe('api.example.com')
   })
 
   it('reports unknown, not "not ready", on a timeout', async () => {

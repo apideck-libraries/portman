@@ -1,3 +1,4 @@
+import net from 'net'
 import tls from 'tls'
 import { OpenAPIV3 } from 'openapi-types'
 
@@ -37,14 +38,19 @@ export const resolveTlsTarget = (
   let url = baseUrl || ''
   if (!url) {
     const server = oas?.servers?.[0]
-    if (!server?.url) return { skipped: 'no base URL: set --baseUrl or add servers to the spec' }
+    if (!server?.url)
+      return {
+        skipped: 'no base URL: set --baseUrl or add servers to the spec'
+      }
     url = server.url
     for (const [name, variable] of Object.entries(server.variables || {})) {
       url = url.split(`{${name}}`).join(String(variable.default ?? ''))
     }
   }
-  if (/{[^}]+}/.test(url)) return { skipped: `the base URL has unresolved variables (${url})` }
   if (url.startsWith('{{')) return { skipped: `the base URL is a Postman variable (${url})` }
+  if (/{[^}]+}/.test(url)) return { skipped: `the base URL has unresolved variables (${url})` }
+  // OpenAPI allows relative server URLs. They have no host, so do not guess one.
+  if (url.startsWith('/')) return { skipped: `the base URL is relative (${url}): set --baseUrl` }
 
   let parsed: URL
   try {
@@ -53,7 +59,9 @@ export const resolveTlsTarget = (
     return { skipped: `the base URL is not a valid URL (${url})` }
   }
   if (parsed.protocol !== 'https:') return { skipped: `the base URL does not use https (${url})` }
-  return { host: parsed.hostname, port: parsed.port ? Number(parsed.port) : 443 }
+  // URL.hostname keeps the brackets of an IPv6 literal; tls.connect needs the bare address.
+  const host = parsed.hostname.replace(/^\[(.*)\]$/, '$1')
+  return { host, port: parsed.port ? Number(parsed.port) : 443 }
 }
 
 const handshake = (
@@ -75,7 +83,8 @@ const handshake = (
       socket = connect({
         host: target.host,
         port: target.port,
-        servername: target.host,
+        // SNI must not be an IP address (RFC 6066, Node DEP0123).
+        ...(net.isIP(target.host) ? {} : { servername: target.host }),
         rejectUnauthorized: false,
         timeout: timeoutMs,
         minVersion: group ? 'TLSv1.3' : 'TLSv1.2',
@@ -83,11 +92,22 @@ const handshake = (
       })
     } catch (err) {
       // Node throws synchronously when its OpenSSL build does not know the group
-      return finish({ ok: false, unsupported: true, error: (err as Error).message })
+      return finish({
+        ok: false,
+        unsupported: true,
+        error: (err as Error).message
+      })
     }
     socket.once('secureConnect', () => {
-      const info = socket.getEphemeralKeyInfo() as { name?: string; type?: string } | null
-      finish({ ok: true, protocol: socket.getProtocol(), group: info?.name || info?.type || null })
+      const info = socket.getEphemeralKeyInfo() as {
+        name?: string
+        type?: string
+      } | null
+      finish({
+        ok: true,
+        protocol: socket.getProtocol(),
+        group: info?.name || info?.type || null
+      })
       socket.destroy()
     })
     socket.once('timeout', () => {
@@ -117,16 +137,26 @@ export const checkTls = async (
 
   for (const group of PQ_GROUPS) {
     const r = await handshake(connect, target, group, timeoutMs)
-    if (r.ok) return { ...base, status: 'ready', protocol: r.protocol, group: r.group || group }
+    if (r.ok)
+      return {
+        ...base,
+        status: 'ready',
+        protocol: r.protocol,
+        group: r.group || group
+      }
     if (r.timeout)
-      return { ...base, status: 'unknown', reason: 'the server did not answer in time' }
+      return {
+        ...base,
+        status: 'unknown',
+        reason: 'the server did not answer in time'
+      }
     if (r.unsupported) unsupportedLocally++
   }
   if (unsupportedLocally === PQ_GROUPS.length) {
     return {
       ...base,
       status: 'unknown',
-      reason: `this Node build (OpenSSL ${process.versions.openssl}) does not support ML-KEM. Use Node 24 or later`
+      reason: `this Node build (OpenSSL ${process.versions.openssl}) does not support ML-KEM. Use a Node build with OpenSSL 3.5 or later (Node 22.20+ or 24.5+)`
     }
   }
 
@@ -149,14 +179,17 @@ export const checkTls = async (
 }
 
 export const formatTlsResult = (r: TlsCheckResult): string => {
-  const where = r.host ? ` (${r.host}${r.port && r.port !== 443 ? `:${r.port}` : ''})` : ''
+  const host = r.host && net.isIPv6(r.host) ? `[${r.host}]` : r.host
+  const where = host ? ` (${host}${r.port && r.port !== 443 ? `:${r.port}` : ''})` : ''
+  // A TLS 1.2 server with RSA key exchange has no ephemeral group.
+  const group = (g?: string | null): string => (g ? ` (${g})` : '')
   switch (r.status) {
     case 'ready':
       return `ready${where}: ${r.protocol}, ${r.group}`
     case 'classical':
-      return `not ready${where}: TLS 1.3 with classical key exchange only (${r.group}). Turn on X25519MLKEM768`
+      return `not ready${where}: TLS 1.3 with classical key exchange only${group(r.group)}. Turn on X25519MLKEM768`
     case 'tls12':
-      return `not ready${where}: ${r.protocol} (${r.group}). Post-quantum key exchange needs TLS 1.3`
+      return `not ready${where}: ${r.protocol}${group(r.group)}. Post-quantum key exchange needs TLS 1.3`
     case 'skipped':
       return `skipped: ${r.reason}`
     default:

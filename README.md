@@ -322,14 +322,17 @@ portman -l ./tmp/specs/crm.yml --checkTls
 ```
 
 Why: traffic that is sent today with classical key exchange can be recorded now and decrypted later, when an attack
-becomes practical. In December 2026 the NSA advised organisations to move to post-quantum cryptography immediately.
+becomes practical. In December 2026 the NSA advised organisations to move to post-quantum cryptography immediately
+([CNN, 3 December 2026](https://edition.cnn.com/2026/12/03/business/encryption-threat-post-quantum-computing-intl)).
 
 - The check is informational. It does not change the exit code.
 - A timeout gives `unknown`, never `not ready`.
-- The check needs Node with OpenSSL 3.5 or later (Node 24). An older build gives `unknown`.
+- The check needs a Node build with OpenSSL 3.5 or later (Node 22.20+ or 24.5+). An older build gives `unknown`.
+- The check connects directly and does not use `HTTPS_PROXY`. On a network that allows outbound traffic only through a
+  proxy, the result is probably `unknown`.
 - It tests the key exchange of the host that the client reaches. Behind a CDN, that is the CDN, not the origin server.
   It does not test certificates or signatures.
-- It skips `http` URLs and base URLs that are Postman variables.
+- It skips `http` URLs, relative server URLs and base URLs that are Postman variables. Set `--baseUrl` for those.
 
 ###### Write a JSON report of the Newman run
 
