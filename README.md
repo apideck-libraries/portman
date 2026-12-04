@@ -120,6 +120,7 @@ Options:
  --output, -o               Write the Postman collection to an output file                                   [string]
  --oaOutput                 Write the (filtered) OpenAPI file to an output file                              [string]
  --runNewman, -n            Run Newman on newly created collection                                           [boolean]
+ --checkTls                 Test the base URL for post-quantum TLS key exchange (X25519MLKEM768)            [boolean]
  --newmanRunOptions         JSON stringified object to pass options for configuring Newman                   [string]
  --newmanOptionsFile        Path/URL to Newman options file to pass options for configuring Newman           [string]
  --jsonReport               Write a machine-readable JSON report of the Newman run to this file path          [string]
@@ -303,6 +304,32 @@ portman -u https://specs.apideck.com/crm.yml -c ./tmp/crm/portman-config.json --
 ```
 
 For more details, review the [cli-options example](https://github.com/apideck-libraries/portman/tree/main/examples/cli-options).
+
+###### Check the base URL for post-quantum TLS
+
+Use `--checkTls` to test if the API server accepts post-quantum key exchange. Portman takes the `--baseUrl`, or else
+the first `servers` URL of the spec (with the default values of its variables), and opens a TLS 1.3 handshake that
+offers one hybrid group at a time: `X25519MLKEM768`, `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`.
+
+```
+portman -l ./tmp/specs/crm.yml --checkTls
+```
+
+```
+ Post-quantum TLS:  ready (api.example.com): TLSv1.3, X25519MLKEM768
+ Post-quantum TLS:  not ready (api.example.com): TLS 1.3 with classical key exchange only (X25519). Turn on X25519MLKEM768
+ Post-quantum TLS:  not ready (api.example.com): TLSv1.2 (prime256v1). Post-quantum key exchange needs TLS 1.3
+```
+
+Why: traffic that is sent today with classical key exchange can be recorded now and decrypted later, when an attack
+becomes practical. In December 2026 the NSA advised organisations to move to post-quantum cryptography immediately.
+
+- The check is informational. It does not change the exit code.
+- A timeout gives `unknown`, never `not ready`.
+- The check needs Node with OpenSSL 3.5 or later (Node 24). An older build gives `unknown`.
+- It tests the key exchange of the host that the client reaches. Behind a CDN, that is the CDN, not the origin server.
+  It does not test certificates or signatures.
+- It skips `http` URLs and base URLs that are Postman variables.
 
 ###### Write a JSON report of the Newman run
 
