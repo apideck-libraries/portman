@@ -84,6 +84,9 @@ export const renderBracketPath = (path: string): string => {
       const sub = subParts[j]
 
       if (sub.startsWith('[') && sub.endsWith(']')) {
+        if (result.endsWith('.')) {
+          result = result.slice(0, -1)
+        }
         // Inside brackets
         const inner = sub.slice(1, -1)
         if (
@@ -100,6 +103,9 @@ export const renderBracketPath = (path: string): string => {
       } else {
         // Dotted property segment
         if (detectUnsafeCharacters(sub)) {
+          if (result.endsWith('.')) {
+            result = result.slice(0, -1)
+          }
           result += `["${sub}"]`
         } else {
           if (result && !result.endsWith('[') && !result.endsWith('.')) {
