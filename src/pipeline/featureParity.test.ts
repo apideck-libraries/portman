@@ -293,3 +293,63 @@ it('inserts typed multipart fields and reports explicit test replacement', () =>
   )
   expect(JSON.stringify(result.data)).toContain('console.log(\\"two\\")')
 })
+
+describe('contract option configurations', () => {
+  const cases = [
+    ['statusSuccess', { enabled: true }, 'status'],
+    ['statusCode', { enabled: true, code: 200 }, 'status'],
+    ['responseTime', { enabled: true, maxMs: 100 }, 'time'],
+    ['contentType', { enabled: true }, 'header'],
+    ['jsonBody', { enabled: true }, 'json'],
+    ['schemaValidation', { enabled: true, additionalProperties: false }, 'json-schema'],
+    ['headersPresent', { enabled: true }, 'header']
+  ] as const
+
+  it.each(cases)('generates %s from a selected response', (option, setting, type) => {
+    const input = JSON.parse(JSON.stringify(spec)) as any
+    input.paths['/next'].get.responses['200'] = {
+      description: 'OK',
+      headers: { 'X-Id': { required: true, schema: { type: 'string' } } },
+      content: {
+        'application/json': { schema: { type: 'object', properties: { id: { type: 'string' } } } }
+      }
+    }
+    const portman = new Portman()
+    portman.loadOpenApi(input)
+    portman.convert()
+    portman.enrich({
+      tests: { contractTests: [{ openApiOperationId: 'next', [option]: setting }] }
+    })
+    const assertions = operation(portman, 'next').op.assertions
+    expect(assertions).toHaveLength(1)
+    expect(assertions[0].type).toBe(type)
+    expect(() => portman.export({ format: 'postman' })).not.toThrow()
+  })
+
+  it.each([
+    { openApiOperationId: 'next' },
+    { openApiOperationIds: ['next'] },
+    { openApiOperation: 'GET::/next' }
+  ])('targets the same operation with each selector', selector => {
+    const portman = create({
+      tests: { contractTests: [{ ...selector, statusSuccess: { enabled: true } }] }
+    })
+    expect(operation(portman, 'next').op.assertions).toHaveLength(1)
+    expect(operation(portman, 'form').op.assertions).toHaveLength(0)
+  })
+
+  it('honors operation exclusions on individual contract checks', () => {
+    const portman = create({
+      tests: {
+        contractTests: [
+          {
+            openApiOperationIds: ['next', 'form'],
+            statusSuccess: { enabled: true, excludeForOperations: ['next'] }
+          }
+        ]
+      }
+    })
+    expect(operation(portman, 'next').op.assertions).toHaveLength(0)
+    expect(operation(portman, 'form').op.assertions).toHaveLength(1)
+  })
+})
