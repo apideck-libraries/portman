@@ -19,7 +19,7 @@ require('dotenv').config()
     })
     .option('format', {
       describe: 'Output collection format',
-      choices: ['postman', 'opencollection'],
+      choices: ['postman', 'opencollection', 'bruno'],
       default: 'postman'
     })
     .option('layout', {

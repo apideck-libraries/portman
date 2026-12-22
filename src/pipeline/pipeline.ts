@@ -14,6 +14,7 @@ import {
 import { enrichCollection } from './enrich'
 import { BrunoOpenApiConverter, validateOpenCollection } from './openapi'
 import { OpenCollectionPlugin, PostmanPlugin } from './plugins'
+import { BrunoPlugin } from './bruno'
 import { repairMediaTypes } from './mediaTypes'
 import type { CompatibilityIssue } from './model'
 
@@ -24,7 +25,8 @@ export class CollectionPipeline {
   private inputIssues: CompatibilityIssue[] = []
   private readonly plugins = new Map<string, OutputPlugin>([
     ['postman', new PostmanPlugin()],
-    ['opencollection', new OpenCollectionPlugin()]
+    ['opencollection', new OpenCollectionPlugin()],
+    ['bruno', new BrunoPlugin()]
   ])
 
   loadOpenApi(document: OpenApiDocument): void {

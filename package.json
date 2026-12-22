@@ -50,6 +50,7 @@
     "@opencollection/schema": "0.16.1",
     "@opencollection/types": "0.16.1",
     "@usebruno/converters": "0.26.0",
+    "@usebruno/lang": "0.42.0",
     "ajv": "^8.18.0",
     "ajv-formats": "2.1.1",
     "chalk": "^4.1.2",

@@ -48,6 +48,7 @@ import {
 } from './pipeline'
 import type { OpenCollection } from '@opencollection/types'
 import { writeOpenCollection } from './pipeline/plugins'
+import { writeBrunoCollection, BrunoArtifact } from './pipeline/bruno'
 
 export class Portman {
   config: PortmanConfig
@@ -159,10 +160,13 @@ export class Portman {
       )
     }
     const name = this.getPortmanCollection()?.metadata.name || 'portman-collection'
-    const extension = format === 'postman' ? '.json' : layout === 'directory' ? '' : '.yml'
+    const extension =
+      format === 'postman' ? '.json' : format === 'bruno' || layout === 'directory' ? '' : '.yml'
     this.collectionFile =
       this.options.output || './tmp/converted/' + changeCase(name, 'camelCase') + extension
-    if (format === 'opencollection') {
+    if (format === 'bruno') {
+      writeBrunoCollection(result.data as BrunoArtifact, this.collectionFile)
+    } else if (format === 'opencollection') {
       writeOpenCollection(result.data as OpenCollection, this.collectionFile, layout)
     } else {
       await fs.outputJson(this.collectionFile, result.data, { spaces: 2 })
