@@ -3,6 +3,7 @@ import schema from '@opencollection/schema/src/opencollection.schema.json'
 import type { OpenCollection } from '@opencollection/types'
 import { completeRequest } from './requestDetails'
 import { useSchemaExamples } from './schemaExamples'
+import { repairMediaTypes } from './mediaTypes'
 import {
   clone,
   fromOpenCollection,
@@ -36,6 +37,7 @@ export class BrunoOpenApiConverter implements InputConverter {
 
   convert(document: OpenApiDocument): PortmanCollection {
     const input: any = clone(document)
+    const repairs = repairMediaTypes(input)
     const resolution =
       this.options.parametersResolution ||
       this.options.exampleParametersResolution ||
@@ -136,9 +138,13 @@ export class BrunoOpenApiConverter implements InputConverter {
       }
       flatten(collection.items)
       collection.items = flattened
-      return this.withIssues(fromOpenCollection(collection, flattenedSources))
+      const result = fromOpenCollection(collection, flattenedSources)
+      if (repairs.length) result.metadata.issues = repairs
+      return this.withIssues(result)
     }
-    return this.withIssues(fromOpenCollection(collection, sourceById))
+    const result = fromOpenCollection(collection, sourceById)
+    if (repairs.length) result.metadata.issues = repairs
+    return this.withIssues(result)
   }
 
   private withIssues(result: PortmanCollection): PortmanCollection {

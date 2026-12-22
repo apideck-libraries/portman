@@ -14,11 +14,14 @@ import {
 import { enrichCollection } from './enrich'
 import { BrunoOpenApiConverter, validateOpenCollection } from './openapi'
 import { OpenCollectionPlugin, PostmanPlugin } from './plugins'
+import { repairMediaTypes } from './mediaTypes'
+import type { CompatibilityIssue } from './model'
 
 export class CollectionPipeline {
   private document?: OpenApiDocument
   private base?: PortmanCollection
   private enriched?: PortmanCollection
+  private inputIssues: CompatibilityIssue[] = []
   private readonly plugins = new Map<string, OutputPlugin>([
     ['postman', new PostmanPlugin()],
     ['opencollection', new OpenCollectionPlugin()]
@@ -26,6 +29,7 @@ export class CollectionPipeline {
 
   loadOpenApi(document: OpenApiDocument): void {
     this.document = clone(document)
+    this.inputIssues = repairMediaTypes(this.document)
     this.base = undefined
     this.enriched = undefined
   }
@@ -37,7 +41,9 @@ export class CollectionPipeline {
   ): void {
     validateOpenCollection(collection)
     this.document = document && clone(document)
+    this.inputIssues = this.document ? repairMediaTypes(this.document) : []
     this.base = fromOpenCollection(collection, sources)
+    if (this.inputIssues.length) this.base.metadata.issues = [...this.inputIssues]
     this.enriched = undefined
   }
 
@@ -48,6 +54,9 @@ export class CollectionPipeline {
   ): PortmanCollection {
     if (!this.document) throw new Error('Load an OpenAPI document before conversion')
     const result = (converter || new BrunoOpenApiConverter(options)).convert(clone(this.document))
+    if (this.inputIssues.length) {
+      result.metadata.issues = [...(result.metadata.issues || []), ...this.inputIssues]
+    }
     if (baseUrl !== undefined) {
       result.collection.request ||= {}
       const vars = (result.collection.request.variables ||= [])

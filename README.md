@@ -47,7 +47,7 @@ const { data, report } = portman.export({ format: 'postman' })
 
 The legacy pipeline and its existing library methods remain available. Converter options specific to the Postman converter may require `--pipeline legacy`. The new converter reports unsupported options.
 
-The `Example` and `Schema` parameter resolution modes are supported. Schema mode uses deterministic enum selection and typed placeholders.
+The `Example` and `Schema` parameter resolution modes are supported. Schema mode uses deterministic enum selection and typed placeholders. The converter repairs a single media type whose `schema`, `example`, `examples` or `encoding` fields were indented beside it, and records a warning. Ambiguous malformed media types still fail validation.
 
 Authentication settings representable in OpenCollection are mapped into the request model. Postman-only authentication settings are retained for Postman exports and cause an error for OpenCollection exports when they cannot be represented.
 

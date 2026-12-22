@@ -188,3 +188,28 @@ it.each([
     expect(cookies).toContain('session_id=sess_123456')
   }
 })
+
+it.each(['oas3-basic.yaml', 'oas31-jsonschema.yaml'])(
+  'reports and repairs misplaced media fields in %s',
+  async fixture => {
+    const parser = new OpenApiParser()
+    await parser.convert({ inputFile: '__tests__/fixtures/openapi-upgrade/' + fixture })
+    const portman = new Portman()
+    portman.loadOpenApi(parser.oas)
+    portman.convert()
+    portman.enrich({
+      tests: { contractTests: [{ openApiOperation: '*::/*', schemaValidation: { enabled: true } }] }
+    })
+    const result = portman.export({ format: 'postman' })
+    expect(result.report.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ severity: 'warning', capability: 'openapi-media-type' })
+      ])
+    )
+    expect(
+      Object.values(portman.getPortmanCollection()!.operations).some(op =>
+        op.assertions.some(assertion => assertion.type === 'json-schema')
+      )
+    ).toBe(true)
+  }
+)
