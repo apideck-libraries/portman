@@ -98,6 +98,15 @@ export class BrunoOpenApiConverter implements InputConverter {
     } catch (error) {
       throw new Error('OpenAPI to OpenCollection conversion failed: ' + (error as Error).message)
     }
+    // The legacy collection follows the declared OpenAPI tag order.
+    const tagOrder = new Map(
+      ((document as any).tags || []).map((tag: any, index: number) => [tag.name, index])
+    )
+    collection.items?.sort(
+      (a: any, b: any) =>
+        ((tagOrder.get(a.info?.name) as number) ?? Number.MAX_SAFE_INTEGER) -
+        ((tagOrder.get(b.info?.name) as number) ?? Number.MAX_SAFE_INTEGER)
+    )
     const sourceById: Record<string, OperationReference> = {}
     let requestIndex = 0
     const visit = (items: any[] = [], parent: number[] = []): void => {

@@ -389,7 +389,9 @@ export async function executePortmanCollection(
         )
         result.status = response.status
         result.elapsedMs = response.elapsedMs
-        result.assertions = op.assertions.map(assertion => evaluateAssertion(assertion, response))
+        result.assertions = op.assertions
+          .map(assertion => evaluateAssertion(assertion, response))
+          .filter(assertion => !assertion.skipped)
         for (const assertion of nativeAssertions) {
           const passed = response.status === Number(assertion.value)
           result.assertions.push({

@@ -86,6 +86,7 @@
     "jest-progress-bar-reporter": "^1.0.25",
     "oxfmt": "^0.72.0",
     "oxlint": "^1.87.0",
+    "postman-sandbox": "4.7.1",
     "ts-jest": "^29.2.5",
     "ts-json-schema-generator": "^0.95.0",
     "ts-node": "^10.9.2",

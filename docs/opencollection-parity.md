@@ -6,12 +6,14 @@ The CLI defaults to the legacy pipeline. Use `--pipeline opencollection` to opt 
 
 `src/__tests__/ExamplesPipelineParity.test.ts` runs each example's primary CLI configuration through both pipelines. It uses checked-in copies of repository-hosted resources so the comparisons work offline. Newman and synchronization are disabled during generation.
 
-The reviewed list of observed differences lives in `src/__tests__/__snapshots__/ExamplesPipelineParity.test.ts.snap`. Each entry identifies the example, request, field, and legacy and OpenCollection values. Large bodies, headers, authentication settings, descriptions and scripts are represented by hashes. JSON bodies are compared structurally and empty descriptions are treated alike. Assertion titles and URLs remain visible. A change to either side fails the test until the differences are reviewed and the snapshot is updated.
+The comparisons check request fields, folder paths, top-level ordering, assertion titles, and assigned variable names and sources. JSON bodies are compared structurally and empty descriptions are treated alike. Assignment sources are read from generated scripts. Legacy request-body assignments embed literal values, so their paths are inferred from the request body when the value identifies a unique path.
 
-The snapshots record remaining differences for investigation. Generated scripts can differ even when assertion titles match. Hash comparisons do not establish runtime equivalence. The focused runtime tests exercise generated collections with Newman and Bruno.
+Generated pre-request and test scripts run sequentially in the Postman sandbox with shared passing and failing response fixtures. The tests compare individual assertion outcomes and variable values. The fixtures cover selected responses, and external requests from scripts are disabled. Focused integration tests also execute generated collections with Newman and Bruno and exercise the native runner.
+
+An empty OpenAPI security alternative, such as `security: [{}, {bearer: []}]`, permits anonymous access. The converter chooses that alternative and sends no credentials. Configure an explicit security overwrite when credentials are desired.
 
 ## Focused regression tests
 
 `src/pipeline/regressions.test.ts` covers overwrite defaults and templates, bearer variables, public authentication, folder ordering, wildcard checks, read-only request fields, descriptions, unmatched contract responses and stable request IDs. `src/__tests__/CliPipelineOptions.test.ts` exercises options files and explicit CLI overrides.
 
-Run the comparisons with `npx jest --runInBand src/__tests__/ExamplesPipelineParity.test.ts`. Review changes to both pipelines before updating snapshots.
+Run the comparisons with `npx jest --ci --runInBand src/__tests__/ExamplesPipelineParity.test.ts`.

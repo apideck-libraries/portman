@@ -17,6 +17,7 @@ export interface NativeResponse {
 export interface AssertionResult {
   name: string
   passed: boolean
+  skipped?: boolean
   error?: string
 }
 
@@ -77,11 +78,19 @@ export function evaluateAssertion(
       case 'header': {
         const name = assertion.header.toLowerCase()
         const key = Object.keys(response.headers).find(header => header.toLowerCase() === name)
+        if (assertion.whenPresent && key === undefined)
+          return { name: assertion.name, passed: true, skipped: true }
         passed = checkValue(key === undefined ? undefined : response.headers[key], assertion.check)
         break
       }
       case 'body': {
-        const { wildcard, values } = valuesAtPath(response.body, assertion.path)
+        const { wildcard, values: selected } = valuesAtPath(response.body, assertion.path)
+        const values =
+          'match' in assertion
+            ? selected.filter(value => isEqual(value, assertion.match))
+            : selected
+        if (assertion.whenPresent && (wildcard ? values.length === 0 : values[0] === undefined))
+          return { name: assertion.name, passed: true, skipped: true }
         if (!wildcard) passed = checkValue(values[0], assertion.check)
         else if (assertion.check.exists === false)
           passed = values.every(value => value === undefined)

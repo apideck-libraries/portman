@@ -21,8 +21,15 @@ export interface OperationReference {
 export type PortmanAssertion =
   | { type: 'status'; name: string; code: number | '2xx' }
   | { type: 'time'; name: string; maxMs: number }
-  | { type: 'header'; name: string; header: string; check: ValueCheck }
-  | { type: 'body'; name: string; path: string; check: ValueCheck }
+  | { type: 'header'; name: string; header: string; check: ValueCheck; whenPresent?: boolean }
+  | {
+      type: 'body'
+      name: string
+      path: string
+      check: ValueCheck
+      whenPresent?: boolean
+      match?: unknown
+    }
   | { type: 'json'; name: string }
   | { type: 'empty'; name: string }
   | { type: 'json-schema'; name: string; schema: unknown; unknownFormats?: string[] }

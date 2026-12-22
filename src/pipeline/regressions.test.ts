@@ -426,6 +426,20 @@ it('preserves legacy bearer variables and never inherits auth for public operati
   expect(() => portman.export({ format: 'opencollection' })).not.toThrow()
 })
 
+it('chooses anonymous access when an OpenAPI security alternative is empty', () => {
+  const document = JSON.parse(JSON.stringify(spec)) as any
+  document.paths['/public'].get.security = [{}, { bearerAuth: [] }]
+  const portman = pipeline(document)
+  expect(operation(portman, 'public').disableAuth).toBe(true)
+  const data = portman.export({ format: 'postman' }).data as any
+  const find = (items: any[]): any[] =>
+    items.flatMap(item => (item.item ? find(item.item) : [item]))
+  expect(
+    find(data.item).find(item => item.name === '/public' || item.name === 'public').request.auth
+      .type
+  ).toBe('noauth')
+})
+
 it('does not apply global credential overrides to explicitly public operations', () => {
   const portman = pipeline()
   const result = portman.enrich({
@@ -608,6 +622,35 @@ it('resolves wildcard response paths in native and generated assertions', () => 
   ).toBe(true)
   const script = renderAssertion(assertion, 'postman')
   expect(script).toContain('flatMap')
+})
+
+it('matches wildcard values before evaluating conditional content checks', () => {
+  const response = {
+    status: 200,
+    elapsedMs: 1,
+    headers: {},
+    text: '',
+    body: { data: { websites: [{ url: 'https://other.example' }] } }
+  }
+  const assertion = {
+    type: 'body' as const,
+    name: 'exists',
+    path: 'data.websites[*].url',
+    match: 'https://expected.example',
+    check: { exists: true }
+  }
+  expect(evaluateAssertion(assertion, response).passed).toBe(false)
+  expect(
+    evaluateAssertion(
+      {
+        ...assertion,
+        name: 'value',
+        whenPresent: true,
+        check: { equals: 'https://expected.example' }
+      },
+      response
+    )
+  ).toEqual({ name: 'value', passed: true, skipped: true })
 })
 
 it('omits readOnly fields from request examples and preserves descriptions', () => {

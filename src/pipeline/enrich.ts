@@ -353,10 +353,17 @@ function contentAssertions(op: PortmanOperation, test: any, target: 'body' | 'he
       check: { custom: value.custom }
     })
   }
-  for (const { name, check } of checks) {
+  for (const [index, { name, check }] of checks.entries()) {
     op.assertions.push(
       target === 'body'
-        ? { type: 'body', name, path: key, check }
+        ? {
+            type: 'body',
+            name,
+            path: key,
+            check,
+            ...(index ? { whenPresent: true } : {}),
+            ...(key.includes('[*]') && test.value !== undefined ? { match: test.value } : {})
+          }
         : { type: 'header', name, header: key, check }
     )
   }
@@ -954,11 +961,14 @@ export function enrichCollection(
         for (const index of base.itemPath.slice(0, -1)) parent = parent.items[index]
         let folder = variationRoot
         let folderPath = [variationRootIndex]
-        if (parent !== result.collection) {
+        {
           let group = variationGroups.get(parent)
           if (!group) {
             const child = {
-              info: { name: (parent.info?.name || 'Request') + ' Variations', type: 'folder' },
+              info: {
+                name: (parent.info?.name || result.metadata.name) + ' Variations',
+                type: 'folder'
+              },
               items: []
             }
             group = {

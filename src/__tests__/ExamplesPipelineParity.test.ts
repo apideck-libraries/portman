@@ -1,26 +1,22 @@
 import fs from 'fs-extra'
 import os from 'os'
 import path from 'path'
-import { createHash } from 'crypto'
-import { Collection } from 'postman-collection'
+import { Collection, Request } from 'postman-collection'
 import { Portman } from '../Portman'
 import { exampleOptionFiles, exampleOptions } from './testUtils/exampleOptions'
+import { createBehaviorRunner, BehaviorResponse } from './testUtils/postmanBehavior'
+import { assignmentSources } from './testUtils/assignmentSources'
 
-function digest(value: unknown): string {
-  const canonical = (value: any): any =>
-    Array.isArray(value)
-      ? value.map(canonical)
-      : value && typeof value === 'object'
-        ? Object.fromEntries(
-            Object.keys(value)
-              .sort()
-              .map(key => [key, canonical(value[key])])
-          )
-        : value
-  return createHash('sha256')
-    .update(JSON.stringify(canonical(value)) ?? '')
-    .digest('hex')
-    .slice(0, 16)
+function canonical(value: any): any {
+  return Array.isArray(value)
+    ? value.map(canonical)
+    : value && typeof value === 'object'
+      ? Object.fromEntries(
+          Object.keys(value)
+            .sort()
+            .map(key => [key, canonical(value[key])])
+        )
+      : value
 }
 
 function summarize(raw: any): Record<string, any[]> {
@@ -81,9 +77,9 @@ function summarize(raw: any): Record<string, any[]> {
     ;(result[key] ||= []).push({
       name: item.name,
       url,
-      headers: digest(headers),
-      body: digest(normalizedBody),
-      auth: digest(
+      headers: canonical(headers),
+      body: canonical(normalizedBody),
+      auth: canonical(
         (() => {
           const auth = item.getAuth()?.toJSON() as any
           if (!auth) return undefined
@@ -93,20 +89,119 @@ function summarize(raw: any): Record<string, any[]> {
           }
         })()
       ),
-      description: digest(
+      description: canonical(
         description && typeof description === 'object' && !description.content
           ? undefined
           : description
       ),
-      assertions: titles,
-      scripts: digest(scripts)
+      assertions: titles
     })
   })
   return result
 }
 
-// The snapshot is the reviewed list of accepted differences. Hashes retain sensitivity
-// to changes in large bodies, headers, authentication and scripts.
+function scriptRequests(raw: any) {
+  const requests = new Map<string, { request: any; events: any[] }[]>()
+  const walk = (items: any[], inherited: any[]) => {
+    for (const item of items || []) {
+      const events = [...inherited, ...(item.event || [])]
+      if (item.item) walk(item.item, events)
+      else if (item.request) {
+        const request = new Request(item.request)
+        const url = request.url
+          .toString()
+          .split('?')[0]
+          .replace(/^\{\{[^}]+\}\}|^https?:\/\/[^/]+/i, '')
+        const key = request.method + ' ' + (url || '/') + ' ' + item.name
+        const tests = [
+          ...events.filter(event => event.listen === 'prerequest'),
+          ...events.filter(event => event.listen === 'test')
+        ]
+        const entries = requests.get(key) || []
+        entries.push({ request: request.toJSON(), events: tests })
+        requests.set(key, entries)
+      }
+    }
+  }
+  walk(raw.item, raw.event || [])
+  return requests
+}
+
+const responses: BehaviorResponse[] = [
+  {
+    code: 200,
+    body: JSON.stringify({
+      id: 42,
+      name: 'Alice',
+      resource: 'leads',
+      status_code: 200,
+      data: { id: 'lead-42', name: 'Alice', websites: [{ url: 'http://example.com' }] }
+    }),
+    headers: [
+      { key: 'Content-Type', value: 'application/json' },
+      { key: 'X-Request-Id', value: 'abc' },
+      { key: 'Operation-Location', value: '/operations/123' }
+    ],
+    responseTime: 20
+  },
+  {
+    code: 500,
+    body: JSON.stringify({ error: 'failure', data: { websites: [] } }),
+    headers: [{ key: 'Content-Type', value: 'application/json' }],
+    responseTime: 10000
+  }
+]
+
+async function compareScriptBehavior(legacy: any, next: any) {
+  const a = scriptRequests(legacy)
+  const b = scriptRequests(next)
+  const runner = await createBehaviorRunner()
+  const differences: unknown[] = []
+  try {
+    for (const [key, entries] of a) {
+      const others = b.get(key)
+      if (!others || entries.length !== others.length) {
+        differences.push({ key, error: 'Request missing or duplicated in OpenCollection' })
+        continue
+      }
+      for (let i = 0; i < entries.length; i++) {
+        for (const [fixture, response] of responses.entries()) {
+          const first = await runner.run(entries[i].events, entries[i].request, response)
+          const second = await runner.run(others[i].events, others[i].request, response)
+          if (first.error || second.error || JSON.stringify(first) !== JSON.stringify(second)) {
+            const oldChecks = new Map(first.assertions.map(a => [a.name, a]))
+            const newChecks = new Map(second.assertions.map(a => [a.name, a]))
+            const checks = [...new Set([...oldChecks.keys(), ...newChecks.keys()])]
+              .filter(
+                name => JSON.stringify(oldChecks.get(name)) !== JSON.stringify(newChecks.get(name))
+              )
+              .map(name => ({
+                name,
+                legacy: oldChecks.get(name),
+                opencollection: newChecks.get(name)
+              }))
+            differences.push({
+              key,
+              fixture,
+              checks: checks.slice(0, 4),
+              checkCount: checks.length,
+              errors: [first.error, second.error],
+              variables: [first.variables, second.variables],
+              environment: [first.environment, second.environment],
+              globals: [first.globals, second.globals]
+            })
+          }
+        }
+      }
+    }
+  } finally {
+    runner.dispose()
+  }
+  for (const key of b.keys())
+    if (!a.has(key)) differences.push({ key, error: 'Request missing in legacy collection' })
+  return differences.length ? { count: differences.length, examples: differences.slice(0, 3) } : []
+}
+
 function enabledQueries(raw: any): Record<string, unknown> {
   const result: Record<string, unknown> = {}
   new Collection(raw).forEachItem(item => {
@@ -124,16 +219,62 @@ function variationFolders(raw: any): unknown[] {
   return (raw.item || []).filter((item: any) => item.name === 'Variation Tests').map(describeItem)
 }
 
-function assignedVariables(raw: any): Record<string, string[]> {
-  const result: Record<string, string[]> = {}
+function folderStructure(raw: any) {
+  const paths: string[] = []
+  const requests: string[] = []
+  const walk = (items: any[], parent: string[]) => {
+    for (const item of items || []) {
+      if (!item.item) {
+        if (item.request) {
+          const request = new Request(item.request)
+          const url = request.url
+            .toString()
+            .split('?')[0]
+            .replace(/^\{\{[^}]+\}\}|^https?:\/\/[^/]+/i, '')
+          requests.push([parent.join('/'), request.method, url, item.name].join(' | '))
+        }
+        continue
+      }
+      const current = [...parent, item.name]
+      paths.push(current.join('/'))
+      walk(item.item, current)
+    }
+  }
+  walk(raw.item, [])
+  return {
+    topLevel: (raw.item || []).map((item: any) => item.name),
+    paths: paths.sort(),
+    requests: requests.sort()
+  }
+}
+
+function assignedVariables(raw: any): Record<string, unknown> {
+  const result: Record<string, unknown> = {}
   new Collection(raw).forEachItem(item => {
     const scripts = ((item.toJSON() as any).event || [])
       .flatMap((event: any) => event.script?.exec || [])
       .join('\n')
-    const names = [...scripts.matchAll(/pm\.collectionVariables\.set\(["']([^"']+)["']/g)].map(
-      match => match[1]
-    )
-    if (names.length) result[item.name] = names
+    if (!scripts.includes('pm.collectionVariables.set')) return
+    const sources = assignmentSources(scripts, item.request.toJSON())
+    for (const [name, source] of Object.entries(sources))
+      if (source.source === 'unknown')
+        throw new Error(
+          'Unrecognized assignment source for ' +
+            item.name +
+            ' / ' +
+            name +
+            ': ' +
+            JSON.stringify(source)
+        )
+    if (Object.keys(sources).length) {
+      const url = item.request.url
+        .toString()
+        .split('?')[0]
+        .replace(/^\{\{[^}]+\}\}|^https?:\/\/[^/]+/i, '')
+      const key = item.request.method + ' ' + (url || '/')
+      const entries = (result[key] ||= []) as unknown[]
+      entries.push(sources)
+    }
   })
   return result
 }
@@ -185,6 +326,137 @@ function differences(legacy: Record<string, any[]>, next: Record<string, any[]>)
 }
 
 describe('Example pipeline compatibility', () => {
+  it('distinguishes assignment sources even when names match', () => {
+    const legacy = 'const _res = jsonData?.data?.id; pm.collectionVariables.set("saved", _res);'
+    const changed =
+      'const value = at(pm.response.json(), ["data", "other"]); pm.collectionVariables.set("saved", value);'
+    expect(assignmentSources(legacy, {})).toEqual({
+      saved: { source: 'response.body', path: ['data', 'id'] }
+    })
+    expect(assignmentSources(changed, {})).not.toEqual(assignmentSources(legacy, {}))
+  })
+
+  it('runs matching assertions against a passing and a failing response', async () => {
+    const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'portman-behavior-'))
+    const runner = await createBehaviorRunner()
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined)
+    try {
+      const local = path.join(temp, 'openapi.json')
+      const config = path.join(temp, 'config.json')
+      await fs.writeJson(local, {
+        openapi: '3.0.3',
+        info: { title: 'Behavior', version: '1' },
+        servers: [{ url: 'https://example.com' }],
+        paths: {
+          '/users': {
+            get: {
+              operationId: 'getUsers',
+              responses: {
+                '200': {
+                  description: 'OK',
+                  headers: { 'X-Request-Id': { required: true, schema: { type: 'string' } } },
+                  content: {
+                    'application/json': {
+                      schema: {
+                        type: 'object',
+                        required: ['id'],
+                        properties: { id: { type: 'integer' } }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      })
+      await fs.writeJson(config, {
+        tests: {
+          contractTests: [
+            {
+              openApiOperationId: 'getUsers',
+              statusSuccess: { enabled: true },
+              contentType: { enabled: true },
+              jsonBody: { enabled: true },
+              schemaValidation: { enabled: true },
+              headersPresent: { enabled: true }
+            }
+          ]
+        },
+        assignVariables: [
+          {
+            openApiOperationId: 'getUsers',
+            collectionVariables: [{ name: 'userId', responseBodyProp: 'id' }]
+          }
+        ]
+      })
+      const common = {
+        oaLocal: local,
+        portmanConfigPath: config,
+        postmanConfigPath: path.resolve('postman-config.default.json'),
+        includeTests: true,
+        runNewman: false,
+        syncPostman: false,
+        warn: true
+      }
+      const legacy = new Portman({ ...common, output: path.join(temp, 'legacy.json') })
+      await legacy.run()
+      const next = new Portman({
+        ...common,
+        output: path.join(temp, 'next.json'),
+        format: 'postman'
+      })
+      await next.runOpenCollection()
+      const a = await fs.readJson(path.join(temp, 'legacy.json'))
+      const b = await fs.readJson(path.join(temp, 'next.json'))
+      expect(assignedVariables(b)).toEqual(assignedVariables(a))
+      const first = [...scriptRequests(a).values()][0][0]
+      const second = [...scriptRequests(b).values()][0][0]
+      for (const [index, response] of [
+        {
+          code: 200,
+          body: '{"id":42}',
+          headers: [
+            { key: 'Content-Type', value: 'application/json' },
+            { key: 'X-Request-Id', value: 'abc' }
+          ],
+          responseTime: 20
+        },
+        {
+          code: 500,
+          body: '{"id":"wrong"}',
+          headers: [{ key: 'Content-Type', value: 'text/plain' }],
+          responseTime: 10000
+        }
+      ].entries()) {
+        const oldResult = await runner.run(first.events, first.request, response)
+        const newResult = await runner.run(second.events, second.request, response)
+        expect(newResult).toEqual(oldResult)
+        expect(oldResult.error).toBeUndefined()
+        expect(oldResult.assertions.length).toBeGreaterThan(0)
+        expect(oldResult.assertions.some(a => !a.passed)).toBe(index === 1)
+        if (index === 0) {
+          const altered = second.events.map(event => ({
+            ...event,
+            script: {
+              ...event.script,
+              exec: (Array.isArray(event.script?.exec)
+                ? event.script.exec.join('\n')
+                : event.script?.exec || ''
+              ).replace(/pm\.response\.code/g, '418')
+            }
+          }))
+          const changed = await runner.run(altered, second.request, response)
+          expect(changed.assertions).not.toEqual(oldResult.assertions)
+        }
+      }
+    } finally {
+      runner.dispose()
+      log.mockRestore()
+      await fs.remove(temp)
+    }
+  }, 30000)
+
   it.each(exampleOptionFiles)(
     '%s',
     async file => {
@@ -231,20 +503,18 @@ describe('Example pipeline compatibility', () => {
         await next.runOpenCollection()
         const legacyData = await fs.readJson(common.output)
         const nextData = await fs.readJson(path.join(temp, 'next.json'))
+        expect(folderStructure(nextData)).toEqual(folderStructure(legacyData))
+        expect(await compareScriptBehavior(legacyData, nextData)).toEqual([])
         if (file.includes('testsuite-fuzzing-tests') || file.includes('testsuite-variation-tests'))
           expect(variationFolders(nextData)).toEqual(variationFolders(legacyData))
-        if (
-          file.includes('testsuite-assign-overwrite') ||
-          file.includes('testsuite-assign-variables')
-        )
-          expect(assignedVariables(nextData)).toEqual(assignedVariables(legacyData))
+        expect(assignedVariables(nextData)).toEqual(assignedVariables(legacyData))
         if (file === 'examples/cli-filtering/portman-cli-options.json')
           expect(enabledQueries(nextData)).toEqual(enabledQueries(legacyData))
         const a = summarize(legacyData)
         const b = summarize(nextData)
         expect(Object.keys(a).length).toBeGreaterThan(0)
         expect(Object.keys(b).length).toBeGreaterThan(0)
-        expect(differences(a, b)).toMatchSnapshot()
+        expect(differences(a, b)).toEqual({})
       } finally {
         exit.mockRestore()
         log.mockRestore()

@@ -143,7 +143,7 @@ function schemaValidator(schema: unknown, unknownFormats: string[] = []): string
     helpers +=
       'const __formats = (() => { const exports = {}; ' +
       formats +
-      '; return exports.fullFormats; })();'
+      '\n; return exports.fullFormats; })();'
     code = code.replace(/require\("ajv-formats\/dist\/formats"\)\.fullFormats/g, '__formats')
   }
   if (code.includes('__equal')) {
@@ -188,6 +188,12 @@ export function renderAssertion(a: PortmanAssertion, runtime: 'postman' | 'bruno
   const body = pm ? 'pm.response.json()' : 'res.getBody()'
   const header = (name: string) =>
     pm ? 'pm.response.headers.get(' + json(name) + ')' : 'res.getHeader(' + json(name) + ')'
+  const bodySelection = (path: string, match?: unknown) => {
+    const selection = 'at(' + body + ', ' + json(pathParts(path)) + ')'
+    return match === undefined
+      ? selection
+      : selection + '.filter(v => JSON.stringify(v) === JSON.stringify(' + json(match) + '))'
+  }
   const lines: string[] = []
   switch (a.type) {
     case 'status':
@@ -213,7 +219,7 @@ export function renderAssertion(a: PortmanAssertion, runtime: 'postman' | 'bruno
       const parts = pathParts(a.path)
       lines.push(pathReader)
       if (parts.includes('*')) {
-        lines.push('const values = at(' + body + ', ' + json(parts) + ');')
+        lines.push('const values = ' + bodySelection(a.path, a.match) + ';')
         if (a.check.exists === false) {
           lines.push('expect(values.every(v => v === undefined)).to.equal(true);')
         } else {
@@ -246,14 +252,32 @@ export function renderAssertion(a: PortmanAssertion, runtime: 'postman' | 'bruno
       break
   }
   const code = lines.join('\n')
-  return (
+  const script =
     (pm ? 'pm.test' : 'test') +
     '(' +
     json(a.name) +
     ', function () {\n' +
     (pm ? code.replace(/\bexpect\(/g, 'pm.expect(') : code) +
     '\n});'
-  )
+  if ((a.type === 'body' || a.type === 'header') && a.whenPresent) {
+    const read =
+      a.type === 'header'
+        ? 'return ' + header(a.header) + ';'
+        : pathReader +
+          ' const value = ' +
+          bodySelection(a.path, a.match) +
+          '; return Array.isArray(value) && ' +
+          json(pathParts(a.path).includes('*')) +
+          ' && !value.some(v => v !== undefined) ? undefined : value;'
+    return (
+      'if ((() => { try { ' +
+      read +
+      ' } catch (_) { return undefined; } })() !== undefined) {\n' +
+      script +
+      '\n}'
+    )
+  }
+  return script
 }
 
 export function renderAssignment(a: VariableAssignment, runtime: 'postman' | 'bruno'): string {
