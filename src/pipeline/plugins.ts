@@ -19,7 +19,10 @@ import { validateOpenCollection } from './openapi'
 function replaceOutput<T>(data: T, collection: PortmanCollection): T {
   const visit = (value: any): any => {
     if (typeof value === 'string') {
-      for (const { searchFor, replaceWith } of collection.metadata.replacements || []) {
+      for (const { searchFor, replaceWith } of [
+        ...(collection.metadata.replacements || []),
+        ...(collection.metadata.rawReplacements || [])
+      ]) {
         if (searchFor) value = value.split(searchFor).join(replaceWith)
       }
     } else if (Array.isArray(value)) return value.map(visit)

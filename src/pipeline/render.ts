@@ -162,19 +162,29 @@ function schemaValidator(schema: unknown, unknownFormats: string[] = []): string
 const pathReader =
   'const at = (obj, path) => { const values = path.reduce((vs,k) => k === "*" ? vs.flatMap(v => Array.isArray(v) ? v : []) : vs.map(v => v == null ? undefined : v[k]), [obj]); return path.includes("*") ? values : values[0]; };'
 const pathParts = (path?: string) => (path && path !== '.' ? toPath(path) : [])
-const checkValue = (check: ValueCheck): string[] => {
+const checkValue = (check: ValueCheck, runtime: 'postman' | 'bruno'): string[] => {
+  const expression = (value: unknown): string => {
+    if (Array.isArray(value)) return '[' + value.map(expression).join(', ') + ']'
+    if (typeof value !== 'string' || !value.includes('{{')) return json(value)
+    const get = runtime === 'postman' ? 'pm.collectionVariables.get' : 'bru.getVar'
+    const exact = /^\{\{([^{}]+)\}\}$/.exec(value)
+    if (exact) return get + '(' + json(exact[1]) + ')'
+    return json(value) + '.replace(/\\{\\{([^{}]+)\\}\\}/g, (_, key) => ' + get + '(key))'
+  }
   const lines: string[] = []
   if (check.exists !== undefined)
     lines.push('expect(value !== undefined).to.equal(' + check.exists + ');')
-  if ('equals' in check) lines.push('expect(value).to.deep.equal(' + json(check.equals) + ');')
+  if ('equals' in check)
+    lines.push('expect(value).to.deep.equal(' + expression(check.equals) + ');')
   if (check.contains !== undefined)
-    lines.push('expect(value).to.include(' + json(check.contains) + ');')
-  if (check.oneOf) lines.push('expect(value).to.be.oneOf(' + json(check.oneOf) + ');')
-  if (check.length !== undefined) lines.push('expect(value).to.have.length(' + check.length + ');')
+    lines.push('expect(value).to.include(' + expression(check.contains) + ');')
+  if (check.oneOf) lines.push('expect(value).to.be.oneOf(' + expression(check.oneOf) + ');')
+  if (check.length !== undefined)
+    lines.push('expect(value).to.have.length(Number(' + expression(check.length) + '));')
   if (check.minLength !== undefined)
-    lines.push('expect(value.length).to.be.at.least(' + check.minLength + ');')
+    lines.push('expect(value.length).to.be.at.least(Number(' + expression(check.minLength) + '));')
   if (check.maxLength !== undefined)
-    lines.push('expect(value.length).to.be.at.most(' + check.maxLength + ');')
+    lines.push('expect(value.length).to.be.at.most(Number(' + expression(check.maxLength) + '));')
   if (check.custom) {
     const chain = check.custom.replace(/\.{2,}/g, '.').replace(/^\.|\.$/g, '')
     lines.push('expect(value).' + chain + ';')
@@ -213,7 +223,7 @@ export function renderAssertion(a: PortmanAssertion, runtime: 'postman' | 'bruno
       )
       break
     case 'header':
-      lines.push('const value = ' + header(a.header) + ';', ...checkValue(a.check))
+      lines.push('const value = ' + header(a.header) + ';', ...checkValue(a.check, runtime))
       break
     case 'body': {
       const parts = pathParts(a.path)
@@ -226,12 +236,15 @@ export function renderAssertion(a: PortmanAssertion, runtime: 'postman' | 'bruno
           lines.push(
             'expect(values.length).to.be.above(0);',
             'expect(values.some(value => { try { ' +
-              checkValue(a.check).join(' ') +
+              checkValue(a.check, runtime).join(' ') +
               ' return true; } catch (_) { return false; } })).to.equal(true);'
           )
         }
       } else {
-        lines.push('const value = at(' + body + ', ' + json(parts) + ');', ...checkValue(a.check))
+        lines.push(
+          'const value = at(' + body + ', ' + json(parts) + ');',
+          ...checkValue(a.check, runtime)
+        )
       }
       break
     }
@@ -365,23 +378,15 @@ export function renderScripts(
     }
     if (script.overwrite) {
       if (script.phase === 'tests' && tests.length) {
-        for (const assertion of op.assertions) {
-          unsupported(
-            report,
-            options,
-            op,
-            assertion.name,
-            'Custom test overwrite removes generated assertion ' + assertion.name
-          )
-        }
-        if (op.variableAssignments.length) {
-          report.issues.push({
-            severity: 'error',
-            capability: 'variable-assignment',
-            requestId: op.requestId,
-            message: 'Custom test overwrite would remove variable assignments'
-          })
-        }
+        report.issues.push({
+          severity: 'warning',
+          capability: 'custom-script',
+          requestId: op.requestId,
+          message: 'Explicit test overwrite replaces generated tests and variable assignments'
+        })
+        report.omittedAssertions.push(
+          ...op.assertions.map(a => ({ requestId: op.requestId, name: a.name }))
+        )
       }
       for (let i = scripts.length - 1; i >= 0; i--)
         if (scripts[i].phase === script.phase) scripts.splice(i, 1)

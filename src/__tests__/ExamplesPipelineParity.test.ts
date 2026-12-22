@@ -202,6 +202,47 @@ async function compareScriptBehavior(legacy: any, next: any) {
   return differences.length ? { count: differences.length, examples: differences.slice(0, 3) } : []
 }
 
+async function compareChainedBehavior(legacy: any, next: any) {
+  const first = scriptRequests(legacy)
+  const second = scriptRequests(next)
+  const runner = await createBehaviorRunner()
+  let oldState: any = {}
+  let newState: any = {}
+  const results: unknown[] = []
+  const resolveUrl = (request: any, variables: Record<string, unknown> = {}) =>
+    new Request(request).url
+      .toString()
+      .replace(/\{\{([^{}]+)\}\}/g, (token, key: string) =>
+        Object.prototype.hasOwnProperty.call(variables, key) ? String(variables[key]) : token
+      )
+  try {
+    for (const [key, requests] of first) {
+      const matches = second.get(key) || []
+      for (let index = 0; index < requests.length; index++) {
+        const a = requests[index]
+        const b = matches[index]
+        if (!b) {
+          results.push({ key, error: 'Missing request' })
+          continue
+        }
+        const urls = [
+          resolveUrl(a.request, oldState.variables),
+          resolveUrl(b.request, newState.variables)
+        ]
+        const oldResult = await runner.run(a.events, a.request, responses[0], oldState)
+        const newResult = await runner.run(b.events, b.request, responses[0], newState)
+        if (urls[0] !== urls[1] || JSON.stringify(oldResult) !== JSON.stringify(newResult))
+          results.push({ key, urls, legacy: oldResult, opencollection: newResult })
+        oldState = oldResult
+        newState = newResult
+      }
+    }
+  } finally {
+    runner.dispose()
+  }
+  return results
+}
+
 function enabledQueries(raw: any): Record<string, unknown> {
   const result: Record<string, unknown> = {}
   new Collection(raw).forEachItem(item => {
@@ -505,6 +546,8 @@ describe('Example pipeline compatibility', () => {
         const nextData = await fs.readJson(path.join(temp, 'next.json'))
         expect(folderStructure(nextData)).toEqual(folderStructure(legacyData))
         expect(await compareScriptBehavior(legacyData, nextData)).toEqual([])
+        if (file.includes('testsuite-assign-overwrite'))
+          expect(await compareChainedBehavior(legacyData, nextData)).toEqual([])
         if (file.includes('testsuite-fuzzing-tests') || file.includes('testsuite-variation-tests'))
           expect(variationFolders(nextData)).toEqual(variationFolders(legacyData))
         expect(assignedVariables(nextData)).toEqual(assignedVariables(legacyData))

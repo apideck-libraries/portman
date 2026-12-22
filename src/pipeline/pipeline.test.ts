@@ -423,9 +423,13 @@ describe('OpenCollection pipeline', () => {
         ]
       }
     })
-    expect(() => portman.export({ format: 'postman' })).toThrow(CompatibilityError)
-    const result = portman.export({ format: 'postman', compatibility: 'warn' })
+    const result = portman.export({ format: 'postman' })
     expect(result.report.omittedAssertions).toHaveLength(1)
+    expect(result.report.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ severity: 'warning', capability: 'custom-script' })
+      ])
+    )
   })
 
   it('executes generated checks in Newman and Bruno, including failing checks', async () => {

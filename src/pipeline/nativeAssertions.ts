@@ -21,7 +21,24 @@ export interface AssertionResult {
   error?: string
 }
 
-function checkValue(value: any, check: ValueCheck): boolean {
+function checkValue(value: any, input: ValueCheck, variables: Record<string, string>): boolean {
+  const resolve = (entry: any): any => {
+    if (Array.isArray(entry)) return entry.map(resolve)
+    if (typeof entry !== 'string') return entry
+    return entry.replace(/\{\{([^{}]+)\}\}/g, (_match, key: string) => {
+      if (!(key in variables)) throw new Error('Unresolved variable: ' + key)
+      return variables[key]
+    })
+  }
+  const check: ValueCheck = {
+    ...input,
+    ...('equals' in input ? { equals: resolve(input.equals) } : {}),
+    ...(input.contains !== undefined ? { contains: resolve(input.contains) } : {}),
+    ...(input.oneOf ? { oneOf: resolve(input.oneOf) } : {}),
+    ...(input.length !== undefined ? { length: Number(resolve(input.length)) } : {}),
+    ...(input.minLength !== undefined ? { minLength: Number(resolve(input.minLength)) } : {}),
+    ...(input.maxLength !== undefined ? { maxLength: Number(resolve(input.maxLength)) } : {})
+  }
   if (check.custom) throw new Error('Custom assertion chains require a runtime script engine')
   if (check.exists !== undefined && (value !== undefined) !== check.exists) return false
   if ('equals' in check && !isEqual(value, check.equals)) return false
@@ -29,9 +46,9 @@ function checkValue(value: any, check: ValueCheck): boolean {
     return false
   if (check.contains !== undefined && !value.includes(check.contains)) return false
   if (check.oneOf && !check.oneOf.some(option => isEqual(value, option))) return false
-  if (check.length !== undefined && value?.length !== check.length) return false
-  if (check.minLength !== undefined && !(value?.length >= check.minLength)) return false
-  if (check.maxLength !== undefined && !(value?.length <= check.maxLength)) return false
+  if (check.length !== undefined && value?.length !== Number(check.length)) return false
+  if (check.minLength !== undefined && !(value?.length >= Number(check.minLength))) return false
+  if (check.maxLength !== undefined && !(value?.length <= Number(check.maxLength))) return false
   return true
 }
 
@@ -61,7 +78,8 @@ function compileSchema(schema: unknown, unknownFormats: string[] = []): Validate
 
 export function evaluateAssertion(
   assertion: PortmanAssertion,
-  response: NativeResponse
+  response: NativeResponse,
+  variables: Record<string, string> = {}
 ): AssertionResult {
   let passed = false
   try {
@@ -80,7 +98,11 @@ export function evaluateAssertion(
         const key = Object.keys(response.headers).find(header => header.toLowerCase() === name)
         if (assertion.whenPresent && key === undefined)
           return { name: assertion.name, passed: true, skipped: true }
-        passed = checkValue(key === undefined ? undefined : response.headers[key], assertion.check)
+        passed = checkValue(
+          key === undefined ? undefined : response.headers[key],
+          assertion.check,
+          variables
+        )
         break
       }
       case 'body': {
@@ -91,10 +113,10 @@ export function evaluateAssertion(
             : selected
         if (assertion.whenPresent && (wildcard ? values.length === 0 : values[0] === undefined))
           return { name: assertion.name, passed: true, skipped: true }
-        if (!wildcard) passed = checkValue(values[0], assertion.check)
+        if (!wildcard) passed = checkValue(values[0], assertion.check, variables)
         else if (assertion.check.exists === false)
           passed = values.every(value => value === undefined)
-        else passed = values.some(value => checkValue(value, assertion.check))
+        else passed = values.some(value => checkValue(value, assertion.check, variables))
         break
       }
       case 'json':

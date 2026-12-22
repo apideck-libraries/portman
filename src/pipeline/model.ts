@@ -39,9 +39,9 @@ export interface ValueCheck {
   equals?: unknown
   contains?: string
   oneOf?: unknown[]
-  length?: number
-  minLength?: number
-  maxLength?: number
+  length?: number | string
+  minLength?: number | string
+  maxLength?: number | string
   custom?: string
 }
 
@@ -87,6 +87,7 @@ export interface PortmanCollection {
     globalScripts?: RuntimeScript[]
     runtimeAuth?: RuntimeAuthentication
     replacements?: { searchFor: string; replaceWith: string }[]
+    rawReplacements?: { searchFor: string; replaceWith: string }[]
   }
   operations: Record<string, PortmanOperation>
 }

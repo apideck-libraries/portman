@@ -47,6 +47,28 @@ export function completeRequest(
       /* Leave non-JSON examples untouched. */
     }
   }
+  if (
+    http.body &&
+    !Array.isArray(http.body) &&
+    (http.body.type === 'form-urlencoded' || http.body.type === 'multipart-form')
+  ) {
+    let schema = requestSchema?.schema
+    if (schema?.$ref?.startsWith('#/'))
+      schema = schema.$ref
+        .slice(2)
+        .split('/')
+        .reduce(
+          (value: any, part: string) => value?.[part.replace(/~1/g, '/').replace(/~0/g, '~')],
+          doc
+        )
+    if (schema?.properties) {
+      const required = new Set(schema.required || [])
+      for (const entry of http.body.data) {
+        if (entry.name in schema.properties)
+          entry.disabled = !required.has(entry.name) && options.enableOptionalParameters !== true
+      }
+    }
+  }
   const header = (name: string, value: string) => {
     http.headers ||= []
     if (!http.headers.some(h => h.name.toLowerCase() === name.toLowerCase()))

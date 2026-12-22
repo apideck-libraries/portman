@@ -11,7 +11,7 @@ import { getRequestBodyExample, hasTpl, matchPath, matchWildcard, parseTpl } fro
 import { fuzzCases } from './fuzz'
 import { advancedSecurity } from './security'
 import { requestValue } from './requestSchema'
-import { parseJsonTemplate } from './jsonTemplates'
+import { parseJsonTemplate, rawJsonTemplate } from './jsonTemplates'
 import {
   clone,
   stableId,
@@ -283,7 +283,7 @@ function valueCheck(test: any): ValueCheck {
   if ('contains' in test) check.contains = test.contains
   if ('oneOf' in test) check.oneOf = test.oneOf
   for (const key of ['length', 'minLength', 'maxLength'] as const) {
-    if (test[key] !== undefined) check[key] = Number(test[key])
+    if (test[key] !== undefined) check[key] = test[key]
   }
   if (test.assert) check.custom = test.assert
   return check
@@ -397,29 +397,38 @@ function applyOverwrite(
   }
   const update = (entries: any[], changes: any[] | undefined, type?: string): any[] => {
     for (const change of changes || []) {
-      const index = entries.findIndex(e => e.name === change.key && (!type || e.type === type))
+      const indexes = entries.flatMap((entry, index) =>
+        (!type || entry.type === type) &&
+        (change.key.includes('*')
+          ? matchWildcard(entry.name, change.key)
+          : entry.name === change.key)
+          ? [index]
+          : []
+      )
       if (change.remove) {
-        if (index >= 0) entries.splice(index, 1)
+        for (const index of indexes.reverse()) entries.splice(index, 1)
         continue
       }
-      if (change.insert === false) continue
       const value = expandValue(change.value)
-      if (index >= 0) {
-        if (value !== undefined) {
-          entries[index].value =
-            change.overwrite === false
-              ? String(entries[index].value || '') + String(value)
-              : String(value)
-          delete entries[index].disabled
+      if (indexes.length) {
+        for (const index of indexes) {
+          if (value !== undefined) {
+            entries[index].value =
+              change.overwrite === false
+                ? String(entries[index].value || '') + String(value)
+                : String(value)
+            delete entries[index].disabled
+          }
+          if (change.disable !== undefined) entries[index].disabled = change.disable
+          if (change.description) entries[index].description = change.description
         }
-        if (change.disable !== undefined) entries[index].disabled = change.disable
-        if (change.description) entries[index].description = change.description
-      } else {
+      } else if (change.insert !== false && !change.key.includes('*')) {
         entries.push({
           name: change.key,
           value: String(value ?? ''),
           ...(type ? { type } : {}),
-          ...(change.disable ? { disabled: true } : {})
+          ...(change.disable ? { disabled: true } : {}),
+          ...(change.description ? { description: change.description } : {})
         })
       }
     }
@@ -456,12 +465,19 @@ function applyOverwrite(
   }
   if (setting.overwriteRequestBody?.length) {
     const body = http.body
-    if (!body || Array.isArray(body) || body.type !== 'json') {
+    if (
+      body &&
+      !Array.isArray(body) &&
+      (body.type === 'form-urlencoded' || body.type === 'multipart-form')
+    ) {
+      update(body.data, setting.overwriteRequestBody)
+      if (body.type === 'multipart-form') for (const entry of body.data) entry.type ||= 'text'
+    } else if (!body || Array.isArray(body) || body.type !== 'json') {
       ;(result.metadata.issues ||= []).push({
         severity: 'error',
         capability: 'request-body-overwrite',
         requestId: op.requestId,
-        message: 'Body overwrites require a JSON request body'
+        message: 'Body overwrites require a JSON or form request body'
       })
     } else {
       try {
@@ -656,11 +672,11 @@ export function enrichCollection(
       }
     for (const setting of tests?.extendTests || [])
       for (const op of select(setting)) {
-        for (const code of setting.tests || [])
+        if (setting.tests?.length)
           op.scripts.push({
             runtime: 'postman',
             phase: 'tests',
-            code: readScript(code),
+            code: setting.tests.map(readScript).join('\n'),
             prepend: setting.append === false,
             overwrite: setting.overwrite
           })
@@ -766,28 +782,55 @@ export function enrichCollection(
   }
   const keyValues = globals?.keyValueReplacements || {}
   const values = globals?.valueReplacements || {}
-  const replacements = globals?.rawReplacements || []
-  const replaceValues = (node: any): void => {
-    if (!node || typeof node !== 'object') return
-    if (
-      typeof node.name === 'string' &&
-      Object.prototype.hasOwnProperty.call(keyValues, node.name) &&
-      'value' in node
-    )
-      node.value = keyValues[node.name]
-    for (const key of Object.keys(node)) {
-      if (typeof node[key] === 'string') {
-        for (const [search, value] of Object.entries(values))
-          if (node[key].includes(search)) node[key] = value
-        for (const { searchFor, replaceWith } of replacements)
-          if (searchFor) node[key] = node[key].split(searchFor).join(replaceWith)
-      } else replaceValues(node[key])
+  // Replace user-supplied values only. Collection control fields such as
+  // authentication inheritance and request methods must retain their types.
+  const replaceValue = (value: any): any => {
+    if (typeof value !== 'string') return value
+    for (const [search, replacement] of Object.entries(values))
+      if (search && value.includes(search)) return replacement
+    return value
+  }
+  const replaceEntries = (entries: any[] = []) => {
+    for (const entry of entries) {
+      if (Object.prototype.hasOwnProperty.call(keyValues, entry.name))
+        entry.value = keyValues[entry.name]
+      else entry.value = replaceValue(entry.value)
     }
   }
-  replaceValues(result.collection)
+  replaceEntries(result.collection.request?.variables as any[])
+  for (const op of operations) {
+    const http = requestAt(result.collection, op.itemPath).http!
+    replaceEntries(http.headers)
+    replaceEntries(http.params)
+    const body = http.body
+    if (body && !Array.isArray(body)) {
+      if (body.type === 'form-urlencoded' || body.type === 'multipart-form')
+        replaceEntries(body.data)
+      else if (body.type === 'json' && Object.keys(values).length) {
+        const replaceJson = (value: any): any => {
+          if (Array.isArray(value)) return value.map(replaceJson)
+          if (value && typeof value === 'object')
+            return Object.fromEntries(
+              Object.entries(value).map(([key, child]) => [key, replaceJson(child)])
+            )
+          return replaceValue(value)
+        }
+        try {
+          body.data = rawJsonTemplate(
+            JSON.stringify(replaceJson(parseJsonTemplate(body.data)), null, 2)
+          )
+        } catch {
+          // Keep dynamic or nonstandard JSON examples intact if parsing fails.
+        }
+      } else if (body.type === 'text' || body.type === 'xml' || body.type === 'sparql')
+        body.data = replaceValue(body.data)
+    }
+  }
   if (globals?.stripResponseExamples) {
     for (const op of operations) delete requestAt(result.collection, op.itemPath).examples
   }
+  if (globals?.rawReplacements?.length)
+    result.metadata.rawReplacements = clone(globals.rawReplacements)
   if (globals?.portmanReplacements?.length) {
     result.metadata.replacements = clone(globals.portmanReplacements)
   }
@@ -797,7 +840,8 @@ export function enrichCollection(
       variation: VariationConfig,
       folder: any,
       folderPath: number[],
-      defaults: { openApiRequest?: string; openApiResponse?: string } = {}
+      defaults: { openApiRequest?: string; openApiResponse?: string } = {},
+      integration = false
     ) => {
       if (variation.fuzzing?.length && !base.source) {
         throw new Error('An OpenAPI operation reference is required for fuzzing: ' + base.requestId)
@@ -827,15 +871,20 @@ export function enrichCollection(
             },
             folder,
             folderPath,
-            defaults
+            defaults,
+            integration
           )
         }
         return
       }
       const item = clone(requestAt(result.collection, base.itemPath))
       item.info ||= {}
-      item.info.name =
-        (item.info.name || base.source?.operationId || base.requestId) + '[' + variation.name + ']'
+      item.info.name = integration
+        ? variation.name
+        : (item.info.name || base.source?.operationId || base.requestId) +
+          '[' +
+          variation.name +
+          ']'
       const itemPath = [...folderPath, folder.items.length]
       folder.items.push(item)
       const op: PortmanOperation = {
@@ -899,7 +948,8 @@ export function enrichCollection(
       variation: VariationConfig,
       folder: any,
       folderPath: number[],
-      defaults: { openApiRequest?: string; openApiResponse?: string }
+      defaults: { openApiRequest?: string; openApiResponse?: string },
+      integration = false
     ) => {
       const source = base.source
       const operation =
@@ -941,7 +991,8 @@ export function enrichCollection(
               },
               folder,
               folderPath,
-              defaults
+              defaults,
+              integration
             )
           }
         }
@@ -983,15 +1034,21 @@ export function enrichCollection(
         for (const variation of setting.variations || [])
           expandVariation(base, variation, folder, folderPath, setting)
       }
+    let integrationRoot: any
+    let integrationRootIndex = -1
     for (const setting of tests?.integrationTests || []) {
-      const folder = { info: { name: setting.name, type: 'folder' as const }, items: [] as any[] }
       result.collection.items ||= []
-      const index = result.collection.items.push(folder) - 1
+      if (!integrationRoot) {
+        integrationRoot = { info: { name: 'Integration Tests', type: 'folder' }, items: [] }
+        integrationRootIndex = result.collection.items.push(integrationRoot) - 1
+      }
+      const folder = { info: { name: setting.name, type: 'folder' as const }, items: [] as any[] }
+      const index = integrationRoot.items.push(folder) - 1
       for (const operation of setting.operations || []) {
         const base = operations.find(op => op.source?.operationId === operation.openApiOperationId)
         if (!base) throw new Error('Unknown integration operation: ' + operation.openApiOperationId)
         for (const variation of operation.variations || [])
-          expandVariation(base, variation, folder, [index], operation)
+          expandVariation(base, variation, folder, [integrationRootIndex, index], operation, true)
       }
     }
   }

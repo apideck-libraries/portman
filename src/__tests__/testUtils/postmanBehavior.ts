@@ -29,7 +29,12 @@ interface ScriptEvent {
 }
 
 interface BehaviorRunner {
-  run(events: ScriptEvent[], request: unknown, response: BehaviorResponse): Promise<ScriptResult>
+  run(
+    events: ScriptEvent[],
+    request: unknown,
+    response: BehaviorResponse,
+    initial?: Partial<Pick<ScriptResult, 'variables' | 'environment' | 'globals'>>
+  ): Promise<ScriptResult>
   dispose(): void
 }
 
@@ -55,12 +60,15 @@ export async function createBehaviorRunner(): Promise<BehaviorRunner> {
     async run(
       events: ScriptEvent[],
       request: unknown,
-      response: BehaviorResponse
+      response: BehaviorResponse,
+      initial: Partial<Pick<ScriptResult, 'variables' | 'environment' | 'globals'>> = {}
     ): Promise<ScriptResult> {
       assertions = []
-      let variables: any[] = []
-      let environment: any[] = []
-      let globals: any[] = []
+      const entries = (scope: Record<string, unknown> = {}) =>
+        Object.entries(scope).map(([key, value]) => ({ key, value }))
+      let variables: any[] = entries(initial.variables)
+      let environment: any[] = entries(initial.environment)
+      let globals: any[] = entries(initial.globals)
       let local: any[] = []
       let currentRequest = request
       let error: string | undefined
