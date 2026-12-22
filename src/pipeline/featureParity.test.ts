@@ -96,7 +96,7 @@ it('preserves disabled form fields when overwriting their values', () => {
     const body = operation(portman, 'form').http.body as any
     expect(body.data.find((entry: any) => entry.name === 'optional')).toMatchObject({
       value: 'updated',
-      disabled: disable !== false
+      disabled: true
     })
   }
 })

@@ -424,7 +424,8 @@ function applyOverwrite(
                 : String(value)
             if (!preserveDisabled) delete entries[index].disabled
           }
-          if (change.disable !== undefined) entries[index].disabled = change.disable
+          if (change.disable !== undefined && (!preserveDisabled || change.disable === true))
+            entries[index].disabled = change.disable
           if (change.description) entries[index].description = change.description
         }
       } else if (change.insert !== false && !change.key.includes('*')) {
