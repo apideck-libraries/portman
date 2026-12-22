@@ -1,0 +1,798 @@
+import _ from 'lodash'
+import fs from 'fs-extra'
+import type {
+  PortmanConfig,
+  ContractTestConfig,
+  OverwriteRequestConfig,
+  CollectionVariableConfig,
+  VariationConfig
+} from '../types'
+import { getRequestBodyExample, hasTpl, matchPath, matchWildcard, parseTpl } from '../utils'
+import { fuzzCases } from './fuzz'
+import {
+  clone,
+  requestAt,
+  OpenApiDocument,
+  PortmanCollection,
+  PortmanOperation,
+  PortmanAssertion,
+  ValueCheck
+} from './model'
+
+type Selector = {
+  requestId?: string
+  requestIds?: string[]
+  openApiOperation?: string
+  openApiOperationId?: string
+  openApiOperationIds?: string[]
+  excludeForOperations?: string[]
+}
+
+function withAdditionalProperties(schema: any, allowed: boolean): any {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return schema
+  const result = { ...schema }
+  if (result.type === 'object' || (Array.isArray(result.type) && result.type.includes('object'))) {
+    result.additionalProperties = allowed
+  }
+  for (const key of [
+    'properties',
+    'patternProperties',
+    'definitions',
+    '$defs',
+    'dependentSchemas'
+  ]) {
+    if (result[key] && typeof result[key] === 'object') {
+      result[key] = Object.fromEntries(
+        Object.entries(result[key]).map(([name, child]) => [
+          name,
+          withAdditionalProperties(child, allowed)
+        ])
+      )
+    }
+  }
+  for (const key of ['items', 'additionalProperties', 'contains', 'not', 'if', 'then', 'else']) {
+    if (Array.isArray(result[key]))
+      result[key] = result[key].map(child => withAdditionalProperties(child, allowed))
+    else if (result[key] && typeof result[key] === 'object')
+      result[key] = withAdditionalProperties(result[key], allowed)
+  }
+  for (const key of ['allOf', 'anyOf', 'oneOf', 'prefixItems']) {
+    if (Array.isArray(result[key]))
+      result[key] = result[key].map(child => withAdditionalProperties(child, allowed))
+  }
+  return result
+}
+
+function matches(op: PortmanOperation, selector: Selector): boolean {
+  if (selector.requestId || selector.requestIds) {
+    return selector.requestId === op.requestId || !!selector.requestIds?.includes(op.requestId)
+  }
+  const source = op.source
+  if (!source) return false
+  const ref = source.method + '::' + source.path
+  if (selector.excludeForOperations?.some(x => x === ref || x === source.operationId)) return false
+  if (selector.openApiOperation) {
+    const [method, path] = selector.openApiOperation.split('::')
+    return (
+      !!path &&
+      (method === '*' || method.toUpperCase() === source.method) &&
+      matchPath(path, source.path)
+    )
+  }
+  if (selector.openApiOperationId) return selector.openApiOperationId === source.operationId
+  return !!source.operationId && !!selector.openApiOperationIds?.includes(source.operationId)
+}
+
+function responseFor(operation: any, setting: ContractTestConfig, document?: OpenApiDocument) {
+  const responses = operation?.responses || {}
+  const [code, media] = (setting.openApiResponse || '').split('::').map(part => part.trim())
+  const entry = Object.entries(responses).find(([key]) =>
+    code
+      ? code === 'default'
+        ? key === code
+        : matchWildcard(key.toLowerCase(), code.toLowerCase())
+      : /^2(?:\d\d|XX)$/i.test(key)
+  )
+  if (!entry) return undefined
+  const response: any = entry[1]
+  if (response.$ref)
+    throw new Error('Dereference OpenAPI response references before enrichment: ' + response.$ref)
+  const produces =
+    operation.produces || (document as any)?.produces || Object.keys(response.examples || {})
+  const content =
+    response.content ||
+    (response.schema
+      ? Object.fromEntries(
+          (produces.length ? produces : ['application/json']).map((media: string) => [
+            media,
+            { schema: response.schema }
+          ])
+        )
+      : {})
+  const types = Object.keys(content)
+  const contentType = media ? types.find(t => matchWildcard(t, media)) : types[0]
+  return {
+    code: Number(entry[0]),
+    response,
+    contentType,
+    content: contentType ? content[contentType] : undefined
+  }
+}
+
+function applyMediaPreferences(
+  result: PortmanCollection,
+  op: PortmanOperation,
+  setting: { openApiRequest?: string; openApiResponse?: string },
+  document?: OpenApiDocument
+): void {
+  const http = requestAt(result.collection, op.itemPath).http!
+  const operation: any =
+    op.source && (document as any)?.paths?.[op.source.path]?.[op.source.method.toLowerCase()]
+  const setHeader = (name: string, value: string) => {
+    http.headers ||= []
+    const header = http.headers.find(h => h.name.toLowerCase() === name.toLowerCase())
+    if (header) {
+      header.value = value
+      delete header.disabled
+    } else http.headers.push({ name, value })
+  }
+  if (setting.openApiRequest) {
+    const content = operation?.requestBody?.content
+    const media = Object.keys(content || {}).find(key =>
+      matchWildcard(key, setting.openApiRequest!)
+    )
+    if (!media)
+      throw new Error(
+        'Requested OpenAPI request content type was not found: ' + setting.openApiRequest
+      )
+    setHeader('Content-Type', media)
+    const example = getRequestBodyExample(operation.requestBody, media)
+    if (example !== undefined) {
+      const body = {
+        type: media.includes('json')
+          ? ('json' as const)
+          : media.includes('xml')
+            ? ('xml' as const)
+            : ('text' as const),
+        data: example
+      }
+      http.body = body
+    }
+  }
+  const media = setting.openApiResponse?.split('::')[1]?.trim()
+  if (media) {
+    const selected = responseFor(operation, setting as ContractTestConfig, document)
+    if (!selected?.contentType)
+      throw new Error('Requested OpenAPI response content type was not found: ' + media)
+    setHeader('Accept', selected.contentType)
+  }
+}
+
+function contractAssertions(
+  op: PortmanOperation,
+  setting: ContractTestConfig,
+  document: OpenApiDocument | undefined
+): void {
+  if (!op.source)
+    throw new Error(
+      'An OpenAPI operation reference is required for contract tests: ' + op.requestId
+    )
+  const source = op.source
+  const schema = (document as any)?.paths?.[source.path]?.[source.method.toLowerCase()]
+  const selected = responseFor(schema, setting, document)
+  if (!selected) {
+    if (
+      setting.openApiResponse ||
+      [
+        setting.statusSuccess,
+        setting.statusCode,
+        setting.responseTime,
+        setting.contentType,
+        setting.jsonBody,
+        setting.schemaValidation,
+        setting.headersPresent
+      ].some(option => option?.enabled)
+    ) {
+      throw new Error(
+        'No matching OpenAPI response for contract tests: ' + source.method + ' ' + source.path
+      )
+    }
+    return
+  }
+  const add = (option: any, assertion: PortmanAssertion) => {
+    if (!option?.enabled) return
+    const ref = source.method + '::' + source.path
+    if (option.excludeForOperations?.some((x: string) => x === ref || x === source.operationId))
+      return
+    op.assertions.push(assertion)
+    op.hasContractTests = true
+  }
+  const prefix = source.method + ' ' + source.path + ' - '
+  add(setting.statusSuccess, { type: 'status', name: prefix + 'Status code is 2xx', code: '2xx' })
+  const code = setting.statusCode?.code || selected.code
+  if (setting.statusCode?.enabled && !Number.isFinite(code)) {
+    throw new Error(
+      'A numeric status code is required for contract tests: ' + source.method + ' ' + source.path
+    )
+  }
+  if (Number.isFinite(code))
+    add(setting.statusCode, { type: 'status', name: prefix + 'Status code is ' + code, code })
+  if (setting.responseTime)
+    add(setting.responseTime, {
+      type: 'time',
+      name: prefix + 'Response time',
+      maxMs: setting.responseTime.maxMs
+    })
+  if (selected.contentType) {
+    add(setting.contentType, {
+      type: 'header',
+      name: prefix + 'Content-Type',
+      header: 'Content-Type',
+      check: { contains: selected.contentType }
+    })
+    if (selected.contentType.includes('json')) {
+      add(setting.jsonBody, { type: 'json', name: prefix + 'JSON body' })
+      if (selected.content?.schema) {
+        let schema = clone(selected.content.schema)
+        if (setting.schemaValidation?.additionalProperties !== undefined) {
+          schema = withAdditionalProperties(schema, setting.schemaValidation.additionalProperties)
+        }
+        add(setting.schemaValidation, {
+          type: 'json-schema',
+          name: prefix + 'Schema is valid',
+          schema
+        })
+      }
+    }
+  } else if (selected.code === 204) {
+    add(setting.jsonBody, { type: 'empty', name: prefix + 'Empty body' })
+  }
+  for (const [header, value] of Object.entries(responseHeaders(selected.response))) {
+    if ((value as any)?.required)
+      add(setting.headersPresent, {
+        type: 'header',
+        name: prefix + 'Header ' + header,
+        header,
+        check: { exists: true }
+      })
+  }
+}
+
+function responseHeaders(response: any): Record<string, unknown> {
+  return response?.headers || {}
+}
+
+function valueCheck(test: any): ValueCheck {
+  const check: ValueCheck = { exists: !test.notExist }
+  if ('value' in test) check.equals = test.value
+  if ('contains' in test) check.contains = test.contains
+  if ('oneOf' in test) check.oneOf = test.oneOf
+  for (const key of ['length', 'minLength', 'maxLength'] as const) {
+    if (test[key] !== undefined) check[key] = Number(test[key])
+  }
+  if (test.assert) check.custom = test.assert
+  return check
+}
+
+function applyOverwrite(
+  result: PortmanCollection,
+  op: PortmanOperation,
+  setting: OverwriteRequestConfig
+): void {
+  const item = requestAt(result.collection, op.itemPath)
+  const http = item.http!
+  const update = (entries: any[], changes: any[] | undefined, type?: string): any[] => {
+    for (const change of changes || []) {
+      const index = entries.findIndex(e => e.name === change.key && (!type || e.type === type))
+      if (change.remove) {
+        if (index >= 0) entries.splice(index, 1)
+        continue
+      }
+      if (index >= 0) {
+        if (change.overwrite && change.value !== undefined)
+          entries[index].value = String(change.value)
+        if (change.disable !== undefined) entries[index].disabled = change.disable
+      } else if (change.insert) {
+        entries.push({
+          name: change.key,
+          value: String(change.value ?? ''),
+          ...(type ? { type } : {}),
+          ...(change.disable ? { disabled: true } : {})
+        })
+      }
+    }
+    return entries
+  }
+  if (setting.overwriteRequestHeaders)
+    http.headers = update(http.headers || [], setting.overwriteRequestHeaders)
+  if (setting.overwriteRequestQueryParams || setting.overwriteRequestPathVariables) {
+    http.params = update(
+      update(http.params || [], setting.overwriteRequestQueryParams, 'query'),
+      setting.overwriteRequestPathVariables,
+      'path'
+    )
+  }
+  if (
+    setting.overwriteRequestBaseUrl?.overwrite &&
+    setting.overwriteRequestBaseUrl.value &&
+    http.url
+  ) {
+    http.url = http.url.replace(
+      /^\{\{baseUrl\}\}|^https?:\/\/[^/]+/,
+      setting.overwriteRequestBaseUrl.value
+    )
+  }
+  if (setting.overwriteRequestBody?.length) {
+    const body = http.body
+    if (!body || Array.isArray(body) || body.type !== 'json') {
+      ;(result.metadata.issues ||= []).push({
+        severity: 'error',
+        capability: 'request-body-overwrite',
+        requestId: op.requestId,
+        message: 'Body overwrites require a JSON request body'
+      })
+    } else {
+      try {
+        const data = JSON.parse(body.data)
+        for (const change of setting.overwriteRequestBody) {
+          if (change.remove) _.unset(data, change.key)
+          else if ((change.overwrite && _.has(data, change.key)) || change.insert)
+            _.set(data, change.key, change.value)
+        }
+        body.data = JSON.stringify(data, null, 2)
+      } catch {
+        ;(result.metadata.issues ||= []).push({
+          severity: 'error',
+          capability: 'request-body-overwrite',
+          requestId: op.requestId,
+          message: 'Cannot overwrite an invalid JSON body'
+        })
+      }
+    }
+  }
+  if (setting.overwriteRequestSecurity) {
+    const s = setting.overwriteRequestSecurity
+    if (s.remove) {
+      delete http.auth
+      op.disableAuth = true
+    } else if (s.bearer) {
+      op.disableAuth = false
+      http.auth = { type: 'bearer', token: s.bearer.token }
+    } else if (s.basic) {
+      op.disableAuth = false
+      http.auth = { type: 'basic', ...s.basic }
+    } else if (s.apikey || s.apiKey) {
+      const key = (s.apikey || s.apiKey)!
+      op.disableAuth = false
+      http.auth = {
+        type: 'apikey',
+        key: key.key,
+        value: key.value,
+        placement: key.in === 'query' ? 'query' : 'header'
+      }
+    } else
+      (result.metadata.issues ||= []).push({
+        severity: 'error',
+        capability: 'security-overwrite',
+        requestId: op.requestId,
+        message: 'Unsupported security overwrite'
+      })
+  }
+}
+
+function addVariables(
+  op: PortmanOperation,
+  variables: CollectionVariableConfig[],
+  casing?: string
+): void {
+  let fixedIndex = 0
+  for (const v of variables) {
+    const source = v.responseBodyProp
+      ? 'response.body'
+      : v.responseHeaderProp
+        ? 'response.header'
+        : v.requestBodyProp
+          ? 'request.body'
+          : 'value'
+    const path = v.responseBodyProp || v.responseHeaderProp || v.requestBodyProp
+    const ref = op.source && op.source.method + '::' + op.source.path
+    const operation = {
+      id: op.source?.operationId,
+      path: op.source?.path,
+      method: op.source?.method,
+      pathRef: ref
+    }
+    const varProp = v.responseHeaderProp ? 'header.' + path : path || '-var-' + ++fixedIndex
+    const template = (value?: string) =>
+      parseTpl({
+        template: value,
+        oaOperation: operation as any,
+        dynamicValues: { opsRef: op.source?.operationId || ref || op.requestId, varProp },
+        options: { casing }
+      })
+    const name = v.name && !hasTpl(v.name) ? v.name : template(v.name)
+    const value = typeof v.value === 'string' && hasTpl(v.value) ? template(v.value) : v.value
+    op.variableAssignments.push({ name, source, path, value })
+  }
+}
+
+function readScript(file: string): string {
+  return fs.existsSync(file) && fs.statSync(file).isFile() ? fs.readFileSync(file, 'utf8') : file
+}
+
+export function enrichCollection(
+  input: PortmanCollection,
+  config: PortmanConfig,
+  document?: OpenApiDocument,
+  includeTests = true
+): PortmanCollection {
+  const result = clone(input)
+  const tests = config.tests
+  if (
+    includeTests &&
+    (tests?.contractTests?.length ||
+      tests?.variationTests?.length ||
+      tests?.integrationTests?.length) &&
+    !document
+  ) {
+    throw new Error('OpenAPI is required for contract tests, variations and integration tests')
+  }
+  const operations = Object.values(result.operations)
+  const select = (s: Selector) => operations.filter(op => matches(op, s))
+  for (const setting of config.overwrites || [])
+    for (const op of select(setting)) applyOverwrite(result, op, setting)
+  if (includeTests) {
+    for (const setting of tests?.contractTests || [])
+      for (const op of select(setting)) {
+        applyMediaPreferences(result, op, setting, document)
+        contractAssertions(op, setting, document)
+      }
+    for (const setting of tests?.contentTests || [])
+      for (const op of select(setting)) {
+        applyMediaPreferences(result, op, setting, document)
+        for (const t of setting.responseBodyTests || []) {
+          op.assertions.push({
+            type: 'body',
+            name: 'Response body ' + t.key,
+            path: t.key,
+            check: valueCheck(t)
+          })
+        }
+        for (const t of setting.responseHeaderTests || []) {
+          op.assertions.push({
+            type: 'header',
+            name: 'Response header ' + t.key,
+            header: t.key,
+            check: valueCheck(t)
+          })
+        }
+      }
+    for (const setting of tests?.extendTests || [])
+      for (const op of select(setting)) {
+        for (const code of setting.tests || [])
+          op.scripts.push({
+            runtime: 'postman',
+            phase: 'tests',
+            code: readScript(code),
+            prepend: setting.append === false,
+            overwrite: setting.overwrite
+          })
+      }
+  }
+  for (const setting of config.assignVariables || [])
+    for (const op of select(setting))
+      addVariables(op, setting.collectionVariables || [], config.globals?.variableCasing)
+  for (const setting of config.operationPreRequestScripts || [])
+    for (const op of select(setting)) {
+      for (const code of setting.scripts || [])
+        op.scripts.push({ runtime: 'postman', phase: 'before-request', code: readScript(code) })
+    }
+  const globals = config.globals
+  if (globals?.collectionVariables) {
+    result.collection.request ||= {}
+    const variables = (result.collection.request.variables ||= [])
+    for (const [name, value] of Object.entries(globals.collectionVariables)) {
+      const variable = {
+        name,
+        value:
+          typeof value === 'string'
+            ? value
+            : {
+                type:
+                  typeof value === 'number'
+                    ? ('number' as const)
+                    : typeof value === 'boolean'
+                      ? ('boolean' as const)
+                      : value === null
+                        ? ('null' as const)
+                        : ('object' as const),
+                data: JSON.stringify(value)
+              }
+      }
+      const index = variables.findIndex(v => v.name === name)
+      if (index >= 0) variables[index] = variable
+      else variables.push(variable)
+    }
+  }
+  for (const [phase, scripts] of [
+    ['before-request', globals?.collectionPreRequestScripts],
+    ['tests', globals?.collectionTestScripts]
+  ] as const) {
+    for (const code of scripts || []) {
+      result.collection.request ||= {}
+      result.collection.request.scripts ||= []
+      // Runtime specific collection scripts are emitted only by the Postman plugin.
+      result.metadata.globalScripts ||= []
+      result.metadata.globalScripts.push({ runtime: 'postman', phase, code: readScript(code) })
+    }
+  }
+  const security = globals?.securityOverwrites
+  if (security) {
+    result.collection.request ||= {}
+    if (security.remove) {
+      delete result.collection.request.auth
+      for (const op of operations) delete requestAt(result.collection, op.itemPath).http!.auth
+    } else if (security.bearer)
+      result.collection.request.auth = { type: 'bearer', ...security.bearer }
+    else if (security.basic) result.collection.request.auth = { type: 'basic', ...security.basic }
+    else if (security.apiKey || security.apikey) {
+      const key = (security.apiKey || security.apikey)!
+      result.collection.request.auth = {
+        type: 'apikey',
+        key: key.key,
+        value: key.value,
+        placement: key.in === 'query' ? 'query' : 'header'
+      }
+    } else if (Object.keys(security).length) {
+      ;(result.metadata.issues ||= []).push({
+        severity: 'error',
+        capability: 'security-overwrite',
+        message: 'Unsupported global security overwrite'
+      })
+    }
+  }
+  const keyValues = globals?.keyValueReplacements || {}
+  const values = globals?.valueReplacements || {}
+  const replacements = globals?.rawReplacements || []
+  const replaceValues = (node: any): void => {
+    if (!node || typeof node !== 'object') return
+    if (
+      typeof node.name === 'string' &&
+      Object.prototype.hasOwnProperty.call(keyValues, node.name) &&
+      'value' in node
+    )
+      node.value = keyValues[node.name]
+    for (const key of Object.keys(node)) {
+      if (typeof node[key] === 'string') {
+        for (const [search, value] of Object.entries(values))
+          if (node[key].includes(search)) node[key] = value
+        for (const { searchFor, replaceWith } of replacements)
+          if (searchFor) node[key] = node[key].split(searchFor).join(replaceWith)
+      } else replaceValues(node[key])
+    }
+  }
+  replaceValues(result.collection)
+  if (globals?.stripResponseExamples) {
+    for (const op of operations) delete requestAt(result.collection, op.itemPath).examples
+  }
+  if (globals?.portmanReplacements?.length) {
+    result.metadata.replacements = clone(globals.portmanReplacements)
+  }
+  if (includeTests) {
+    let count = 0
+    const addVariation = (
+      base: PortmanOperation,
+      variation: VariationConfig,
+      folder: any,
+      folderIndex: number,
+      defaults: { openApiRequest?: string; openApiResponse?: string } = {}
+    ) => {
+      if (variation.fuzzing?.length && !base.source) {
+        throw new Error('An OpenAPI operation reference is required for fuzzing: ' + base.requestId)
+      }
+      if (variation.fuzzing?.length && base.source) {
+        const pathItem = (document as any)?.paths?.[base.source.path]
+        const operation = pathItem?.[base.source.method.toLowerCase()]
+        for (const fuzz of fuzzCases(variation, operation, pathItem)) {
+          const overwrites = Array.isArray(variation.overwrites)
+            ? variation.overwrites
+            : variation.overwrites
+              ? [variation.overwrites]
+              : []
+          addVariation(
+            base,
+            {
+              ...variation,
+              name: variation.name + ' [' + fuzz.name + ']',
+              fuzzing: [],
+              overwrites: [...overwrites, fuzz.overwrite]
+            },
+            folder,
+            folderIndex,
+            defaults
+          )
+        }
+        return
+      }
+      const item = clone(requestAt(result.collection, base.itemPath))
+      item.info ||= {}
+      item.info.name = variation.name
+      const itemPath = [folderIndex, folder.items.length]
+      folder.items.push(item)
+      const op: PortmanOperation = {
+        requestId: 'variation_' + ++count,
+        itemPath,
+        source: base.source,
+        assertions: [],
+        variableAssignments: [],
+        scripts: []
+      }
+      result.operations[op.requestId] = op
+      const preferences = {
+        openApiRequest: variation.openApiRequest || defaults.openApiRequest,
+        openApiResponse: variation.openApiResponse || defaults.openApiResponse
+      }
+      applyMediaPreferences(result, op, preferences, document)
+      for (const overwrite of Array.isArray(variation.overwrites)
+        ? variation.overwrites
+        : variation.overwrites
+          ? [variation.overwrites]
+          : [])
+        applyOverwrite(result, op, overwrite)
+      for (const test of variation.tests?.contractTests || []) {
+        const effective = { ...preferences, ...test }
+        applyMediaPreferences(result, op, effective, document)
+        contractAssertions(op, effective, document)
+      }
+      const contentTests = [variation.tests || {}, ...(variation.tests?.contentTests || [])]
+      for (const content of contentTests)
+        for (const test of content.responseBodyTests || [])
+          op.assertions.push({
+            type: 'body',
+            name: 'Response body ' + test.key,
+            path: test.key,
+            check: valueCheck(test)
+          })
+      for (const content of contentTests)
+        for (const test of content.responseHeaderTests || [])
+          op.assertions.push({
+            type: 'header',
+            name: 'Response header ' + test.key,
+            header: test.key,
+            check: valueCheck(test)
+          })
+      for (const setting of variation.assignVariables || [])
+        addVariables(op, setting.collectionVariables, config.globals?.variableCasing)
+      for (const setting of [
+        ...(variation.extendTests || []),
+        ...(variation.tests?.extendTests || [])
+      ])
+        for (const code of setting.tests || [])
+          op.scripts.push({
+            runtime: 'postman',
+            phase: 'tests',
+            code: readScript(code),
+            overwrite: setting.overwrite,
+            prepend: setting.append === false
+          })
+      for (const setting of variation.operationPreRequestScripts || [])
+        for (const code of setting.scripts || [])
+          op.scripts.push({ runtime: 'postman', phase: 'before-request', code: readScript(code) })
+    }
+    const expandVariation = (
+      base: PortmanOperation,
+      variation: VariationConfig,
+      folder: any,
+      index: number,
+      defaults: { openApiRequest?: string; openApiResponse?: string }
+    ) => {
+      const source = base.source
+      const operation =
+        source && (document as any)?.paths?.[source.path]?.[source.method.toLowerCase()]
+      const request = variation.openApiRequest || defaults.openApiRequest
+      const response = variation.openApiResponse || defaults.openApiResponse
+      const requestMatches = request?.includes('*')
+        ? Object.keys(operation?.requestBody?.content || {}).filter(type =>
+            matchWildcard(type, request)
+          )
+        : []
+      const [code, media] = (response || '').split('::')
+      const responses = operation?.responses || {}
+      const codes = code.includes('*')
+        ? Object.keys(responses).filter(key => matchWildcard(key, code))
+        : [code]
+      const choices: string[] = []
+      for (const selectedCode of codes.length ? codes : [code]) {
+        const types = media?.includes('*')
+          ? Object.keys(responses[selectedCode]?.content || {}).filter(type =>
+              matchWildcard(type, media)
+            )
+          : []
+        for (const selectedType of types.length ? types : [media]) {
+          choices.push(selectedCode + (selectedType ? '::' + selectedType : ''))
+        }
+      }
+      for (const selectedRequest of requestMatches.length ? requestMatches : [request]) {
+        for (const selectedResponse of choices) {
+          const suffix =
+            (choices.length > 1 ? ' [' + selectedResponse + ']' : '') +
+            (requestMatches.length > 1 ? ' [' + selectedRequest + ']' : '')
+          addVariation(
+            base,
+            {
+              ...variation,
+              name: variation.name + suffix,
+              openApiRequest: selectedRequest,
+              openApiResponse: selectedResponse || undefined
+            },
+            folder,
+            index,
+            defaults
+          )
+        }
+      }
+    }
+    for (const setting of tests?.variationTests || [])
+      for (const base of select(setting)) {
+        const folder = {
+          info: { name: 'Variation Tests', type: 'folder' as const },
+          items: [] as any[]
+        }
+        result.collection.items ||= []
+        const index = result.collection.items.push(folder) - 1
+        for (const variation of setting.variations || [])
+          expandVariation(base, variation, folder, index, setting)
+      }
+    for (const setting of tests?.integrationTests || []) {
+      const folder = { info: { name: setting.name, type: 'folder' as const }, items: [] as any[] }
+      result.collection.items ||= []
+      const index = result.collection.items.push(folder) - 1
+      for (const operation of setting.operations || []) {
+        const base = operations.find(op => op.source?.operationId === operation.openApiOperationId)
+        if (!base) throw new Error('Unknown integration operation: ' + operation.openApiOperationId)
+        for (const variation of operation.variations || [])
+          expandVariation(base, variation, folder, index, operation)
+      }
+    }
+  }
+  if (globals?.orderOfOperations?.length || globals?.orderOfFolders?.length) {
+    const identities = new Map(
+      operations.map(op => [requestAt(result.collection, op.itemPath), op])
+    )
+    const rank = (item: any): number => {
+      const op = identities.get(item)
+      const source = op?.source
+      if (source) {
+        const index =
+          globals?.orderOfOperations?.findIndex(pattern => {
+            const [method, path] = pattern.split('::')
+            return (
+              !!path &&
+              (method === '*' || method.toUpperCase() === source.method) &&
+              matchPath(path, source.path)
+            )
+          }) ?? -1
+        return index < 0 ? Number.MAX_SAFE_INTEGER : index
+      }
+      const index = globals?.orderOfFolders?.indexOf(item.info?.name) ?? -1
+      return index < 0 ? Number.MAX_SAFE_INTEGER : index
+    }
+    const sort = (items: any[] = []): void => {
+      items.sort((a, b) => {
+        if (globals?.orderOfFolders?.length && !!a.items !== !!b.items) return a.items ? -1 : 1
+        return rank(a) - rank(b)
+      })
+      for (const item of items) if (item.items) sort(item.items)
+    }
+    sort(result.collection.items)
+    const update = (items: any[] = [], parent: number[] = []): void =>
+      items.forEach((item, index) => {
+        const location = [...parent, index]
+        const op = identities.get(item)
+        if (op) op.itemPath = location
+        if (item.items) update(item.items, location)
+      })
+    update(result.collection.items)
+  }
+  return result
+}

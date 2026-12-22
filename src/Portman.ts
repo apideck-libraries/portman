@@ -7,6 +7,7 @@ import {
 } from './application/tls/checkTls'
 import * as Either from 'fp-ts/lib/Either'
 import fs from 'fs-extra'
+import { config as loadDotenv } from 'dotenv'
 import { NewmanRunOptions } from 'newman'
 import emoji from 'node-emoji'
 import path from 'path'
@@ -32,6 +33,21 @@ import { validate } from './utils/PortmanConfig.validator'
 import { PortmanError } from './utils/PortmanError'
 import { changeCase } from 'openapi-format'
 import _ from 'lodash'
+import {
+  CollectionPipeline,
+  CompatibilityError,
+  ExportOptions,
+  ExportResult,
+  InputConverter,
+  NewmanExecutionAdapter,
+  OpenApiDocument,
+  OperationReference,
+  OutputPlugin,
+  PostmanPublishingAdapter,
+  PortmanCollection
+} from './pipeline'
+import type { OpenCollection } from '@opencollection/types'
+import { writeOpenCollection } from './pipeline/plugins'
 
 export class Portman {
   config: PortmanConfig
@@ -48,9 +64,141 @@ export class Portman {
 
   public collectionFile: string
 
-  constructor(options: PortmanOptions) {
+  private readonly pipeline = new CollectionPipeline()
+
+  constructor(options: PortmanOptions = {}) {
     this.options = options
     this.consoleLine = process.stdout.columns ? '='.repeat(process.stdout.columns) : '='.repeat(80)
+  }
+
+  loadOpenApi(document: OpenApiDocument): void {
+    this.pipeline.loadOpenApi(document)
+  }
+  loadOpenCollection(
+    collection: OpenCollection,
+    sources: Record<string, OperationReference> = {},
+    document?: OpenApiDocument
+  ): void {
+    this.pipeline.loadOpenCollection(collection, sources, document)
+  }
+  convert(
+    options: Record<string, unknown> = {},
+    baseUrl?: string,
+    converter?: InputConverter
+  ): PortmanCollection {
+    return this.pipeline.convert(options, baseUrl, converter)
+  }
+  enrich(config: PortmanConfig, includeTests = true): PortmanCollection {
+    return this.pipeline.enrich(config, includeTests, this.options.extraUnknownFormats)
+  }
+  getOpenApi(): OpenApiDocument | undefined {
+    return this.pipeline.getOpenApi()
+  }
+  getOpenCollection(): OpenCollection | undefined {
+    return this.pipeline.getOpenCollection()
+  }
+  getPortmanCollection(): PortmanCollection | undefined {
+    return this.pipeline.getPortmanCollection()
+  }
+  export(options: ExportOptions): ExportResult {
+    return this.pipeline.export(options)
+  }
+  registerOutputPlugin(format: string, plugin: OutputPlugin): void {
+    this.pipeline.registerOutputPlugin(format, plugin)
+  }
+
+  async runOpenCollection(): Promise<void> {
+    if (this.options.localPostman) {
+      throw new Error('localPostman requires the legacy pipeline. Select --pipeline legacy.')
+    }
+    await this.before()
+    if (!this.config) return
+    await this.parseOpenApiSpec()
+    this.loadOpenApi(this.oasParser.oas)
+    const converterConfig = this.options.postmanConfigPath
+      ? fs.readJsonSync(this.options.postmanConfigPath)
+      : {}
+    this.convert(converterConfig, this.options.baseUrl)
+    const config: PortmanConfig = JSON.parse(JSON.stringify(this.config))
+    if (this.options.envFile) {
+      loadDotenv({ path: path.resolve(this.options.envFile) })
+      const variables = ((config.globals ||= {}).collectionVariables ||= {})
+      for (const [key, value] of Object.entries(process.env)) {
+        if (key.startsWith('PORTMAN_') && value !== undefined) {
+          variables[changeCase(key.slice(8), config.globals.variableCasing || 'camelCase')] = value
+        }
+      }
+    }
+    if (this.options.baseUrl !== undefined) {
+      ;((config.globals ||= {}).collectionVariables ||= {}).baseUrl = this.options.baseUrl
+    }
+    this.enrich(config, this.options.includeTests !== false)
+    if (this.options.bundleContractTests) this.pipeline.bundleContractTests()
+    const format = this.options.format || 'postman'
+    const layout = this.options.layout || 'bundled'
+    const compatibility = this.options.compatibility || 'strict'
+    let result: ExportResult
+    try {
+      result = this.export({ format, layout, compatibility })
+    } catch (error) {
+      if (error instanceof CompatibilityError && this.options.conversionReport) {
+        await fs.outputJson(this.options.conversionReport, error.report, { spaces: 2 })
+      }
+      throw error
+    }
+    if (this.options.conversionReport) {
+      await fs.outputJson(this.options.conversionReport, result.report, { spaces: 2 })
+    }
+    for (const issue of result.report.issues) {
+      console.warn(
+        'Portman ' +
+          issue.severity +
+          ': ' +
+          issue.message +
+          (issue.requestId ? ' [' + issue.requestId + ']' : '')
+      )
+    }
+    const name = this.getPortmanCollection()?.metadata.name || 'portman-collection'
+    const extension = format === 'postman' ? '.json' : layout === 'directory' ? '' : '.yml'
+    this.collectionFile =
+      this.options.output || './tmp/converted/' + changeCase(name, 'camelCase') + extension
+    if (format === 'opencollection') {
+      writeOpenCollection(result.data as OpenCollection, this.collectionFile, layout)
+    } else {
+      await fs.outputJson(this.collectionFile, result.data, { spaces: 2 })
+    }
+
+    // Existing integrations consume a Postman artifact at their boundary.
+    const outputFile = this.collectionFile
+    if (this.options.runNewman || this.options.syncPostman) {
+      const postman =
+        format === 'postman' ? result : this.export({ format: 'postman', compatibility })
+      this.portmanCollection = new Collection(postman.data as any).toJSON()
+      if (format !== 'postman') {
+        this.collectionFile = './tmp/working/postman-integration.json'
+        await fs.outputJson(this.collectionFile, this.portmanCollection)
+      }
+    }
+    try {
+      await this.checkTlsSuite()
+      const artifact = { format: 'postman', file: this.collectionFile }
+      if (this.options.runNewman) {
+        await new NewmanExecutionAdapter(async input => {
+          this.collectionFile = input.file
+          await this.runNewmanSuite()
+        }).execute(artifact)
+      }
+      if (this.options.syncPostman) {
+        await new PostmanPublishingAdapter(async input => {
+          this.collectionFile = input.file
+          await this.syncCollectionToPostman()
+        }).publish(artifact)
+      }
+    } finally {
+      this.collectionFile = outputFile
+    }
+    await clearTmpDirectory()
+    console.log('Collection written to: ' + this.collectionFile)
   }
 
   async run(): Promise<void> {

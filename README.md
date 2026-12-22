@@ -14,6 +14,41 @@ Portman leverages OpenAPI documents, with all its defined API request/response p
 Let Portman do all the work and inject contract & variation tests with a minimum of configuration.
 Customize the Postman requests & variables with a wide range of options to assign & overwrite variables.
 
+## OpenCollection pipeline
+
+The CLI uses OpenCollection as its request model by default. Postman remains the default export format. Portman stores assertions, assignments and source operation references in its own internal model, independently of the serialized OpenCollection specification.
+
+```shell
+portman -l api.yaml -o collection.json
+portman -l api.yaml --format opencollection --layout bundled -o collection.yml
+portman -l api.yaml --format opencollection --layout directory -o bruno-collection
+portman -l api.yaml --compatibility warn --conversionReport report.json
+portman -l api.yaml --pipeline legacy
+```
+
+The directory output must be empty or absent. OpenCollection output can be run with Bruno CLI. Newman execution and Postman synchronization use the Postman export.
+
+The default compatibility policy fails on unsupported generated assertions, execution settings and assignments. Use `--compatibility warn` to explicitly allow omitted assertions. Review the conversion report when using this mode. Custom Postman scripts are preserved in Postman exports and produce warnings when targeting Bruno.
+
+### Library stages
+
+```typescript
+import { Portman } from '@apideck/portman'
+
+const portman = new Portman()
+portman.loadOpenApi(document)
+portman.convert()
+portman.enrich(config)
+const collection = portman.getPortmanCollection()
+const { data, report } = portman.export({ format: 'postman' })
+```
+
+`getOpenApi()`, `getOpenCollection()` and `getPortmanCollection()` return copies. Repeated enrichment starts from the original converted collection. Direct input is available through `loadOpenCollection(collection, sources?, document?)`. Contract tests require an OpenAPI document and source references. For direct collections, use `requestId` or `requestIds` in applicable configuration selectors.
+
+The legacy pipeline and its existing library methods remain available. Converter options specific to the Postman converter may require `--pipeline legacy`. The new converter reports unsupported options.
+
+Library callers can supply an input converter to `convert(options, baseUrl, converter)` or register an output plugin with `registerOutputPlugin(name, plugin)`. The exported `InputConverter` and `OutputPlugin` interfaces define these boundaries.
+
 > [!IMPORTANT]  
 > **Important Change:** If you are using version 1.28.0 with a custom Postman config file specified by the `--postmanConfigFile` flag, please ensure that the `parametersResolution` option is set to either "Example" or "Schema". The options `requestParametersResolution` and `exampleParametersResolution` are deprecated openapi-to-postman options.
 

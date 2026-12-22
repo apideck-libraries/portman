@@ -8,7 +8,7 @@ import Ajv from 'ajv'
 import chalk from 'chalk'
 
 export const testResponseJsonSchema = (
-  schemaValidation: ContractTestConfig,
+  schemaValidation: ContractTestConfig | { enabled: boolean; additionalProperties?: boolean },
   // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types, @typescript-eslint/no-explicit-any
   jsonSchema: any,
   pmOperation: PostmanMappedOperation,
@@ -17,7 +17,7 @@ export const testResponseJsonSchema = (
   config?: GlobalConfig
 ): PostmanMappedOperation => {
   // overwrite JSON schema validation for additionalProperties
-  if (schemaValidation.additionalProperties || schemaValidation.additionalProperties === false) {
+  if (typeof schemaValidation.additionalProperties === 'boolean') {
     jsonSchema = convertJsonSchemaAdditionalProperties(
       jsonSchema,
       schemaValidation.additionalProperties

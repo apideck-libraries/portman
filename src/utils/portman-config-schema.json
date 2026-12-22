@@ -28,7 +28,8 @@
                 "responseHeaderProp": {
                   "type": "string"
                 },
-                "value": {}
+                "value": {
+                }
               },
               "type": "object"
             },
@@ -47,6 +48,15 @@
             "type": "string"
           },
           "openApiOperationIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "requestIds": {
             "items": {
               "type": "string"
             },
@@ -76,20 +86,22 @@
           "type": "array"
         },
         "collectionVariables": {
-          "additionalProperties": {},
+          "additionalProperties": {
+          },
           "type": "object"
         },
         "keyValueReplacements": {
-          "additionalProperties": {},
+          "additionalProperties": {
+          },
           "type": "object"
         },
-        "orderOfOperations": {
+        "orderOfFolders": {
           "items": {
             "type": "string"
           },
           "type": "array"
         },
-        "orderOfFolders": {
+        "orderOfOperations": {
           "items": {
             "type": "string"
           },
@@ -137,6 +149,24 @@
           "additionalProperties": false,
           "properties": {
             "apiKey": {
+              "additionalProperties": false,
+              "properties": {
+                "in": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "type": "object"
+            },
+            "apikey": {
               "additionalProperties": false,
               "properties": {
                 "in": {
@@ -325,9 +355,11 @@
             "other": {
               "additionalProperties": {
                 "anyOf": [
-                  {},
                   {
-                    "items": {},
+                  },
+                  {
+                    "items": {
+                    },
                     "type": "array"
                   }
                 ]
@@ -355,7 +387,8 @@
           "type": "boolean"
         },
         "valueReplacements": {
-          "additionalProperties": {},
+          "additionalProperties": {
+          },
           "type": "object"
         },
         "variableCasing": {
@@ -394,6 +427,15 @@
             "type": "string"
           },
           "openApiOperationIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "requestIds": {
             "items": {
               "type": "string"
             },
@@ -472,7 +514,8 @@
                 "remove": {
                   "type": "boolean"
                 },
-                "value": {}
+                "value": {
+                }
               },
               "required": [
                 "key"
@@ -509,21 +552,6 @@
               },
               "required": [
                 "key"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          },
-          "overwriteRequestPathIdVariables": {
-            "items": {
-              "additionalProperties": false,
-              "properties": {
-                "enabled": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "enabled"
               ],
               "type": "object"
             },
@@ -599,6 +627,24 @@
             "additionalProperties": false,
             "properties": {
               "apiKey": {
+                "additionalProperties": false,
+                "properties": {
+                  "in": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "type": "object"
+              },
+              "apikey": {
                 "additionalProperties": false,
                 "properties": {
                   "in": {
@@ -787,9 +833,11 @@
               "other": {
                 "additionalProperties": {
                   "anyOf": [
-                    {},
                     {
-                      "items": {},
+                    },
+                    {
+                      "items": {
+                      },
                       "type": "array"
                     }
                   ]
@@ -809,6 +857,15 @@
               }
             },
             "type": "object"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "requestIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -835,6 +892,21 @@
                 "type": "string"
               },
               "openApiOperationIds": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "openApiRequest": {
+                "type": "string"
+              },
+              "openApiResponse": {
+                "type": "string"
+              },
+              "requestId": {
+                "type": "string"
+              },
+              "requestIds": {
                 "items": {
                   "type": "string"
                 },
@@ -1075,6 +1147,15 @@
               "openApiResponse": {
                 "type": "string"
               },
+              "requestId": {
+                "type": "string"
+              },
+              "requestIds": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "responseTime": {
                 "additionalProperties": false,
                 "properties": {
@@ -1100,6 +1181,9 @@
               "schemaValidation": {
                 "additionalProperties": false,
                 "properties": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
                   "enabled": {
                     "type": "boolean"
                   },
@@ -1108,9 +1192,6 @@
                       "type": "string"
                     },
                     "type": "array"
-                  },
-                  "additionalProperties": {
-                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -1190,6 +1271,15 @@
               "overwrite": {
                 "type": "boolean"
               },
+              "requestId": {
+                "type": "string"
+              },
+              "requestIds": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "tests": {
                 "items": {
                   "type": "string"
@@ -1221,9 +1311,6 @@
                     "openApiResponse": {
                       "type": "string"
                     },
-                    "openApiRequest": {
-                      "type": "string"
-                    },
                     "variations": {
                       "items": {
                         "additionalProperties": false,
@@ -1248,7 +1335,8 @@
                                       "responseHeaderProp": {
                                         "type": "string"
                                       },
-                                      "value": {}
+                                      "value": {
+                                      }
                                     },
                                     "type": "object"
                                   },
@@ -1267,6 +1355,15 @@
                                   "type": "string"
                                 },
                                 "openApiOperationIds": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "requestId": {
+                                  "type": "string"
+                                },
+                                "requestIds": {
                                   "items": {
                                     "type": "string"
                                   },
@@ -1307,6 +1404,15 @@
                                 },
                                 "overwrite": {
                                   "type": "boolean"
+                                },
+                                "requestId": {
+                                  "type": "string"
+                                },
+                                "requestIds": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
                                 },
                                 "tests": {
                                   "items": {
@@ -1541,10 +1647,10 @@
                           "name": {
                             "type": "string"
                           },
-                          "openApiResponse": {
+                          "openApiRequest": {
                             "type": "string"
                           },
-                          "openApiRequest": {
+                          "openApiResponse": {
                             "type": "string"
                           },
                           "operationPreRequestScripts": {
@@ -1569,6 +1675,15 @@
                                   },
                                   "type": "array"
                                 },
+                                "requestId": {
+                                  "type": "string"
+                                },
+                                "requestIds": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
                                 "scripts": {
                                   "items": {
                                     "type": "string"
@@ -1583,8 +1698,10 @@
                             },
                             "type": "array"
                           },
-                          "overwrites": {},
-                          "tests": {}
+                          "overwrites": {
+                          },
+                          "tests": {
+                          }
                         },
                         "required": [
                           "name",
@@ -1634,11 +1751,20 @@
                 },
                 "type": "array"
               },
+              "openApiRequest": {
+                "type": "string"
+              },
               "openApiResponse": {
                 "type": "string"
               },
-              "openApiRequest": {
+              "requestId": {
                 "type": "string"
+              },
+              "requestIds": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
               },
               "variations": {
                 "items": {
@@ -1664,7 +1790,8 @@
                                 "responseHeaderProp": {
                                   "type": "string"
                                 },
-                                "value": {}
+                                "value": {
+                                }
                               },
                               "type": "object"
                             },
@@ -1683,6 +1810,15 @@
                             "type": "string"
                           },
                           "openApiOperationIds": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "requestId": {
+                            "type": "string"
+                          },
+                          "requestIds": {
                             "items": {
                               "type": "string"
                             },
@@ -1723,6 +1859,15 @@
                           },
                           "overwrite": {
                             "type": "boolean"
+                          },
+                          "requestId": {
+                            "type": "string"
+                          },
+                          "requestIds": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
                           },
                           "tests": {
                             "items": {
@@ -1985,6 +2130,15 @@
                             },
                             "type": "array"
                           },
+                          "requestId": {
+                            "type": "string"
+                          },
+                          "requestIds": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
                           "scripts": {
                             "items": {
                               "type": "string"
@@ -1999,8 +2153,10 @@
                       },
                       "type": "array"
                     },
-                    "overwrites": {},
-                    "tests": {}
+                    "overwrites": {
+                    },
+                    "tests": {
+                    }
                   },
                   "required": [
                     "name",

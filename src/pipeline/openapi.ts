@@ -1,0 +1,166 @@
+import Ajv, { ValidateFunction } from 'ajv'
+import schema from '@opencollection/schema/src/opencollection.schema.json'
+import type { OpenCollection } from '@opencollection/types'
+import { completeRequest } from './requestDetails'
+import {
+  clone,
+  fromOpenCollection,
+  InputConverter,
+  OpenApiDocument,
+  OperationReference,
+  PortmanCollection
+} from './model'
+
+// Bruno stays behind the input converter boundary.
+const bruno: {
+  openApiToBruno: (document: unknown, options: Record<string, unknown>) => unknown
+  brunoToOpenCollection: (collection: unknown) => OpenCollection
+  // oxlint-disable-next-line typescript/no-var-requires
+} = require('@usebruno/converters')
+
+let validate: ValidateFunction | undefined
+export function validateOpenCollection(collection: OpenCollection): void {
+  if (!validate) {
+    validate = new Ajv({ strict: false, allErrors: true }).compile(schema)
+  }
+  if (!validate(collection)) {
+    throw new Error('Invalid OpenCollection: ' + JSON.stringify(validate.errors))
+  }
+}
+
+const methods = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'])
+
+export class BrunoOpenApiConverter implements InputConverter {
+  constructor(private options: Record<string, unknown> = {}) {}
+
+  convert(document: OpenApiDocument): PortmanCollection {
+    const input: any = clone(document)
+    const sources: Record<string, { source: OperationReference; name: string }> = {}
+    let index = 0
+    for (const [path, pathItem] of Object.entries(input.paths || {}) as [string, any][]) {
+      if (!pathItem) continue
+      for (const [method, operation] of Object.entries(pathItem) as [string, any][]) {
+        if (!methods.has(method) || !operation) continue
+        // Reject malformed media types before invoking upstream code.
+        for (const content of [
+          operation.requestBody?.content,
+          ...Object.values(operation.responses || {}).map((r: any) => r?.content)
+        ]) {
+          if (!content) continue
+          for (const [media, value] of Object.entries(content)) {
+            if (!media.includes('/') || !value || typeof value !== 'object') {
+              throw new Error(
+                'Invalid OpenAPI media type at ' + method.toUpperCase() + ' ' + path + ': ' + media
+              )
+            }
+          }
+        }
+        const marker = 'portman_operation_' + index++
+        sources[marker] = {
+          source: { operationId: operation.operationId, method: method.toUpperCase(), path },
+          name: operation.summary || operation.operationId || path
+        }
+        operation.summary = marker
+        operation.operationId = marker
+      }
+    }
+    const folderStrategy = String(this.options.folderStrategy || 'Tags').toLowerCase()
+    const groupBy = folderStrategy === 'paths' ? 'path' : 'tags'
+    let collection: OpenCollection
+    try {
+      collection = bruno.brunoToOpenCollection(
+        bruno.openApiToBruno(input, { groupBy, authPlacement: 'collection' })
+      )
+    } catch (error) {
+      throw new Error('OpenAPI to OpenCollection conversion failed: ' + (error as Error).message)
+    }
+    const sourceById: Record<string, OperationReference> = {}
+    let requestIndex = 0
+    const visit = (items: any[] = [], parent: number[] = []): void => {
+      items.forEach((item, i) => {
+        const location = [...parent, i]
+        if (item.http) {
+          const marker = item.info?.name
+          const match = sources[marker]
+          if (!match) throw new Error('Cannot identify converted request: ' + marker)
+          item.info.name = match.name
+          completeRequest(item, document, match.source.path, match.source.method, this.options)
+          if (this.options.enableOptionalParameters) {
+            for (const entry of [...(item.http.params || []), ...(item.http.headers || [])])
+              delete entry.disabled
+          }
+          sourceById['req_' + location.join('_')] = match.source
+          requestIndex++
+        } else if (item.items) visit(item.items, location)
+      })
+    }
+    visit(collection.items)
+    if (requestIndex !== Object.keys(sources).length) {
+      throw new Error('OpenAPI conversion lost or duplicated operations')
+    }
+    if (
+      !collection.config?.environments?.some(env => env.variables?.some(v => v.name === 'baseUrl'))
+    ) {
+      collection.request ||= {}
+      collection.request.variables ||= []
+      if (!collection.request.variables.some(v => v.name === 'baseUrl')) {
+        collection.request.variables.push({ name: 'baseUrl', value: '/' })
+      }
+    }
+    validateOpenCollection(collection)
+    if (folderStrategy === 'none') {
+      // Flatten before assigning identities so request paths remain stable.
+      const flattened: any[] = []
+      const flattenedSources: Record<string, OperationReference> = {}
+      const flatten = (items: any[] = [], parent: number[] = []): void => {
+        items.forEach((item, index) => {
+          const location = [...parent, index]
+          if (item.http) {
+            flattenedSources['req_' + flattened.length] = sourceById['req_' + location.join('_')]
+            flattened.push(item)
+          } else if (item.items) flatten(item.items, location)
+        })
+      }
+      flatten(collection.items)
+      collection.items = flattened
+      return this.withIssues(fromOpenCollection(collection, flattenedSources))
+    }
+    return this.withIssues(fromOpenCollection(collection, sourceById))
+  }
+
+  private withIssues(result: PortmanCollection): PortmanCollection {
+    const supported = new Set([
+      'folderStrategy',
+      'parametersResolution',
+      'requestParametersResolution',
+      'exampleParametersResolution',
+      'keepImplicitHeaders',
+      'enableOptionalParameters'
+    ])
+    for (const [key, value] of Object.entries(this.options)) {
+      const resolution = [
+        'parametersResolution',
+        'requestParametersResolution',
+        'exampleParametersResolution'
+      ].includes(key)
+      if (resolution && String(value).toLowerCase() !== 'example') {
+        ;(result.metadata.issues ||= []).push({
+          severity: 'error',
+          capability: 'converter-option',
+          message: key + '=' + value + ' is unsupported by the Bruno converter'
+        })
+      } else if (
+        !supported.has(key) ||
+        (key === 'folderStrategy' &&
+          !['tags', 'paths', 'none'].includes(String(value).toLowerCase()))
+      ) {
+        ;(result.metadata.issues ||= []).push({
+          severity: 'warning',
+          capability: 'converter-option',
+          message: 'Unsupported converter option: ' + key
+        })
+      }
+    }
+    return result
+  }
+}

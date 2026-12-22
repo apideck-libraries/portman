@@ -1,6 +1,12 @@
 import { NewmanRunOptions } from 'newman'
 
 export interface PortmanOptions {
+  pipeline?: 'opencollection' | 'legacy'
+  format?: 'postman' | 'opencollection'
+  layout?: 'bundled' | 'directory'
+  compatibility?: 'strict' | 'warn'
+  conversionReport?: string
+
   url?: string
   local?: string
   baseUrl?: string

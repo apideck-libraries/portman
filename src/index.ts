@@ -12,6 +12,30 @@ require('dotenv').config()
 ;(async () => {
   let options = yargs
     .usage('Usage: -u <url> -l <local> -b <baseUrl> -t <includeTests>')
+    .option('pipeline', {
+      describe: 'Generation pipeline',
+      choices: ['opencollection', 'legacy'],
+      default: 'opencollection'
+    })
+    .option('format', {
+      describe: 'Output collection format',
+      choices: ['postman', 'opencollection'],
+      default: 'postman'
+    })
+    .option('layout', {
+      describe: 'OpenCollection file layout',
+      choices: ['bundled', 'directory'],
+      default: 'bundled'
+    })
+    .option('compatibility', {
+      describe: 'Output compatibility policy',
+      choices: ['strict', 'warn'],
+      default: 'strict'
+    })
+    .option('conversionReport', {
+      describe: 'Write the structured conversion report to a JSON file',
+      type: 'string'
+    })
     .option('u', {
       alias: 'url',
       describe: 'URL of OAS to port to Postman collection',
@@ -241,7 +265,7 @@ require('dotenv').config()
   // Load all Portman CLI options & configuration files
   const oaUrl = options?.url || ''
   const oaLocal = options?.local || ''
-  const baseUrl = options?.baseUrl || ''
+  const baseUrl = options?.baseUrl
   const includeTests = options?.includeTests ?? true
   const bundleContractTests = options?.bundleContractTests ?? false
   const runNewman = options?.runNewman
@@ -291,6 +315,17 @@ require('dotenv').config()
     await portman.uploadOnly()
   } else {
     // Run full portman conversion
-    await portman.run()
+    try {
+      if (options.pipeline === 'legacy') {
+        if (options.format !== 'postman')
+          throw new Error('The legacy pipeline only supports Postman output')
+        await portman.run()
+      } else {
+        await portman.runOpenCollection()
+      }
+    } catch (error) {
+      console.error('Portman error:', (error as Error).message)
+      process.exitCode = 1
+    }
   }
 })()
