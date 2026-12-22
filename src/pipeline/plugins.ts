@@ -9,6 +9,7 @@ import {
   ExportResult,
   OutputPlugin,
   PortmanCollection,
+  RuntimeAuthentication,
   requestAt
 } from './model'
 import { finish, newReport, renderScripts, unsupported } from './render'
@@ -88,6 +89,21 @@ function authToPostman(auth: any): any {
         type: typeof value === 'boolean' ? 'boolean' : typeof value === 'object' ? 'any' : 'string'
       }))
   }
+}
+
+function runtimeAuthToPostman(extension: RuntimeAuthentication, base?: any): any {
+  const attributes = new Map<string, any>()
+  if (base?.type === extension.type) {
+    for (const attribute of base[extension.type] || []) attributes.set(attribute.key, attribute)
+  }
+  for (const [key, value] of Object.entries(extension.parameters)) {
+    attributes.set(key, {
+      key,
+      value,
+      type: typeof value === 'boolean' ? 'boolean' : typeof value === 'object' ? 'any' : 'string'
+    })
+  }
+  return { type: extension.type, [extension.type]: Array.from(attributes.values()) }
 }
 
 function toPostmanRequest(http: any): any {
@@ -220,6 +236,7 @@ export class PostmanPlugin implements OutputPlugin {
             headers,
             auth: !item.http.auth || item.http.auth === 'inherit' ? defaults.auth : item.http.auth
           })
+          if (op.runtimeAuth) request.auth = runtimeAuthToPostman(op.runtimeAuth, request.auth)
           if (op.disableAuth) request.auth = { type: 'noauth' }
         } catch (error) {
           report.issues.push({
@@ -329,7 +346,9 @@ export class PostmanPlugin implements OutputPlugin {
         type: 'string'
       }))
     }
-    const rootAuth = authToPostman(collection.request?.auth)
+    const rootAuth = copy.metadata.runtimeAuth
+      ? runtimeAuthToPostman(copy.metadata.runtimeAuth, authToPostman(collection.request?.auth))
+      : authToPostman(collection.request?.auth)
     if (rootAuth) root.auth = rootAuth
     if (collection.request?.actions?.length || collection.request?.settings) {
       report.issues.push({
@@ -367,8 +386,23 @@ export class OpenCollectionPlugin implements OutputPlugin {
     const report = newReport(input)
     const collection = clone(input.collection)
     collection.bundled = options.layout !== 'directory'
+    if (input.metadata.runtimeAuth) {
+      report.issues.push({
+        severity: 'error',
+        capability: 'authentication',
+        message: 'Collection authentication requires Postman-specific settings'
+      })
+    }
     for (const op of Object.values(input.operations)) {
       const item = requestAt(collection, op.itemPath)
+      if (op.runtimeAuth) {
+        report.issues.push({
+          severity: 'error',
+          capability: 'authentication',
+          requestId: op.requestId,
+          message: 'Request authentication requires Postman-specific settings'
+        })
+      }
       if (op.disableAuth && collection.request?.auth) {
         report.issues.push({
           severity: 'error',

@@ -9,6 +9,7 @@ import type {
 } from '../types'
 import { getRequestBodyExample, hasTpl, matchPath, matchWildcard, parseTpl } from '../utils'
 import { fuzzCases } from './fuzz'
+import { advancedSecurity } from './security'
 import {
   clone,
   requestAt,
@@ -352,16 +353,21 @@ function applyOverwrite(
   }
   if (setting.overwriteRequestSecurity) {
     const s = setting.overwriteRequestSecurity
+    const advanced = advancedSecurity(s, http.auth)
     if (s.remove) {
       delete http.auth
+      delete op.runtimeAuth
       op.disableAuth = true
     } else if (s.bearer) {
+      delete op.runtimeAuth
       op.disableAuth = false
       http.auth = { type: 'bearer', token: s.bearer.token }
     } else if (s.basic) {
+      delete op.runtimeAuth
       op.disableAuth = false
       http.auth = { type: 'basic', ...s.basic }
     } else if (s.apikey || s.apiKey) {
+      delete op.runtimeAuth
       const key = (s.apikey || s.apiKey)!
       op.disableAuth = false
       http.auth = {
@@ -370,6 +376,11 @@ function applyOverwrite(
         value: key.value,
         placement: key.in === 'query' ? 'query' : 'header'
       }
+    } else if (advanced) {
+      op.disableAuth = false
+      op.runtimeAuth = advanced.runtimeAuth
+      if (advanced.auth) http.auth = advanced.auth
+      else delete http.auth
     } else
       (result.metadata.issues ||= []).push({
         severity: 'error',
@@ -529,13 +540,19 @@ export function enrichCollection(
   const security = globals?.securityOverwrites
   if (security) {
     result.collection.request ||= {}
+    const advanced = advancedSecurity(security, result.collection.request.auth)
     if (security.remove) {
+      delete result.metadata.runtimeAuth
       delete result.collection.request.auth
       for (const op of operations) delete requestAt(result.collection, op.itemPath).http!.auth
-    } else if (security.bearer)
+    } else if (security.bearer) {
+      delete result.metadata.runtimeAuth
       result.collection.request.auth = { type: 'bearer', ...security.bearer }
-    else if (security.basic) result.collection.request.auth = { type: 'basic', ...security.basic }
-    else if (security.apiKey || security.apikey) {
+    } else if (security.basic) {
+      delete result.metadata.runtimeAuth
+      result.collection.request.auth = { type: 'basic', ...security.basic }
+    } else if (security.apiKey || security.apikey) {
+      delete result.metadata.runtimeAuth
       const key = (security.apiKey || security.apikey)!
       result.collection.request.auth = {
         type: 'apikey',
@@ -543,6 +560,10 @@ export function enrichCollection(
         value: key.value,
         placement: key.in === 'query' ? 'query' : 'header'
       }
+    } else if (advanced) {
+      result.metadata.runtimeAuth = advanced.runtimeAuth
+      if (advanced.auth) result.collection.request.auth = advanced.auth
+      else delete result.collection.request.auth
     } else if (Object.keys(security).length) {
       ;(result.metadata.issues ||= []).push({
         severity: 'error',

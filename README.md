@@ -49,6 +49,8 @@ The legacy pipeline and its existing library methods remain available. Converter
 
 The `Example` and `Schema` parameter resolution modes are supported. Schema mode uses deterministic enum selection and typed placeholders.
 
+Authentication settings representable in OpenCollection are mapped into the request model. Postman-only authentication settings are retained for Postman exports and cause an error for OpenCollection exports when they cannot be represented.
+
 Library callers can supply an input converter to `convert(options, baseUrl, converter)` or register an output plugin with `registerOutputPlugin(name, plugin)`. The exported `InputConverter` and `OutputPlugin` interfaces define these boundaries.
 
 > [!IMPORTANT]  

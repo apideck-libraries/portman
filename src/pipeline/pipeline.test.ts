@@ -354,6 +354,61 @@ describe('OpenCollection pipeline', () => {
     expect(result.report.issues[0].severity).toBe('warning')
   })
 
+  it('maps advanced authentication and preserves Postman-only settings explicitly', () => {
+    const portman = new Portman()
+    portman.loadOpenApi(document())
+    portman.convert()
+    portman.enrich({
+      overwrites: [
+        {
+          openApiOperationId: 'getUser',
+          overwriteRequestSecurity: {
+            digest: [
+              { key: 'username', value: 'alice' },
+              { key: 'password', value: 'secret' }
+            ]
+          }
+        }
+      ]
+    })
+    const collection = portman.export({ format: 'opencollection' }).data as any
+    const findHttp = (items: any[]): any =>
+      items.flatMap(item => (item.items ? [findHttp(item.items)] : [item.http])).find(Boolean)
+    expect(findHttp(collection.items).auth).toEqual({
+      type: 'digest',
+      username: 'alice',
+      password: 'secret'
+    })
+
+    portman.enrich({
+      overwrites: [
+        {
+          openApiOperationId: 'getUser',
+          overwriteRequestSecurity: {
+            oauth2: [
+              { key: 'grant_type', value: 'client_credentials' },
+              { key: 'clientId', value: 'client' },
+              { key: 'clientSecret', value: 'secret' },
+              { key: 'accessToken', value: 'token' }
+            ]
+          }
+        }
+      ]
+    })
+    const postman = portman.export({ format: 'postman' }).data as any
+    const findRequest = (items: any[]): any =>
+      items.flatMap(item => (item.item ? [findRequest(item.item)] : [item.request])).find(Boolean)
+    const auth = findRequest(postman.item).auth
+    expect(auth.type).toBe('oauth2')
+    expect(auth.oauth2).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: 'grant_type', value: 'client_credentials' }),
+        expect.objectContaining({ key: 'accessToken', value: 'token' })
+      ])
+    )
+    expect(() => portman.export({ format: 'opencollection' })).toThrow(CompatibilityError)
+  })
+
   it('reports generated assertions removed by a custom test overwrite', () => {
     const portman = new Portman()
     portman.loadOpenApi(document())

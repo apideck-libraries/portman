@@ -52,6 +52,12 @@ export interface RuntimeScript {
   overwrite?: boolean
 }
 
+export interface RuntimeAuthentication {
+  runtime: 'postman'
+  type: string
+  parameters: Record<string, unknown>
+}
+
 export interface PortmanOperation {
   requestId: string
   itemPath: number[]
@@ -61,6 +67,7 @@ export interface PortmanOperation {
   scripts: RuntimeScript[]
   disableAuth?: boolean
   hasContractTests?: boolean
+  runtimeAuth?: RuntimeAuthentication
 }
 
 export interface PortmanCollection {
@@ -69,6 +76,7 @@ export interface PortmanCollection {
     name: string
     issues?: CompatibilityIssue[]
     globalScripts?: RuntimeScript[]
+    runtimeAuth?: RuntimeAuthentication
     replacements?: { searchFor: string; replaceWith: string }[]
   }
   operations: Record<string, PortmanOperation>
