@@ -87,11 +87,11 @@ describe('OpenCollection pipeline', () => {
       path: '/users/{id}'
     })
     const enriched = portman.enrich(config)
-    expect(Object.values(enriched.operations)[0].assertions).toHaveLength(8)
+    expect(Object.values(enriched.operations)[0].assertions).toHaveLength(9)
     expect(portman.getOpenCollection()).toEqual(base.collection)
     expect(JSON.stringify(source)).toBe(original)
     expect(Object.values(portman.enrich({}).operations)[0].assertions).toHaveLength(0)
-    expect(Object.values(enriched.operations)[0].assertions).toHaveLength(8)
+    expect(Object.values(enriched.operations)[0].assertions).toHaveLength(9)
   })
 
   it('accepts direct input and rejects contract checks without a source document', () => {
@@ -106,7 +106,7 @@ describe('OpenCollection pipeline', () => {
       Object.values(base.operations).map(op => [op.requestId, op.source!])
     )
     portman.loadOpenCollection(base.collection, sources, document())
-    expect(Object.values(portman.enrich(config).operations)[0].assertions).toHaveLength(8)
+    expect(Object.values(portman.enrich(config).operations)[0].assertions).toHaveLength(9)
   })
 
   it('supports request selectors for direct collections and keeps identity after variations', () => {
@@ -125,7 +125,7 @@ describe('OpenCollection pipeline', () => {
         ]
       }
     })
-    expect(enriched.operations[id].assertions).toHaveLength(1)
+    expect(enriched.operations[id].assertions).toHaveLength(3)
     expect(JSON.stringify(portman.export({ format: 'postman' }).data)).toContain('to.be.a(')
   })
 
@@ -282,7 +282,7 @@ describe('OpenCollection pipeline', () => {
     const variation = Object.values(enriched.operations).find(op =>
       op.requestId.startsWith('variation_')
     )!
-    expect(variation.assertions).toHaveLength(2)
+    expect(variation.assertions).toHaveLength(3)
     expect(variation.scripts).toHaveLength(1)
   })
 

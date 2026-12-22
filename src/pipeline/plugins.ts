@@ -411,32 +411,9 @@ export class OpenCollectionPlugin implements OutputPlugin {
           message: 'Cannot disable inherited authentication in OpenCollection'
         })
       }
-      const overwriteTests = op.scripts.some(
-        s => s.runtime === 'bruno' && s.phase === 'tests' && s.overwrite
-      )
-      const scripted = {
-        ...op,
-        assertions: op.assertions.filter(
-          a => overwriteTests || a.type !== 'status' || typeof a.code !== 'number'
-        )
-      }
-      const native = op.assertions.filter(
-        a => !overwriteTests && a.type === 'status' && typeof a.code === 'number'
-      )
-      if (native.length) {
-        item.runtime ||= {}
-        item.runtime.assertions ||= []
-        for (const assertion of native) {
-          if (assertion.type === 'status')
-            item.runtime.assertions.push({
-              expression: 'res.status',
-              operator: 'eq',
-              value: String(assertion.code),
-              description: assertion.name
-            })
-        }
-      }
-      const scripts = renderScripts(scripted, 'bruno', options, report)
+      // Bruno's declarative assertion reporter uses the expression as its title.
+      // Render generated checks as named tests to preserve Portman's report titles.
+      const scripts = renderScripts(op, 'bruno', options, report)
       if (scripts.length) {
         item.runtime ||= {}
         item.runtime.scripts ||= []

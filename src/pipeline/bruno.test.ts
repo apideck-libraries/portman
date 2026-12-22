@@ -59,6 +59,7 @@ it('exports executable native Bruno files with generated checks', async () => {
           {
             openApiOperationId: 'getUser',
             statusSuccess: { enabled: true },
+            statusCode: { enabled: true, code: 200 },
             schemaValidation: { enabled: true }
           }
         ]
@@ -77,6 +78,7 @@ it('exports executable native Bruno files with generated checks', async () => {
       maxBuffer: 8e6
     })
     expect(run.stdout).toContain('Schema is valid')
+    expect(run.stdout).toContain('[GET]::/users/:id - Response status code is 200')
     portman.enrich({
       tests: {
         contractTests: [{ openApiOperationId: 'getUser', statusCode: { enabled: true, code: 404 } }]

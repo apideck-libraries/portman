@@ -208,8 +208,7 @@ function contractAssertions(
     op.assertions.push(assertion)
     op.hasContractTests = true
   }
-  const prefix = source.method + ' ' + source.path + ' - '
-  add(setting.statusSuccess, { type: 'status', name: prefix + 'Status code is 2xx', code: '2xx' })
+  add(setting.statusSuccess, { type: 'status', name: 'Status code is 2xx', code: '2xx' })
   const code = setting.statusCode?.code || selected.code
   if (setting.statusCode?.enabled && !Number.isFinite(code)) {
     throw new Error(
@@ -217,22 +216,22 @@ function contractAssertions(
     )
   }
   if (Number.isFinite(code))
-    add(setting.statusCode, { type: 'status', name: prefix + 'Status code is ' + code, code })
+    add(setting.statusCode, { type: 'status', name: 'Response status code is ' + code, code })
   if (setting.responseTime)
     add(setting.responseTime, {
       type: 'time',
-      name: prefix + 'Response time',
+      name: 'Response time is less than ' + setting.responseTime.maxMs + 'ms',
       maxMs: setting.responseTime.maxMs
     })
   if (selected.contentType) {
     add(setting.contentType, {
       type: 'header',
-      name: prefix + 'Content-Type',
+      name: 'Content-Type is ' + selected.contentType,
       header: 'Content-Type',
       check: { contains: selected.contentType }
     })
     if (selected.contentType.includes('json')) {
-      add(setting.jsonBody, { type: 'json', name: prefix + 'JSON body' })
+      add(setting.jsonBody, { type: 'json', name: 'Response has JSON Body' })
       if (selected.content?.schema) {
         let schema = clone(selected.content.schema)
         if (setting.schemaValidation?.additionalProperties !== undefined) {
@@ -240,19 +239,19 @@ function contractAssertions(
         }
         add(setting.schemaValidation, {
           type: 'json-schema',
-          name: prefix + 'Schema is valid',
+          name: 'Schema is valid',
           schema
         })
       }
     }
   } else if (selected.code === 204) {
-    add(setting.jsonBody, { type: 'empty', name: prefix + 'Empty body' })
+    add(setting.jsonBody, { type: 'empty', name: 'Response has empty Body' })
   }
   for (const [header, value] of Object.entries(responseHeaders(selected.response))) {
     if ((value as any)?.required)
       add(setting.headersPresent, {
         type: 'header',
-        name: prefix + 'Header ' + header,
+        name: 'Response header ' + header + ' is present',
         header,
         check: { exists: true }
       })
@@ -273,6 +272,74 @@ function valueCheck(test: any): ValueCheck {
   }
   if (test.assert) check.custom = test.assert
   return check
+}
+
+function contentAssertions(op: PortmanOperation, test: any, target: 'body' | 'header'): void {
+  const key = test.key
+  const label = target === 'body' && key === '.' ? 'ROOT' : key
+  const checks: { name: string; check: ValueCheck }[] = []
+  checks.push({
+    name:
+      target === 'body'
+        ? "Content check if '" + label + "' " + (test.notExist ? 'not exists' : 'exists')
+        : 'Response header ' + key + ' ' + (test.notExist ? 'does not exists' : 'is present'),
+    check: { exists: !test.notExist }
+  })
+  const subject = target === 'body' ? "'" + label + "'" : "header value for '" + key + "'"
+  const value = valueCheck(test)
+  if ('equals' in value) {
+    const name = target === 'body' ? 'value for ' + subject : subject
+    checks.push({
+      name: 'Content check if ' + name + " matches '" + String(value.equals) + "'",
+      check: { equals: value.equals }
+    })
+  }
+  if (value.contains !== undefined) {
+    const name = target === 'body' ? 'value for ' + subject : subject
+    checks.push({
+      name: 'Content check if ' + name + " contains '" + value.contains + "'",
+      check: { contains: value.contains }
+    })
+  }
+  if (value.oneOf) {
+    const name = target === 'body' ? 'value for ' + subject : subject
+    checks.push({
+      name: 'Content check if ' + name + " is matching one of: '" + String(value.oneOf) + "'",
+      check: { oneOf: value.oneOf }
+    })
+  }
+  for (const [field, description] of [
+    ['length', 'a length'],
+    ['minLength', 'a minimum length'],
+    ['maxLength', 'a maximum length']
+  ] as const) {
+    if (value[field] !== undefined) {
+      const name = target === 'body' ? 'value of ' + subject : "header value of '" + key + "'"
+      checks.push({
+        name: 'Content check if ' + name + ' has ' + description + " of '" + value[field] + "'",
+        check: { [field]: value[field] }
+      })
+    }
+  }
+  if (value.custom) {
+    const clean = value.custom
+      .replace(/\.\./g, '.')
+      .replace(/^\.|\.$/g, '')
+      .replace(/'/g, '"')
+      .replace(/"/g, "'")
+    const name = target === 'body' ? 'value for ' + subject : subject
+    checks.push({
+      name: 'Content check if ' + name + " '" + clean + "'",
+      check: { custom: value.custom }
+    })
+  }
+  for (const { name, check } of checks) {
+    op.assertions.push(
+      target === 'body'
+        ? { type: 'body', name, path: key, check }
+        : { type: 'header', name, header: key, check }
+    )
+  }
 }
 
 function applyOverwrite(
@@ -449,6 +516,9 @@ export function enrichCollection(
     throw new Error('OpenAPI is required for contract tests, variations and integration tests')
   }
   const operations = Object.values(result.operations)
+  const originalAssertionCounts = new Map(
+    operations.map(op => [op.requestId, op.assertions.length])
+  )
   const select = (s: Selector) => operations.filter(op => matches(op, s))
   for (const setting of config.overwrites || [])
     for (const op of select(setting)) applyOverwrite(result, op, setting)
@@ -461,22 +531,8 @@ export function enrichCollection(
     for (const setting of tests?.contentTests || [])
       for (const op of select(setting)) {
         applyMediaPreferences(result, op, setting, document)
-        for (const t of setting.responseBodyTests || []) {
-          op.assertions.push({
-            type: 'body',
-            name: 'Response body ' + t.key,
-            path: t.key,
-            check: valueCheck(t)
-          })
-        }
-        for (const t of setting.responseHeaderTests || []) {
-          op.assertions.push({
-            type: 'header',
-            name: 'Response header ' + t.key,
-            header: t.key,
-            check: valueCheck(t)
-          })
-        }
+        for (const t of setting.responseBodyTests || []) contentAssertions(op, t, 'body')
+        for (const t of setting.responseHeaderTests || []) contentAssertions(op, t, 'header')
       }
     for (const setting of tests?.extendTests || [])
       for (const op of select(setting)) {
@@ -667,21 +723,9 @@ export function enrichCollection(
       }
       const contentTests = [variation.tests || {}, ...(variation.tests?.contentTests || [])]
       for (const content of contentTests)
-        for (const test of content.responseBodyTests || [])
-          op.assertions.push({
-            type: 'body',
-            name: 'Response body ' + test.key,
-            path: test.key,
-            check: valueCheck(test)
-          })
+        for (const test of content.responseBodyTests || []) contentAssertions(op, test, 'body')
       for (const content of contentTests)
-        for (const test of content.responseHeaderTests || [])
-          op.assertions.push({
-            type: 'header',
-            name: 'Response header ' + test.key,
-            header: test.key,
-            check: valueCheck(test)
-          })
+        for (const test of content.responseHeaderTests || []) contentAssertions(op, test, 'header')
       for (const setting of variation.assignVariables || [])
         addVariables(op, setting.collectionVariables, config.globals?.variableCasing)
       for (const setting of [
@@ -814,6 +858,19 @@ export function enrichCollection(
         if (item.items) update(item.items, location)
       })
     update(result.collection.items)
+  }
+  const separator = globals?.separatorSymbol ?? '::'
+  for (const op of Object.values(result.operations)) {
+    const http = requestAt(result.collection, op.itemPath).http!
+    const method = (op.source?.method || http.method || 'GET').toUpperCase()
+    const path = (
+      op.source?.path ||
+      (http.url || '/').replace(/^\{\{[^}]+\}\}|^https?:\/\/[^/]+/i, '').split(/[?#]/)[0] ||
+      '/'
+    ).replace(/\{([^{}]+)\}/g, ':$1')
+    const prefix = '[' + method + ']' + separator + path + ' - '
+    for (const assertion of op.assertions.slice(originalAssertionCounts.get(op.requestId) || 0))
+      assertion.name = prefix + assertion.name
   }
   return result
 }
