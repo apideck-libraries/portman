@@ -5,21 +5,9 @@ exports[`Example pipeline compatibility examples/cli-filtering/portman-cli-optio
   "DELETE /crm/leads/12345": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "81bee27769ac2ecd",
-          "3571be78cd61e1b2",
-        ],
         "scripts": [
-          "7a1733abb553ace1",
-          "80562f27a3593e3a",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "9a53f5716108f33a",
+          "c55901701a07e87d",
         ],
       },
       "index": 0,
@@ -28,21 +16,9 @@ exports[`Example pipeline compatibility examples/cli-filtering/portman-cli-optio
   "GET /crm/leads": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "81bee27769ac2ecd",
-          "3571be78cd61e1b2",
-        ],
         "scripts": [
-          "6894eb5ef8404b6d",
-          "bde455360cd5a855",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true&cursor=abcdefg1234567&limit=20&filter[name]=Elon Musk&filter[first_name]=Elon&filter[last_name]=Musk&filter[email]=elon@tesla.com&sort[by]=created_at&sort[direction]=desc",
+          "6fde55fc0b1f5804",
+          "44760f82a4b610ef",
         ],
       },
       "index": 0,
@@ -51,21 +27,9 @@ exports[`Example pipeline compatibility examples/cli-filtering/portman-cli-optio
   "GET /crm/leads/12345": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "81bee27769ac2ecd",
-          "3571be78cd61e1b2",
-        ],
         "scripts": [
-          "c731413aa8ed421e",
-          "f5f06ea0f5f007c4",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "cdfbd591c639ac57",
+          "ab4b50411a09d20c",
         ],
       },
       "index": 0,
@@ -74,21 +38,9 @@ exports[`Example pipeline compatibility examples/cli-filtering/portman-cli-optio
   "PATCH /crm/leads/12345": [
     {
       "fields": {
-        "body": [
-          "278c6f1e452f77e8",
-          "637284c4cc1e3641",
-        ],
-        "headers": [
-          "b0ee7c085f88eb47",
-          "ff6d04f7d6e99a55",
-        ],
         "scripts": [
-          "4c1d387c74f9bc97",
-          "240bcc18a666341c",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "d5355581b875bbed",
+          "ca9dd4a5c9749164",
         ],
       },
       "index": 0,
@@ -97,21 +49,9 @@ exports[`Example pipeline compatibility examples/cli-filtering/portman-cli-optio
   "POST /crm/leads": [
     {
       "fields": {
-        "body": [
-          "278c6f1e452f77e8",
-          "637284c4cc1e3641",
-        ],
-        "headers": [
-          "b0ee7c085f88eb47",
-          "ff6d04f7d6e99a55",
-        ],
         "scripts": [
-          "93f272dc311557d0",
-          "0e9beee4faed761c",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "26d8b1826888f340",
+          "2f6ba330e1c5a6cc",
         ],
       },
       "index": 0,
@@ -125,13 +65,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "DELETE /crm/companies/lead_12345": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "75e6f97a513469e0",
-          "3efa679c8a3ac9e4",
+          "f263d08194ce0757",
+          "1abb6e2e1bbbf6c4",
         ],
       },
       "index": 0,
@@ -140,13 +76,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "DELETE /crm/contacts/lead_12345": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "81eb730290bafb97",
-          "e836b01caf66719d",
+          "8da6af85731319bb",
+          "e795e05b9310160d",
         ],
       },
       "index": 0,
@@ -155,13 +87,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "DELETE /crm/leads/lead_12345": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "7a1733abb553ace1",
-          "80562f27a3593e3a",
+          "9a53f5716108f33a",
+          "c55901701a07e87d",
         ],
       },
       "index": 0,
@@ -170,13 +98,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "DELETE /crm/opportunities/lead_12345": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "790b84d69dab2e7e",
-          "c06b5b79944b5028",
+          "b4a644d3ea72ad4c",
+          "50e8990ab73976eb",
         ],
       },
       "index": 0,
@@ -185,17 +109,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "GET /crm/companies": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "da7559ed333ae637",
-          "e2570204b1bb352e",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/companies?raw=true&cursor=&limit=20",
-          "{{baseUrl}}/crm/companies?raw=true&limit=20",
+          "adda87d48e68761f",
+          "4ec71c0fe1b809d6",
         ],
       },
       "index": 0,
@@ -204,13 +120,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "GET /crm/companies/lead_12345": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "e8a5dd65d0cfff79",
-          "1aedcf4a91b135df",
+          "30799cf67aa79358",
+          "ec2e7b4ec44c1736",
         ],
       },
       "index": 0,
@@ -219,17 +131,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "GET /crm/contacts": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "a8390c604ddae174",
-          "c7591b8e70ed3149",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts?raw=true&cursor=&limit=20&filter[first_name]=Elon&filter[last_name]=Musk",
-          "{{baseUrl}}/crm/contacts?raw=true&limit=20&filter[name]=Elon Musk&filter[first_name]=Elon&filter[last_name]=Musk&filter[email]=elon@tesla.com",
+          "fb55ec0d861a5e37",
+          "1e9c14e528c726fa",
         ],
       },
       "index": 0,
@@ -238,13 +142,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "GET /crm/contacts/lead_12345": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "ae0a714f03620f70",
-          "a657c8b986b85ee1",
+          "4391bcc776f51301",
+          "c6145b337fdbb19d",
         ],
       },
       "index": 0,
@@ -253,17 +153,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "GET /crm/leads": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "4175880439d248a8",
-          "ec94e40e7c67c5d1",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads?raw=true&cursor=&limit=20",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "134472c0a1fcd178",
+          "7322d12cf7029fa0",
         ],
       },
       "index": 0,
@@ -272,13 +164,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "GET /crm/leads/lead_12345": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "7a9a3609d53d1860",
-          "c8fa2ba11dd6535d",
+          "bd43e4e00f4173d8",
+          "2bb4635a53fa88a1",
         ],
       },
       "index": 0,
@@ -287,17 +175,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "GET /crm/opportunities": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "f269197b5f7015cc",
-          "1f78e28ea3d331fc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/opportunities?raw=true&cursor=&limit=20&filter[name]=Alex",
-          "{{baseUrl}}/crm/opportunities?raw=true&limit=20&filter[name]=Alex",
+          "d416f7cd2b0a179d",
+          "3b695709b2927691",
         ],
       },
       "index": 0,
@@ -306,13 +186,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "GET /crm/opportunities/lead_12345": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "6181d66f34f0e3d8",
-          "f58d8ca8ca19ae0a",
+          "e3c1143b8871c293",
+          "3e2f4d5ecfa1d8a2",
         ],
       },
       "index": 0,
@@ -321,13 +197,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "PATCH /crm/companies/lead_12345": [
     {
       "fields": {
-        "body": [
-          "2d4ad15b81b6c548",
-          "39fa68c56e93f36c",
-        ],
         "scripts": [
-          "59d8cccacc817a19",
-          "fee197fb0d359ac2",
+          "c302ce71a2013723",
+          "6c5029358201b899",
         ],
       },
       "index": 0,
@@ -336,13 +208,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "PATCH /crm/contacts/lead_12345": [
     {
       "fields": {
-        "body": [
-          "186339d60962f95e",
-          "6e4b4e1cdb37c600",
-        ],
         "scripts": [
-          "87aa0970ff3fc36f",
-          "88e1131cc9a150f8",
+          "76f7f3d2212b4912",
+          "8cde01b4756a7e5f",
         ],
       },
       "index": 0,
@@ -351,13 +219,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "PATCH /crm/leads/lead_12345": [
     {
       "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
         "scripts": [
-          "4c1d387c74f9bc97",
-          "240bcc18a666341c",
+          "d5355581b875bbed",
+          "ca9dd4a5c9749164",
         ],
       },
       "index": 0,
@@ -366,13 +230,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "PATCH /crm/opportunities/lead_12345": [
     {
       "fields": {
-        "body": [
-          "893a8dca336c0337",
-          "ab2b216d04ecb7b1",
-        ],
         "scripts": [
-          "1e38065e406ec2b8",
-          "1c9c63c79eb64ab4",
+          "42dcd817dee6d42d",
+          "3224021035716712",
         ],
       },
       "index": 0,
@@ -381,13 +241,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "POST /crm/companies": [
     {
       "fields": {
-        "body": [
-          "2d4ad15b81b6c548",
-          "39fa68c56e93f36c",
-        ],
         "scripts": [
-          "1cf23d5a09acbeb2",
-          "913ca43aa04956be",
+          "854ae7362303008f",
+          "e2d3379180767f8e",
         ],
       },
       "index": 0,
@@ -396,13 +252,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "POST /crm/contacts": [
     {
       "fields": {
-        "body": [
-          "186339d60962f95e",
-          "6e4b4e1cdb37c600",
-        ],
         "scripts": [
-          "060f3e5b22069cfc",
-          "942f81f722aa113a",
+          "508355b7579b41e0",
+          "afe108f4f97f4f80",
         ],
       },
       "index": 0,
@@ -411,13 +263,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "POST /crm/leads": [
     {
       "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
         "scripts": [
-          "93f272dc311557d0",
-          "0e9beee4faed761c",
+          "26d8b1826888f340",
+          "2f6ba330e1c5a6cc",
         ],
       },
       "index": 0,
@@ -426,13 +274,9 @@ exports[`Example pipeline compatibility examples/cli-options/portman-cli-options
   "POST /crm/opportunities": [
     {
       "fields": {
-        "body": [
-          "893a8dca336c0337",
-          "ab2b216d04ecb7b1",
-        ],
         "scripts": [
-          "d4f0b0a8b2e5feee",
-          "72b8c51dd0f16b6c",
+          "975a293891edebf6",
+          "400fe1af456791f8",
         ],
       },
       "index": 0,
@@ -446,21 +290,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "DELETE /crm/companies/123": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "75e6f97a513469e0",
-          "3efa679c8a3ac9e4",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/companies/123",
-          "{{baseUrl}}/crm/companies/123?raw=true",
+          "f263d08194ce0757",
+          "1abb6e2e1bbbf6c4",
         ],
       },
       "index": 0,
@@ -469,21 +301,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "DELETE /crm/contacts/123": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "81eb730290bafb97",
-          "e836b01caf66719d",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts/123",
-          "{{baseUrl}}/crm/contacts/123?raw=true",
+          "8da6af85731319bb",
+          "e795e05b9310160d",
         ],
       },
       "index": 0,
@@ -492,21 +312,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "DELETE /crm/leads/123": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "7a1733abb553ace1",
-          "80562f27a3593e3a",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/123",
-          "{{baseUrl}}/crm/leads/123?raw=true",
+          "9a53f5716108f33a",
+          "c55901701a07e87d",
         ],
       },
       "index": 0,
@@ -515,21 +323,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "DELETE /crm/opportunities/123": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "790b84d69dab2e7e",
-          "c06b5b79944b5028",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/opportunities/123",
-          "{{baseUrl}}/crm/opportunities/123?raw=true",
+          "b4a644d3ea72ad4c",
+          "50e8990ab73976eb",
         ],
       },
       "index": 0,
@@ -538,21 +334,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "GET /crm/companies": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "da7559ed333ae637",
-          "e2570204b1bb352e",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/companies",
-          "{{baseUrl}}/crm/companies?raw=true&limit=20",
+          "adda87d48e68761f",
+          "4ec71c0fe1b809d6",
         ],
       },
       "index": 0,
@@ -561,21 +345,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "GET /crm/companies/123": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "e8a5dd65d0cfff79",
-          "1aedcf4a91b135df",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/companies/123",
-          "{{baseUrl}}/crm/companies/123?raw=true",
+          "30799cf67aa79358",
+          "ec2e7b4ec44c1736",
         ],
       },
       "index": 0,
@@ -584,21 +356,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "GET /crm/contacts": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "a8390c604ddae174",
-          "c7591b8e70ed3149",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts",
-          "{{baseUrl}}/crm/contacts?raw=true&limit=20&filter[name]=Elon Musk&filter[first_name]=Elon&filter[last_name]=Musk&filter[email]=elon@tesla.com",
+          "fb55ec0d861a5e37",
+          "1e9c14e528c726fa",
         ],
       },
       "index": 0,
@@ -607,21 +367,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "GET /crm/contacts/123": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "ae0a714f03620f70",
-          "a657c8b986b85ee1",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts/123",
-          "{{baseUrl}}/crm/contacts/123?raw=true",
+          "4391bcc776f51301",
+          "c6145b337fdbb19d",
         ],
       },
       "index": 0,
@@ -630,21 +378,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "GET /crm/leads": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "4175880439d248a8",
-          "ec94e40e7c67c5d1",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "134472c0a1fcd178",
+          "7322d12cf7029fa0",
         ],
       },
       "index": 0,
@@ -653,21 +389,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "GET /crm/leads/123": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "7a9a3609d53d1860",
-          "c8fa2ba11dd6535d",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/123",
-          "{{baseUrl}}/crm/leads/123?raw=true",
+          "bd43e4e00f4173d8",
+          "2bb4635a53fa88a1",
         ],
       },
       "index": 0,
@@ -676,21 +400,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "GET /crm/opportunities": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "f269197b5f7015cc",
-          "1f78e28ea3d331fc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/opportunities",
-          "{{baseUrl}}/crm/opportunities?raw=true&limit=20&filter[name]=Alex",
+          "d416f7cd2b0a179d",
+          "3b695709b2927691",
         ],
       },
       "index": 0,
@@ -699,21 +411,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "GET /crm/opportunities/123": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "6181d66f34f0e3d8",
-          "f58d8ca8ca19ae0a",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/opportunities/123",
-          "{{baseUrl}}/crm/opportunities/123?raw=true",
+          "e3c1143b8871c293",
+          "3e2f4d5ecfa1d8a2",
         ],
       },
       "index": 0,
@@ -722,21 +422,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "PATCH /crm/companies/123": [
     {
       "fields": {
-        "body": [
-          "2d4ad15b81b6c548",
-          "39fa68c56e93f36c",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
         "scripts": [
-          "59d8cccacc817a19",
-          "fee197fb0d359ac2",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/companies/123",
-          "{{baseUrl}}/crm/companies/123?raw=true",
+          "c302ce71a2013723",
+          "6c5029358201b899",
         ],
       },
       "index": 0,
@@ -745,21 +433,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "PATCH /crm/contacts/123": [
     {
       "fields": {
-        "body": [
-          "186339d60962f95e",
-          "6e4b4e1cdb37c600",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
         "scripts": [
-          "87aa0970ff3fc36f",
-          "88e1131cc9a150f8",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts/123",
-          "{{baseUrl}}/crm/contacts/123?raw=true",
+          "76f7f3d2212b4912",
+          "8cde01b4756a7e5f",
         ],
       },
       "index": 0,
@@ -768,21 +444,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "PATCH /crm/leads/123": [
     {
       "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
         "scripts": [
-          "4c1d387c74f9bc97",
-          "240bcc18a666341c",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/123",
-          "{{baseUrl}}/crm/leads/123?raw=true",
+          "d5355581b875bbed",
+          "ca9dd4a5c9749164",
         ],
       },
       "index": 0,
@@ -791,21 +455,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "PATCH /crm/opportunities/123": [
     {
       "fields": {
-        "body": [
-          "893a8dca336c0337",
-          "ab2b216d04ecb7b1",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
         "scripts": [
-          "1e38065e406ec2b8",
-          "1c9c63c79eb64ab4",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/opportunities/123",
-          "{{baseUrl}}/crm/opportunities/123?raw=true",
+          "42dcd817dee6d42d",
+          "3224021035716712",
         ],
       },
       "index": 0,
@@ -814,21 +466,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "POST /crm/companies": [
     {
       "fields": {
-        "body": [
-          "2d4ad15b81b6c548",
-          "39fa68c56e93f36c",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
         "scripts": [
-          "1cf23d5a09acbeb2",
-          "913ca43aa04956be",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/companies",
-          "{{baseUrl}}/crm/companies?raw=true",
+          "854ae7362303008f",
+          "e2d3379180767f8e",
         ],
       },
       "index": 0,
@@ -837,21 +477,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "POST /crm/contacts": [
     {
       "fields": {
-        "body": [
-          "186339d60962f95e",
-          "6e4b4e1cdb37c600",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
         "scripts": [
-          "060f3e5b22069cfc",
-          "942f81f722aa113a",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts",
-          "{{baseUrl}}/crm/contacts?raw=true",
+          "508355b7579b41e0",
+          "afe108f4f97f4f80",
         ],
       },
       "index": 0,
@@ -860,21 +488,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "POST /crm/leads": [
     {
       "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
         "scripts": [
-          "93f272dc311557d0",
-          "0e9beee4faed761c",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "26d8b1826888f340",
+          "2f6ba330e1c5a6cc",
         ],
       },
       "index": 0,
@@ -883,21 +499,9 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
   "POST /crm/opportunities": [
     {
       "fields": {
-        "body": [
-          "893a8dca336c0337",
-          "ab2b216d04ecb7b1",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
         "scripts": [
-          "d4f0b0a8b2e5feee",
-          "72b8c51dd0f16b6c",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/opportunities",
-          "{{baseUrl}}/crm/opportunities?raw=true",
+          "975a293891edebf6",
+          "400fe1af456791f8",
         ],
       },
       "index": 0,
@@ -906,190 +510,18 @@ exports[`Example pipeline compatibility examples/config-references/portman-cli-o
 }
 `;
 
-exports[`Example pipeline compatibility examples/portman-globals/portman-cli-options.json 1`] = `
-{
-  "DELETE /crm/leads/123": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "GET /crm/leads": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads?raw=true&cursor=&limit=20",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "GET /crm/leads/123": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "PATCH /crm/leads/123": [
-    {
-      "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "POST /crm/leads": [
-    {
-      "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-}
-`;
+exports[`Example pipeline compatibility examples/portman-globals/portman-cli-options.json 1`] = `{}`;
 
-exports[`Example pipeline compatibility examples/postman-ordering/portman-config.ordering.json 1`] = `
-{
-  "DELETE /crm/leads/1234567890ABC": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "faa0dc87b7aee5e9",
-          "8d9c8c3a3387d5a8",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/1234567890ABC",
-          "{{baseUrl}}/crm/leads/1234567890ABC?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "GET /crm/leads": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "faa0dc87b7aee5e9",
-          "8d9c8c3a3387d5a8",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "GET /crm/leads/1234567890ABC": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "faa0dc87b7aee5e9",
-          "8d9c8c3a3387d5a8",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/1234567890ABC",
-          "{{baseUrl}}/crm/leads/1234567890ABC?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "PATCH /crm/leads/1234567890ABC": [
-    {
-      "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
-        "headers": [
-          "d67cfb1ca39f4869",
-          "5893b2cb9f047f03",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/1234567890ABC",
-          "{{baseUrl}}/crm/leads/1234567890ABC?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "POST /crm/leads": [
-    {
-      "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
-        "headers": [
-          "d67cfb1ca39f4869",
-          "5893b2cb9f047f03",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-}
-`;
+exports[`Example pipeline compatibility examples/postman-ordering/portman-config.ordering.json 1`] = `{}`;
 
 exports[`Example pipeline compatibility examples/postman-to-k6/portman-cli-options.json 1`] = `
 {
   "DELETE /crm/leads/1234567890ABC": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "fbae1063bac498dd",
-          "eba5b1cf741b9d4c",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/1234567890ABC",
-          "{{baseUrl}}/crm/leads/1234567890ABC?raw=true",
+          "e075d08598bcaa7d",
+          "a28135352fe411d4",
         ],
       },
       "index": 0,
@@ -1098,21 +530,9 @@ exports[`Example pipeline compatibility examples/postman-to-k6/portman-cli-optio
   "GET /crm/leads": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "8b94cb0ff0c4f1b0",
-          "7054606b453b960b",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads?limit=100",
-          "{{baseUrl}}/crm/leads?raw=true&limit=100",
+          "0e158ff8a6c06d30",
+          "490fe93cbc583ad8",
         ],
       },
       "index": 0,
@@ -1121,21 +541,9 @@ exports[`Example pipeline compatibility examples/postman-to-k6/portman-cli-optio
   "GET /crm/leads/1234567890ABC": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "8b8531fe5039c3a2",
-          "f00939b9f6c0396d",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/1234567890ABC",
-          "{{baseUrl}}/crm/leads/1234567890ABC?raw=true",
+          "943174d55f661dce",
+          "d83c9aeac4a8b843",
         ],
       },
       "index": 0,
@@ -1144,21 +552,9 @@ exports[`Example pipeline compatibility examples/postman-to-k6/portman-cli-optio
   "PATCH /crm/leads/1234567890ABC": [
     {
       "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
         "scripts": [
-          "dda164dc408d95fd",
-          "fcc30486316ef1b8",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/1234567890ABC",
-          "{{baseUrl}}/crm/leads/1234567890ABC?raw=true",
+          "c1c75337d659eeac",
+          "18e82a67ff97728f",
         ],
       },
       "index": 0,
@@ -1167,21 +563,9 @@ exports[`Example pipeline compatibility examples/postman-to-k6/portman-cli-optio
   "POST /crm/leads": [
     {
       "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
         "scripts": [
-          "ea26a151da998b73",
-          "53de1f4a1073e1ca",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "0d55a5dbe5fe4483",
+          "bef6793800db8267",
         ],
       },
       "index": 0,
@@ -1192,62 +576,12 @@ exports[`Example pipeline compatibility examples/postman-to-k6/portman-cli-optio
 
 exports[`Example pipeline compatibility examples/testsuite-assign-overwrite/portman-cli-options.json 1`] = `
 {
-  "DELETE /crm/contacts/{{contacts_id}}": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts/{{contacts_id}}",
-          "{{baseUrl}}/crm/contacts/{{contacts_id}}?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "DELETE /crm/leads/{{leads_id}}": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/{{leads_id}}",
-          "{{baseUrl}}/crm/leads/{{leads_id}}?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
   "GET /crm/contacts": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "1a83f4f38fd19b17",
-          "196bdadd259123b7",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts",
-          "{{baseUrl}}/crm/contacts?raw=true&limit=20&filter[name]=Elon Musk&filter[first_name]=Elon&filter[last_name]=Musk&filter[email]=elon@tesla.com",
+          "e6f97d0026dd28ec",
+          "f7fc120c07b37167",
         ],
       },
       "index": 0,
@@ -1256,21 +590,9 @@ exports[`Example pipeline compatibility examples/testsuite-assign-overwrite/port
   "GET /crm/contacts/{{contacts_id}}": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "1a83f4f38fd19b17",
-          "196bdadd259123b7",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts/{{contacts_id}}",
-          "{{baseUrl}}/crm/contacts/{{contacts_id}}?raw=true",
+          "e6f97d0026dd28ec",
+          "f7fc120c07b37167",
         ],
       },
       "index": 0,
@@ -1279,21 +601,9 @@ exports[`Example pipeline compatibility examples/testsuite-assign-overwrite/port
   "GET /crm/leads": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "911da97213fb6c1c",
-          "196bdadd259123b7",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "73e004a0a89e72e2",
+          "f7fc120c07b37167",
         ],
       },
       "index": 0,
@@ -1302,59 +612,9 @@ exports[`Example pipeline compatibility examples/testsuite-assign-overwrite/port
   "GET /crm/leads/{{leads_id}}": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "911da97213fb6c1c",
-          "196bdadd259123b7",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/{{leads_id}}",
-          "{{baseUrl}}/crm/leads/{{leads_id}}?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "PATCH /crm/contacts/{{contacts_id}}": [
-    {
-      "fields": {
-        "body": [
-          "186339d60962f95e",
-          "6e4b4e1cdb37c600",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts/{{contacts_id}}",
-          "{{baseUrl}}/crm/contacts/{{contacts_id}}?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "PATCH /crm/leads/{{leads_id}}": [
-    {
-      "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/{{leads_id}}",
-          "{{baseUrl}}/crm/leads/{{leads_id}}?raw=true",
+          "73e004a0a89e72e2",
+          "f7fc120c07b37167",
         ],
       },
       "index": 0,
@@ -1363,21 +623,9 @@ exports[`Example pipeline compatibility examples/testsuite-assign-overwrite/port
   "POST /crm/contacts": [
     {
       "fields": {
-        "body": [
-          "186339d60962f95e",
-          "6e4b4e1cdb37c600",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
         "scripts": [
-          "d4fc14a5f8eda0d6",
-          "5ac72da4006c2835",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts",
-          "{{baseUrl}}/crm/contacts?raw=true",
+          "1f9db55e243fff65",
+          "8848f7d92d6b03f4",
         ],
       },
       "index": 0,
@@ -1386,21 +634,9 @@ exports[`Example pipeline compatibility examples/testsuite-assign-overwrite/port
   "POST /crm/leads": [
     {
       "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
         "scripts": [
-          "1b251cc00328da41",
-          "5ac72da4006c2835",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "7e53b8fa2e6bb97c",
+          "8848f7d92d6b03f4",
         ],
       },
       "index": 0,
@@ -1414,13 +650,9 @@ exports[`Example pipeline compatibility examples/testsuite-assign-variables/port
   "DELETE /crm/leads/{{leadsAdd.id}}": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "2d7a37b4fe5ed136",
-          "54292fa433a84af4",
+          "ee0c022fec756731",
+          "635c3c04b84b84e2",
         ],
       },
       "index": 0,
@@ -1429,17 +661,9 @@ exports[`Example pipeline compatibility examples/testsuite-assign-variables/port
   "GET /crm/leads": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "c5711b49c0f2ed03",
-          "fe1892ae57626679",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads?raw=true&cursor=&limit=20",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "0368d60641d589aa",
+          "04e70634dc3d72cf",
         ],
       },
       "index": 0,
@@ -1448,13 +672,9 @@ exports[`Example pipeline compatibility examples/testsuite-assign-variables/port
   "GET /crm/leads/{{leadsAdd.id}}": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "358964fdb202c7e0",
-          "3381fa4e64d9a664",
+          "127f25aef37ea36a",
+          "693e9e5f82bce730",
         ],
       },
       "index": 0,
@@ -1463,13 +683,9 @@ exports[`Example pipeline compatibility examples/testsuite-assign-variables/port
   "PATCH /crm/leads/{{leadsAdd.id}}": [
     {
       "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
         "scripts": [
-          "9476c96dea74878e",
-          "23b7bd2d855392b1",
+          "fc5bc659e3f44a0c",
+          "3d752d370974b25f",
         ],
       },
       "index": 0,
@@ -1478,13 +694,9 @@ exports[`Example pipeline compatibility examples/testsuite-assign-variables/port
   "POST /crm/leads": [
     {
       "fields": {
-        "body": [
-          "960ce0cace0e42f9",
-          "ec6909abae08ef8c",
-        ],
         "scripts": [
-          "895ff42dd5a008b7",
-          "9f9df9c123891118",
+          "93c6a4c24526f696",
+          "ab4999bc87a3c34e",
         ],
       },
       "index": 0,
@@ -1495,31 +707,12 @@ exports[`Example pipeline compatibility examples/testsuite-assign-variables/port
 
 exports[`Example pipeline compatibility examples/testsuite-content-tests/portman-cli-options.json 1`] = `
 {
-  "DELETE /crm/leads/1234567890ABC": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-      },
-      "index": 0,
-    },
-  ],
   "GET /crm/leads": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "325b1bd3accf020e",
-          "e3595e7bb4258991",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads?raw=true&cursor=&limit=20",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "9112660045f0042e",
+          "8239b252a0457851",
         ],
       },
       "index": 0,
@@ -1528,35 +721,9 @@ exports[`Example pipeline compatibility examples/testsuite-content-tests/portman
   "GET /crm/leads/1234567890ABC": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "8c655097f321925b",
-          "47df434b8bb264f5",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "PATCH /crm/leads/1234567890ABC": [
-    {
-      "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "POST /crm/leads": [
-    {
-      "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
+          "e5e73ffd6bd7979a",
+          "9ab7670e180d03c3",
         ],
       },
       "index": 0,
@@ -1570,17 +737,9 @@ exports[`Example pipeline compatibility examples/testsuite-contract-content-type
   "POST /example1": [
     {
       "fields": {
-        "body": [
-          "875e6eb7733ca18f",
-          "210133cb7652eeab",
-        ],
-        "description": [
-          "65f4ab081f454c46",
-          "1d192d2e79c11e8f",
-        ],
         "scripts": [
-          "88dbc782a1cfce89",
-          "6179c8a0673818a7",
+          "d538c8c4e28345df",
+          "68d63e40fb2afcb2",
         ],
       },
       "index": 0,
@@ -1589,17 +748,9 @@ exports[`Example pipeline compatibility examples/testsuite-contract-content-type
   "POST /example2": [
     {
       "fields": {
-        "body": [
-          "875e6eb7733ca18f",
-          "210133cb7652eeab",
-        ],
-        "description": [
-          "65f4ab081f454c46",
-          "54676ccb296e75fd",
-        ],
         "scripts": [
-          "3864e3e9eb592a6f",
-          "b197a40f7d9c8a67",
+          "4c10fada1fd34eff",
+          "7d38750a38c610be",
         ],
       },
       "index": 0,
@@ -1613,13 +764,9 @@ exports[`Example pipeline compatibility examples/testsuite-contract-tests/portma
   "DELETE /crm/leads/123": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "2d7a37b4fe5ed136",
-          "54292fa433a84af4",
+          "ee0c022fec756731",
+          "635c3c04b84b84e2",
         ],
       },
       "index": 0,
@@ -1628,17 +775,9 @@ exports[`Example pipeline compatibility examples/testsuite-contract-tests/portma
   "GET /crm/leads": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "c5711b49c0f2ed03",
-          "fe1892ae57626679",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads?raw=true&cursor=&limit=20",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "0368d60641d589aa",
+          "04e70634dc3d72cf",
         ],
       },
       "index": 0,
@@ -1647,13 +786,9 @@ exports[`Example pipeline compatibility examples/testsuite-contract-tests/portma
   "GET /crm/leads/123": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "f3daa01bcb722840",
-          "bbacb972b71b181a",
+          "ec1b6887733f3a23",
+          "4a6c252fa9a13265",
         ],
       },
       "index": 0,
@@ -1662,13 +797,9 @@ exports[`Example pipeline compatibility examples/testsuite-contract-tests/portma
   "PATCH /crm/leads/123": [
     {
       "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
         "scripts": [
-          "9476c96dea74878e",
-          "23b7bd2d855392b1",
+          "fc5bc659e3f44a0c",
+          "3d752d370974b25f",
         ],
       },
       "index": 0,
@@ -1677,13 +808,9 @@ exports[`Example pipeline compatibility examples/testsuite-contract-tests/portma
   "POST /crm/leads": [
     {
       "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
         "scripts": [
-          "93f272dc311557d0",
-          "0e9beee4faed761c",
+          "26d8b1826888f340",
+          "2f6ba330e1c5a6cc",
         ],
       },
       "index": 0,
@@ -1697,171 +824,63 @@ exports[`Example pipeline compatibility examples/testsuite-fuzzing-tests/portman
   "DELETE /crm/leads/12345": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "d74e93e6f397736a",
-          "d34cbb05bbe68545",
-        ],
         "scripts": [
-          "2d7a37b4fe5ed136",
-          "54292fa433a84af4",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "ee0c022fec756731",
+          "635c3c04b84b84e2",
         ],
       },
       "index": 0,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "4ac046cf16d46460",
-          "4e3e815b1548173a",
-        ],
-        "name": [
-          "Delete lead[Unprocessable][required x-apideck-consumer-id]",
-          "Delete lead[Unprocessable [requiredFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "50207731b03ff4b7",
-          "ea1cf7554a22604d",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "aaf51d8cf045a37f",
+          "e086fd9c4825b6d9",
         ],
       },
       "index": 1,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "5c9e95b56081b347",
-          "b2048fd35793d2cb",
-        ],
-        "name": [
-          "Delete lead[Unprocessable][minimum number value x-apideck-consumer-id]",
-          "Delete lead[Unprocessable [minimumNumberFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "50207731b03ff4b7",
-          "ea1cf7554a22604d",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "aaf51d8cf045a37f",
+          "e086fd9c4825b6d9",
         ],
       },
       "index": 2,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "f7290ddcec3bdc92",
-          "6f98aa0dc3f50b0f",
-        ],
-        "name": [
-          "Delete lead[Unprocessable][maximum number value x-apideck-consumer-id]",
-          "Delete lead[Unprocessable [maximumNumberFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "50207731b03ff4b7",
-          "ea1cf7554a22604d",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "aaf51d8cf045a37f",
+          "e086fd9c4825b6d9",
         ],
       },
       "index": 3,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "16b5c57ddbd69883",
-          "67b338812c855456",
-        ],
-        "name": [
-          "Delete lead[Unprocessable][required x-apideck-app-id]",
-          "Delete lead[Unprocessable [requiredFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "50207731b03ff4b7",
-          "ea1cf7554a22604d",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "aaf51d8cf045a37f",
+          "e086fd9c4825b6d9",
         ],
       },
       "index": 4,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "dfaed4ef66b5d625",
-          "c9f7000d91b3a18c",
-        ],
-        "name": [
-          "Delete lead[Unprocessable][minimum length x-apideck-app-id]",
-          "Delete lead[Unprocessable [minLengthFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "50207731b03ff4b7",
-          "ea1cf7554a22604d",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "aaf51d8cf045a37f",
+          "e086fd9c4825b6d9",
         ],
       },
       "index": 5,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "11971f9e6e333791",
-          "35deeda8e899a880",
-        ],
-        "name": [
-          "Delete lead[Unprocessable][maximum length x-apideck-app-id]",
-          "Delete lead[Unprocessable [maxLengthFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "50207731b03ff4b7",
-          "ea1cf7554a22604d",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "aaf51d8cf045a37f",
+          "e086fd9c4825b6d9",
         ],
       },
       "index": 6,
@@ -1870,221 +889,81 @@ exports[`Example pipeline compatibility examples/testsuite-fuzzing-tests/portman
   "GET /crm/leads": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "d74e93e6f397736a",
-          "d34cbb05bbe68545",
-        ],
         "scripts": [
-          "5192b45ba50e661d",
-          "acd46ab28f503835",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "4a98c0f319650930",
+          "5d9a04cf19257b66",
         ],
       },
       "index": 0,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "d74e93e6f397736a",
-          "d34cbb05bbe68545",
-        ],
-        "name": [
-          "List leads[Unprocessable][minimum number value limit]",
-          "List leads[Unprocessable [minimumNumberFields limit]]",
-        ],
         "scripts": [
-          "9376ab16fdb36b24",
-          "3f62e4de3696e6c1",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads?limit=0",
-          "{{baseUrl}}/crm/leads?raw=true&limit=0",
+          "bdc9e1cccd9536f5",
+          "a4204fce4a19c5d0",
         ],
       },
       "index": 1,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "d74e93e6f397736a",
-          "d34cbb05bbe68545",
-        ],
-        "name": [
-          "List leads[Unprocessable][maximum number value limit]",
-          "List leads[Unprocessable [maximumNumberFields limit]]",
-        ],
         "scripts": [
-          "9376ab16fdb36b24",
-          "3f62e4de3696e6c1",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads?limit=201",
-          "{{baseUrl}}/crm/leads?raw=true&limit=201",
+          "bdc9e1cccd9536f5",
+          "a4204fce4a19c5d0",
         ],
       },
       "index": 2,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "4ac046cf16d46460",
-          "4e3e815b1548173a",
-        ],
-        "name": [
-          "List leads[Unprocessable][required x-apideck-consumer-id]",
-          "List leads[Unprocessable [requiredFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "9376ab16fdb36b24",
-          "3f62e4de3696e6c1",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "bdc9e1cccd9536f5",
+          "a4204fce4a19c5d0",
         ],
       },
       "index": 3,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "5c9e95b56081b347",
-          "b2048fd35793d2cb",
-        ],
-        "name": [
-          "List leads[Unprocessable][minimum number value x-apideck-consumer-id]",
-          "List leads[Unprocessable [minimumNumberFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "9376ab16fdb36b24",
-          "3f62e4de3696e6c1",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "bdc9e1cccd9536f5",
+          "a4204fce4a19c5d0",
         ],
       },
       "index": 4,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "f7290ddcec3bdc92",
-          "6f98aa0dc3f50b0f",
-        ],
-        "name": [
-          "List leads[Unprocessable][maximum number value x-apideck-consumer-id]",
-          "List leads[Unprocessable [maximumNumberFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "9376ab16fdb36b24",
-          "3f62e4de3696e6c1",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "bdc9e1cccd9536f5",
+          "a4204fce4a19c5d0",
         ],
       },
       "index": 5,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "16b5c57ddbd69883",
-          "67b338812c855456",
-        ],
-        "name": [
-          "List leads[Unprocessable][required x-apideck-app-id]",
-          "List leads[Unprocessable [requiredFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "9376ab16fdb36b24",
-          "3f62e4de3696e6c1",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "bdc9e1cccd9536f5",
+          "a4204fce4a19c5d0",
         ],
       },
       "index": 6,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "dfaed4ef66b5d625",
-          "c9f7000d91b3a18c",
-        ],
-        "name": [
-          "List leads[Unprocessable][minimum length x-apideck-app-id]",
-          "List leads[Unprocessable [minLengthFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "9376ab16fdb36b24",
-          "3f62e4de3696e6c1",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "bdc9e1cccd9536f5",
+          "a4204fce4a19c5d0",
         ],
       },
       "index": 7,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "11971f9e6e333791",
-          "35deeda8e899a880",
-        ],
-        "name": [
-          "List leads[Unprocessable][maximum length x-apideck-app-id]",
-          "List leads[Unprocessable [maxLengthFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "9376ab16fdb36b24",
-          "3f62e4de3696e6c1",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "bdc9e1cccd9536f5",
+          "a4204fce4a19c5d0",
         ],
       },
       "index": 8,
@@ -2093,171 +972,63 @@ exports[`Example pipeline compatibility examples/testsuite-fuzzing-tests/portman
   "GET /crm/leads/12345": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "d74e93e6f397736a",
-          "d34cbb05bbe68545",
-        ],
         "scripts": [
-          "9742354c1ee7f140",
-          "9fb7f71b8b581691",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "5416f9a31cdfdd9d",
+          "60aec1773d99b341",
         ],
       },
       "index": 0,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "4ac046cf16d46460",
-          "4e3e815b1548173a",
-        ],
-        "name": [
-          "Get lead[Unprocessable][required x-apideck-consumer-id]",
-          "Get lead[Unprocessable [requiredFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "054ee3fdc10d5295",
-          "38e733841a2fa2be",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "1953bfabf0b5d965",
+          "359de8853606a40d",
         ],
       },
       "index": 1,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "5c9e95b56081b347",
-          "b2048fd35793d2cb",
-        ],
-        "name": [
-          "Get lead[Unprocessable][minimum number value x-apideck-consumer-id]",
-          "Get lead[Unprocessable [minimumNumberFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "054ee3fdc10d5295",
-          "38e733841a2fa2be",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "1953bfabf0b5d965",
+          "359de8853606a40d",
         ],
       },
       "index": 2,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "f7290ddcec3bdc92",
-          "6f98aa0dc3f50b0f",
-        ],
-        "name": [
-          "Get lead[Unprocessable][maximum number value x-apideck-consumer-id]",
-          "Get lead[Unprocessable [maximumNumberFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "054ee3fdc10d5295",
-          "38e733841a2fa2be",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "1953bfabf0b5d965",
+          "359de8853606a40d",
         ],
       },
       "index": 3,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "16b5c57ddbd69883",
-          "67b338812c855456",
-        ],
-        "name": [
-          "Get lead[Unprocessable][required x-apideck-app-id]",
-          "Get lead[Unprocessable [requiredFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "054ee3fdc10d5295",
-          "38e733841a2fa2be",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "1953bfabf0b5d965",
+          "359de8853606a40d",
         ],
       },
       "index": 4,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "dfaed4ef66b5d625",
-          "c9f7000d91b3a18c",
-        ],
-        "name": [
-          "Get lead[Unprocessable][minimum length x-apideck-app-id]",
-          "Get lead[Unprocessable [minLengthFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "054ee3fdc10d5295",
-          "38e733841a2fa2be",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "1953bfabf0b5d965",
+          "359de8853606a40d",
         ],
       },
       "index": 5,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "11971f9e6e333791",
-          "35deeda8e899a880",
-        ],
-        "name": [
-          "Get lead[Unprocessable][maximum length x-apideck-app-id]",
-          "Get lead[Unprocessable [maxLengthFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "054ee3fdc10d5295",
-          "38e733841a2fa2be",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "1953bfabf0b5d965",
+          "359de8853606a40d",
         ],
       },
       "index": 6,
@@ -2266,471 +1037,171 @@ exports[`Example pipeline compatibility examples/testsuite-fuzzing-tests/portman
   "PATCH /crm/leads/12345": [
     {
       "fields": {
-        "body": [
-          "c05f1d890042588c",
-          "8197b93873d04c99",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
         "scripts": [
-          "9476c96dea74878e",
-          "23b7bd2d855392b1",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "fc5bc659e3f44a0c",
+          "3d752d370974b25f",
         ],
       },
       "index": 0,
     },
     {
       "fields": {
-        "body": [
-          "848330b082f3279d",
-          "3a7d9327c61f79e1",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Update lead[Unprocessable][required name]",
-          "Update lead[Unprocessable [requiredFields name]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 1,
     },
     {
       "fields": {
-        "body": [
-          "7510a2c24cb33aba",
-          "6ac7f86f5e31849b",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Update lead[Unprocessable][required websites[0].url]",
-          "Update lead[Unprocessable [minLengthFields company_name]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 2,
     },
     {
       "fields": {
-        "body": [
-          "ef6f978874891e8c",
-          "94db2e0610d6aae4",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Update lead[Unprocessable][required social_links[0].url]",
-          "Update lead[Unprocessable [maxLengthFields company_name]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 3,
     },
     {
       "fields": {
-        "body": [
-          "fad2d6e7ebbf9d41",
-          "2e813644bc0823f9",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Update lead[Unprocessable][required phone_numbers[0].number]",
-          "Update lead[Unprocessable [minimumNumberFields monetary_amount]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 4,
     },
     {
       "fields": {
-        "body": [
-          "1941ba863fbcd88f",
-          "8c4df0ae09c4f408",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Update lead[Unprocessable][required emails[0].email]",
-          "Update lead[Unprocessable [maximumNumberFields monetary_amount]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 5,
     },
     {
       "fields": {
-        "body": [
-          "0b8557e7de9dce33",
-          "817c93605e7c171e",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Update lead[Unprocessable][required custom_fields[0].id]",
-          "Update lead[Unprocessable [requiredFields websites[0].url]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 6,
     },
     {
       "fields": {
-        "body": [
-          "6e18614ea6268a76",
-          "4738acbc0cfa6667",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Update lead[Unprocessable][minimum number value monetary_amount]",
-          "Update lead[Unprocessable [requiredFields social_links[0].url]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 7,
     },
     {
       "fields": {
-        "body": [
-          "d8ba3e8f2a3ce1b6",
-          "75935bcdb480905c",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Update lead[Unprocessable][minimum number value social_links[0].code]",
-          "Update lead[Unprocessable [minimumNumberFields social_links[0].code]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 8,
     },
     {
       "fields": {
-        "body": [
-          "c8cb6831eab662dd",
-          "513239315fbb9f50",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Update lead[Unprocessable][maximum number value monetary_amount]",
-          "Update lead[Unprocessable [maximumNumberFields social_links[0].code]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 9,
     },
     {
       "fields": {
-        "body": [
-          "1dbac62e34cbaed3",
-          "33050c6fdbcb591d",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Update lead[Unprocessable][maximum number value social_links[0].code]",
-          "Update lead[Unprocessable [requiredFields phone_numbers[0].number]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 10,
     },
     {
       "fields": {
-        "body": [
-          "30bf411c95f8d23a",
-          "afddd7a98f009a82",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Update lead[Unprocessable][minimum length company_name]",
-          "Update lead[Unprocessable [requiredFields emails[0].email]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 11,
     },
     {
       "fields": {
-        "body": [
-          "638c771305dbf57a",
-          "2fc7a5f2788919e6",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Update lead[Unprocessable][maximum length company_name]",
-          "Update lead[Unprocessable [requiredFields custom_fields[0].id]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 12,
     },
     {
       "fields": {
-        "body": [
-          "c05f1d890042588c",
-          "8197b93873d04c99",
-        ],
-        "headers": [
-          "6f6529b7c31c1f11",
-          "212f5fb882ee18df",
-        ],
-        "name": [
-          "Update lead[Unprocessable][required x-apideck-consumer-id]",
-          "Update lead[Unprocessable [requiredFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 13,
     },
     {
       "fields": {
-        "body": [
-          "c05f1d890042588c",
-          "8197b93873d04c99",
-        ],
-        "headers": [
-          "7f05257054db5554",
-          "0ff01079c9c74880",
-        ],
-        "name": [
-          "Update lead[Unprocessable][minimum number value x-apideck-consumer-id]",
-          "Update lead[Unprocessable [minimumNumberFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 14,
     },
     {
       "fields": {
-        "body": [
-          "c05f1d890042588c",
-          "8197b93873d04c99",
-        ],
-        "headers": [
-          "319264b52509dcb2",
-          "6749d2133778f151",
-        ],
-        "name": [
-          "Update lead[Unprocessable][maximum number value x-apideck-consumer-id]",
-          "Update lead[Unprocessable [maximumNumberFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 15,
     },
     {
       "fields": {
-        "body": [
-          "c05f1d890042588c",
-          "8197b93873d04c99",
-        ],
-        "headers": [
-          "a845db6f8448346e",
-          "943d1db0b1d728d9",
-        ],
-        "name": [
-          "Update lead[Unprocessable][required x-apideck-app-id]",
-          "Update lead[Unprocessable [requiredFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 16,
     },
     {
       "fields": {
-        "body": [
-          "c05f1d890042588c",
-          "8197b93873d04c99",
-        ],
-        "headers": [
-          "13f1fe0b805e9409",
-          "87b44953ddca6055",
-        ],
-        "name": [
-          "Update lead[Unprocessable][minimum length x-apideck-app-id]",
-          "Update lead[Unprocessable [minLengthFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 17,
     },
     {
       "fields": {
-        "body": [
-          "c05f1d890042588c",
-          "8197b93873d04c99",
-        ],
-        "headers": [
-          "1dea7a7312d0faef",
-          "a1a8c762047fb260",
-        ],
-        "name": [
-          "Update lead[Unprocessable][maximum length x-apideck-app-id]",
-          "Update lead[Unprocessable [maxLengthFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "ff4a2a352098a9dc",
-          "4707311db8b48b62",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/12345",
-          "{{baseUrl}}/crm/leads/12345?raw=true",
+          "6722d0d63aa6d470",
+          "936415741034f091",
         ],
       },
       "index": 18,
@@ -2739,471 +1210,171 @@ exports[`Example pipeline compatibility examples/testsuite-fuzzing-tests/portman
   "POST /crm/leads": [
     {
       "fields": {
-        "body": [
-          "c05f1d890042588c",
-          "8197b93873d04c99",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
         "scripts": [
-          "93f272dc311557d0",
-          "0e9beee4faed761c",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "26d8b1826888f340",
+          "2f6ba330e1c5a6cc",
         ],
       },
       "index": 0,
     },
     {
       "fields": {
-        "body": [
-          "848330b082f3279d",
-          "3a7d9327c61f79e1",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Create lead[Unprocessable][required name]",
-          "Create lead[Unprocessable [requiredFields name]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 1,
     },
     {
       "fields": {
-        "body": [
-          "7510a2c24cb33aba",
-          "6ac7f86f5e31849b",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Create lead[Unprocessable][required websites[0].url]",
-          "Create lead[Unprocessable [minLengthFields company_name]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 2,
     },
     {
       "fields": {
-        "body": [
-          "ef6f978874891e8c",
-          "94db2e0610d6aae4",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Create lead[Unprocessable][required social_links[0].url]",
-          "Create lead[Unprocessable [maxLengthFields company_name]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 3,
     },
     {
       "fields": {
-        "body": [
-          "fad2d6e7ebbf9d41",
-          "2e813644bc0823f9",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Create lead[Unprocessable][required phone_numbers[0].number]",
-          "Create lead[Unprocessable [minimumNumberFields monetary_amount]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 4,
     },
     {
       "fields": {
-        "body": [
-          "1941ba863fbcd88f",
-          "8c4df0ae09c4f408",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Create lead[Unprocessable][required emails[0].email]",
-          "Create lead[Unprocessable [maximumNumberFields monetary_amount]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 5,
     },
     {
       "fields": {
-        "body": [
-          "0b8557e7de9dce33",
-          "817c93605e7c171e",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Create lead[Unprocessable][required custom_fields[0].id]",
-          "Create lead[Unprocessable [requiredFields websites[0].url]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 6,
     },
     {
       "fields": {
-        "body": [
-          "6e18614ea6268a76",
-          "4738acbc0cfa6667",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Create lead[Unprocessable][minimum number value monetary_amount]",
-          "Create lead[Unprocessable [requiredFields social_links[0].url]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 7,
     },
     {
       "fields": {
-        "body": [
-          "d8ba3e8f2a3ce1b6",
-          "75935bcdb480905c",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Create lead[Unprocessable][minimum number value social_links[0].code]",
-          "Create lead[Unprocessable [minimumNumberFields social_links[0].code]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 8,
     },
     {
       "fields": {
-        "body": [
-          "c8cb6831eab662dd",
-          "513239315fbb9f50",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Create lead[Unprocessable][maximum number value monetary_amount]",
-          "Create lead[Unprocessable [maximumNumberFields social_links[0].code]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 9,
     },
     {
       "fields": {
-        "body": [
-          "1dbac62e34cbaed3",
-          "33050c6fdbcb591d",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Create lead[Unprocessable][maximum number value social_links[0].code]",
-          "Create lead[Unprocessable [requiredFields phone_numbers[0].number]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 10,
     },
     {
       "fields": {
-        "body": [
-          "30bf411c95f8d23a",
-          "afddd7a98f009a82",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Create lead[Unprocessable][minimum length company_name]",
-          "Create lead[Unprocessable [requiredFields emails[0].email]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 11,
     },
     {
       "fields": {
-        "body": [
-          "638c771305dbf57a",
-          "2fc7a5f2788919e6",
-        ],
-        "headers": [
-          "bf5d7252985429e6",
-          "301da1906fd23916",
-        ],
-        "name": [
-          "Create lead[Unprocessable][maximum length company_name]",
-          "Create lead[Unprocessable [requiredFields custom_fields[0].id]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 12,
     },
     {
       "fields": {
-        "body": [
-          "c05f1d890042588c",
-          "8197b93873d04c99",
-        ],
-        "headers": [
-          "6f6529b7c31c1f11",
-          "212f5fb882ee18df",
-        ],
-        "name": [
-          "Create lead[Unprocessable][required x-apideck-consumer-id]",
-          "Create lead[Unprocessable [requiredFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 13,
     },
     {
       "fields": {
-        "body": [
-          "c05f1d890042588c",
-          "8197b93873d04c99",
-        ],
-        "headers": [
-          "7f05257054db5554",
-          "0ff01079c9c74880",
-        ],
-        "name": [
-          "Create lead[Unprocessable][minimum number value x-apideck-consumer-id]",
-          "Create lead[Unprocessable [minimumNumberFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 14,
     },
     {
       "fields": {
-        "body": [
-          "c05f1d890042588c",
-          "8197b93873d04c99",
-        ],
-        "headers": [
-          "319264b52509dcb2",
-          "6749d2133778f151",
-        ],
-        "name": [
-          "Create lead[Unprocessable][maximum number value x-apideck-consumer-id]",
-          "Create lead[Unprocessable [maximumNumberFields x-apideck-consumer-id]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 15,
     },
     {
       "fields": {
-        "body": [
-          "c05f1d890042588c",
-          "8197b93873d04c99",
-        ],
-        "headers": [
-          "a845db6f8448346e",
-          "943d1db0b1d728d9",
-        ],
-        "name": [
-          "Create lead[Unprocessable][required x-apideck-app-id]",
-          "Create lead[Unprocessable [requiredFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 16,
     },
     {
       "fields": {
-        "body": [
-          "c05f1d890042588c",
-          "8197b93873d04c99",
-        ],
-        "headers": [
-          "13f1fe0b805e9409",
-          "87b44953ddca6055",
-        ],
-        "name": [
-          "Create lead[Unprocessable][minimum length x-apideck-app-id]",
-          "Create lead[Unprocessable [minLengthFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 17,
     },
     {
       "fields": {
-        "body": [
-          "c05f1d890042588c",
-          "8197b93873d04c99",
-        ],
-        "headers": [
-          "1dea7a7312d0faef",
-          "a1a8c762047fb260",
-        ],
-        "name": [
-          "Create lead[Unprocessable][maximum length x-apideck-app-id]",
-          "Create lead[Unprocessable [maxLengthFields x-apideck-app-id]]",
-        ],
         "scripts": [
-          "46fb69bf759f6bcb",
-          "f25e0409f66f04cc",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "ce640a308953494d",
+          "726f504026617673",
         ],
       },
       "index": 18,
@@ -3212,276 +1383,16 @@ exports[`Example pipeline compatibility examples/testsuite-fuzzing-tests/portman
 }
 `;
 
-exports[`Example pipeline compatibility examples/testsuite-overwrites/portman-cli-options.json 1`] = `
-{
-  "DELETE /crm/leads": [
-    {
-      "legacy": {
-        "assertions": [],
-        "auth": "d3977d6a5e64478e",
-        "body": "44136fa355b3678a",
-        "description": "3366f2c7a139e510",
-        "headers": "d6954839cf8c78a3",
-        "name": "Delete lead",
-        "scripts": "4f53cda18c2baa0c",
-        "url": "{{baseUrl}}/crm/leads?raw=false",
-      },
-      "opencollection": null,
-    },
-  ],
-  "DELETE /crm/leads/:id": [
-    {
-      "legacy": null,
-      "opencollection": {
-        "assertions": [],
-        "auth": "d3977d6a5e64478e",
-        "body": "e3b0c44298fc1c14",
-        "description": "3366f2c7a139e510",
-        "headers": "d6954839cf8c78a3",
-        "name": "Delete lead",
-        "scripts": "4f53cda18c2baa0c",
-        "url": "{{baseUrl}}/crm/leads/:id?raw=false",
-      },
-    },
-  ],
-  "GET /crm/leads": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "GET /crm/leads/leadsOne_crm": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "PATCH /crm/leads/123456789": [
-    {
-      "fields": {
-        "body": [
-          "454f90b69df49002",
-          "a82bd533563b8488",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "POST /crm/leads": [
-    {
-      "fields": {
-        "body": [
-          "57c2256b569c6991",
-          "8d4a5ab2008a90ea",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-}
-`;
+exports[`Example pipeline compatibility examples/testsuite-overwrites/portman-cli-options.json 1`] = `{}`;
 
 exports[`Example pipeline compatibility examples/testsuite-pre-request-scripts/portman-cli-options.json 1`] = `
 {
-  "DELETE /crm/contacts/123": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts/123",
-          "{{baseUrl}}/crm/contacts/123?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "DELETE /crm/leads/123": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/123",
-          "{{baseUrl}}/crm/leads/123?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "GET /crm/contacts": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts",
-          "{{baseUrl}}/crm/contacts?raw=true&limit=20&filter[name]=Elon Musk&filter[first_name]=Elon&filter[last_name]=Musk&filter[email]=elon@tesla.com",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "GET /crm/contacts/123": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts/123",
-          "{{baseUrl}}/crm/contacts/123?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "GET /crm/leads": [
-    {
-      "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
-        ],
-      },
-      "index": 0,
-    },
-  ],
   "GET /crm/leads/123": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
-        "headers": [
-          "3a45eb155b7f8931",
-          "d6954839cf8c78a3",
-        ],
         "scripts": [
-          "9dfe950fd7762f71",
-          "cd9edc84c37c60f8",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/123",
-          "{{baseUrl}}/crm/leads/123?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "PATCH /crm/contacts/123": [
-    {
-      "fields": {
-        "body": [
-          "7a74b6b57e9a2268",
-          "caa324898eb1f116",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts/123",
-          "{{baseUrl}}/crm/contacts/123?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "PATCH /crm/leads/123": [
-    {
-      "fields": {
-        "body": [
-          "9a10a7a2c87cc533",
-          "6180ca30cd16bb32",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads/123",
-          "{{baseUrl}}/crm/leads/123?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "POST /crm/contacts": [
-    {
-      "fields": {
-        "body": [
-          "7a74b6b57e9a2268",
-          "caa324898eb1f116",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/contacts",
-          "{{baseUrl}}/crm/contacts?raw=true",
-        ],
-      },
-      "index": 0,
-    },
-  ],
-  "POST /crm/leads": [
-    {
-      "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
-        "headers": [
-          "46b0bd2d4e7864e2",
-          "3f5d0566acb8baee",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads",
-          "{{baseUrl}}/crm/leads?raw=true",
+          "2aa8293f253e29ec",
+          "d84a404215fb2c78",
         ],
       },
       "index": 0,
@@ -3495,206 +1406,81 @@ exports[`Example pipeline compatibility examples/testsuite-variation-content-typ
   "POST /example": [
     {
       "fields": {
-        "body": [
-          "6678498bb050fa3d",
-          "b5263b0f1772fb96",
-        ],
-        "description": [
-          "65f4ab081f454c46",
-          "1d192d2e79c11e8f",
-        ],
-        "headers": [
-          "c40f9a28fa9ef8cf",
-          "86b4ef03de777f0e",
-        ],
-      },
-      "index": 0,
-    },
-    {
-      "fields": {
-        "body": [
-          "875e6eb7733ca18f",
-          "210133cb7652eeab",
-        ],
-        "description": [
-          "65f4ab081f454c46",
-          "1d192d2e79c11e8f",
-        ],
-        "name": [
-          "Create example[wildcardRequestResponse][application/xml][application/xml]",
-          "Create example[wildcardRequestResponse [200::application/xml] [application/xml]]",
-        ],
         "scripts": [
-          "66d2a2b1182b5316",
-          "b88f01c4e5261054",
+          "72e7a73619342ec3",
+          "4dbd57eaa57421d3",
         ],
       },
       "index": 1,
     },
     {
       "fields": {
-        "body": [
-          "875e6eb7733ca18f",
-          "210133cb7652eeab",
-        ],
-        "description": [
-          "65f4ab081f454c46",
-          "1d192d2e79c11e8f",
-        ],
-        "name": [
-          "Create example[wildcardRequestResponse][application/xml][application/json]",
-          "Create example[wildcardRequestResponse [200::application/json] [application/xml]]",
-        ],
         "scripts": [
-          "66d2a2b1182b5316",
-          "b88f01c4e5261054",
+          "72e7a73619342ec3",
+          "4dbd57eaa57421d3",
         ],
       },
       "index": 2,
     },
     {
       "fields": {
-        "body": [
-          "875e6eb7733ca18f",
-          "210133cb7652eeab",
-        ],
-        "description": [
-          "65f4ab081f454c46",
-          "1d192d2e79c11e8f",
-        ],
-        "name": [
-          "Create example[wildcardRequestResponse][application/xml][text/plain]",
-          "Create example[wildcardRequestResponse [200::text/plain] [application/xml]]",
-        ],
         "scripts": [
-          "66d2a2b1182b5316",
-          "b88f01c4e5261054",
+          "72e7a73619342ec3",
+          "4dbd57eaa57421d3",
         ],
       },
       "index": 3,
     },
     {
       "fields": {
-        "body": [
-          "d68332492d977029",
-          "c2ac70b2c5950769",
-        ],
-        "description": [
-          "65f4ab081f454c46",
-          "1d192d2e79c11e8f",
-        ],
-        "name": [
-          "Create example[wildcardRequestResponse][application/json][application/xml]",
-          "Create example[wildcardRequestResponse [200::application/xml] [application/json]]",
-        ],
         "scripts": [
-          "66d2a2b1182b5316",
-          "b88f01c4e5261054",
+          "72e7a73619342ec3",
+          "4dbd57eaa57421d3",
         ],
       },
       "index": 4,
     },
     {
       "fields": {
-        "body": [
-          "d68332492d977029",
-          "c2ac70b2c5950769",
-        ],
-        "description": [
-          "65f4ab081f454c46",
-          "1d192d2e79c11e8f",
-        ],
-        "name": [
-          "Create example[wildcardRequestResponse][application/json][application/json]",
-          "Create example[wildcardRequestResponse [200::application/json] [application/json]]",
-        ],
         "scripts": [
-          "66d2a2b1182b5316",
-          "b88f01c4e5261054",
+          "72e7a73619342ec3",
+          "4dbd57eaa57421d3",
         ],
       },
       "index": 5,
     },
     {
       "fields": {
-        "body": [
-          "d68332492d977029",
-          "c2ac70b2c5950769",
-        ],
-        "description": [
-          "65f4ab081f454c46",
-          "1d192d2e79c11e8f",
-        ],
-        "name": [
-          "Create example[wildcardRequestResponse][application/json][text/plain]",
-          "Create example[wildcardRequestResponse [200::text/plain] [application/json]]",
-        ],
         "scripts": [
-          "66d2a2b1182b5316",
-          "b88f01c4e5261054",
+          "72e7a73619342ec3",
+          "4dbd57eaa57421d3",
         ],
       },
       "index": 6,
     },
     {
       "fields": {
-        "body": [
-          "2ccd8cf524741431",
-          "365fea974081972d",
-        ],
-        "description": [
-          "65f4ab081f454c46",
-          "1d192d2e79c11e8f",
-        ],
-        "name": [
-          "Create example[wildcardRequestResponse][text/plain][application/xml]",
-          "Create example[wildcardRequestResponse [200::application/xml] [text/plain]]",
-        ],
         "scripts": [
-          "66d2a2b1182b5316",
-          "b88f01c4e5261054",
+          "72e7a73619342ec3",
+          "4dbd57eaa57421d3",
         ],
       },
       "index": 7,
     },
     {
       "fields": {
-        "body": [
-          "2ccd8cf524741431",
-          "365fea974081972d",
-        ],
-        "description": [
-          "65f4ab081f454c46",
-          "1d192d2e79c11e8f",
-        ],
-        "name": [
-          "Create example[wildcardRequestResponse][text/plain][application/json]",
-          "Create example[wildcardRequestResponse [200::application/json] [text/plain]]",
-        ],
         "scripts": [
-          "66d2a2b1182b5316",
-          "b88f01c4e5261054",
+          "72e7a73619342ec3",
+          "4dbd57eaa57421d3",
         ],
       },
       "index": 8,
     },
     {
       "fields": {
-        "body": [
-          "2ccd8cf524741431",
-          "365fea974081972d",
-        ],
-        "description": [
-          "65f4ab081f454c46",
-          "1d192d2e79c11e8f",
-        ],
-        "name": [
-          "Create example[wildcardRequestResponse][text/plain][text/plain]",
-          "Create example[wildcardRequestResponse [200::text/plain] [text/plain]]",
-        ],
         "scripts": [
-          "66d2a2b1182b5316",
-          "b88f01c4e5261054",
+          "72e7a73619342ec3",
+          "4dbd57eaa57421d3",
         ],
       },
       "index": 9,
@@ -3708,26 +1494,18 @@ exports[`Example pipeline compatibility examples/testsuite-variation-tests/portm
   "DELETE /crm/leads/lead_12345": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "f13fe7afa94e1b9a",
-          "629075d73b6ba4cb",
+          "2e7e3ca32f033db4",
+          "56e061578b812e82",
         ],
       },
       "index": 0,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "73a97a4460adf274",
-          "188ea9de77e4c590",
+          "77dde313a09a7549",
+          "973d4bb9a7a1ec91",
         ],
       },
       "index": 1,
@@ -3736,34 +1514,18 @@ exports[`Example pipeline compatibility examples/testsuite-variation-tests/portm
   "GET /crm/leads": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "d9513e1bf1d1d46d",
-          "4982267cfbff4c26",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads?raw=true&cursor=&limit=20",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "0bf6cb1b965446ff",
+          "6787b6acc8b37e5a",
         ],
       },
       "index": 0,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "4bf5c5ba14560435",
-          "1f9f9d7ea2eead12",
-        ],
-        "url": [
-          "{{baseUrl}}/crm/leads?raw=true&cursor=&limit=20",
-          "{{baseUrl}}/crm/leads?raw=true&limit=20",
+          "4d49d454dfc455ac",
+          "6e8eb4a86af8cea4",
         ],
       },
       "index": 1,
@@ -3772,26 +1534,18 @@ exports[`Example pipeline compatibility examples/testsuite-variation-tests/portm
   "GET /crm/leads/lead_12345": [
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "7a9a3609d53d1860",
-          "c8fa2ba11dd6535d",
+          "bd43e4e00f4173d8",
+          "2bb4635a53fa88a1",
         ],
       },
       "index": 0,
     },
     {
       "fields": {
-        "body": [
-          "44136fa355b3678a",
-          "e3b0c44298fc1c14",
-        ],
         "scripts": [
-          "6a9c68e49a6a2ec7",
-          "6171534d9963e9eb",
+          "1932d054c0e32efd",
+          "0377dd5c862e2401",
         ],
       },
       "index": 1,
@@ -3800,26 +1554,18 @@ exports[`Example pipeline compatibility examples/testsuite-variation-tests/portm
   "PATCH /crm/leads/lead_12345": [
     {
       "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
         "scripts": [
-          "9e6246ce2afaf8e4",
-          "8e0b665c866be2b4",
+          "5b75c186fb07776b",
+          "662e06ff7b2236a6",
         ],
       },
       "index": 0,
     },
     {
       "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
         "scripts": [
-          "488b62be44c093c0",
-          "c71d94ad0bc6607a",
+          "ff1eed469fd79c0f",
+          "b37554f6d1a17982",
         ],
       },
       "index": 1,
@@ -3828,39 +1574,27 @@ exports[`Example pipeline compatibility examples/testsuite-variation-tests/portm
   "POST /crm/leads": [
     {
       "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
         "scripts": [
-          "93f272dc311557d0",
-          "0e9beee4faed761c",
+          "26d8b1826888f340",
+          "2f6ba330e1c5a6cc",
         ],
       },
       "index": 0,
     },
     {
       "fields": {
-        "body": [
-          "e659eb44db100cf1",
-          "7bbd7ad6d82cd1dc",
-        ],
         "scripts": [
-          "75cde9d05c1e9d4f",
-          "b03b1056fc19874d",
+          "12eb3f5978ab2c4e",
+          "43e20cfbe6b18a63",
         ],
       },
       "index": 1,
     },
     {
       "fields": {
-        "body": [
-          "0df2e67b74e3a385",
-          "1865fba3439fbecd",
-        ],
         "scripts": [
-          "5e3cc0759ac936a1",
-          "90497d95472318a7",
+          "dc1a59df73c4ba26",
+          "4428381bf60a474a",
         ],
       },
       "index": 2,

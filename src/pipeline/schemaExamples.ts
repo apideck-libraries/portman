@@ -90,3 +90,47 @@ export function useSchemaExamples(input: unknown): void {
     }
   }
 }
+
+// Match the legacy converter's two-item default for schema-generated arrays.
+// Explicit examples and array bounds take precedence.
+export function expandGeneratedArrays(
+  value: unknown,
+  schemaInput: unknown,
+  document: unknown
+): unknown {
+  const visit = (value: any, schema: any, depth: number): any => {
+    if (!schema || typeof schema !== 'object' || value == null || depth > 100) return value
+    if (schema.$ref?.startsWith('#/')) {
+      const target = schema.$ref
+        .slice(2)
+        .split('/')
+        .reduce(
+          (v: any, part: string) => v?.[part.replace(/~1/g, '/').replace(/~0/g, '~')],
+          document
+        )
+      return visit(value, target, depth + 1)
+    }
+    if (
+      schema.example !== undefined ||
+      schema.examples !== undefined ||
+      schema.default !== undefined
+    )
+      return value
+    if (Array.isArray(value)) {
+      const result = value.map(item => visit(item, schema.items, depth + 1))
+      const target = Math.min(schema.maxItems ?? Infinity, Math.max(schema.minItems ?? 0, 2))
+      if (target > 1000) throw new Error('Schema example array exceeds 1000 items')
+      if (result.length && !schema.uniqueItems) {
+        while (result.length < target) result.push(JSON.parse(JSON.stringify(result[0])))
+      }
+      return result
+    }
+    if (typeof value !== 'object') return value
+    const result = { ...value }
+    for (const [key, child] of Object.entries(schema.properties || {}))
+      if (key in result) result[key] = visit(result[key], child, depth + 1)
+    for (const part of schema.allOf || []) Object.assign(result, visit(result, part, depth + 1))
+    return result
+  }
+  return visit(value, schemaInput, 0)
+}

@@ -1,4 +1,5 @@
 import { get } from 'lodash'
+import { rawJsonTemplate } from './jsonTemplates'
 import { clone, PortmanCollection, PortmanOperation, VariableAssignment } from './model'
 import { AssertionResult, evaluateAssertion, NativeResponse } from './nativeAssertions'
 
@@ -142,7 +143,8 @@ function requestSpec(
   let body: string | undefined
   let requestBody: unknown
   if (bodySpec && ['json', 'text', 'xml', 'sparql'].includes(bodySpec.type)) {
-    body = interpolate(bodySpec.data, variables)
+    const template = bodySpec.type === 'json' ? rawJsonTemplate(bodySpec.data) : bodySpec.data
+    body = interpolate(template, variables)
     try {
       requestBody = JSON.parse(body)
     } catch {

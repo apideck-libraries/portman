@@ -1,3 +1,4 @@
+import { postmanJsonTemplate, rawJsonTemplate } from './jsonTemplates'
 import fs from 'fs-extra'
 import path from 'path'
 import YAML from 'yaml'
@@ -143,7 +144,7 @@ function toPostmanRequest(http: any): any {
   if (body && ['json', 'text', 'xml', 'sparql'].includes(body.type)) {
     request.body = {
       mode: 'raw',
-      raw: body.data,
+      raw: body.type === 'json' ? postmanJsonTemplate(body.data) : body.data,
       options: { raw: { language: body.type === 'text' ? 'text' : body.type } }
     }
   } else if (body?.type === 'form-urlencoded') {
@@ -398,6 +399,9 @@ export class OpenCollectionPlugin implements OutputPlugin {
     }
     for (const op of Object.values(input.operations)) {
       const item = requestAt(collection, op.itemPath)
+      const body = item.http?.body
+      if (body && !Array.isArray(body) && body.type === 'json')
+        body.data = rawJsonTemplate(body.data)
       if (op.runtimeAuth) {
         report.issues.push({
           severity: 'error',

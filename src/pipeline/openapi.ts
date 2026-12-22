@@ -39,6 +39,7 @@ export class BrunoOpenApiConverter implements InputConverter {
   convert(document: OpenApiDocument): PortmanCollection {
     const input: any = clone(document)
     const repairs = repairMediaTypes(input)
+    const sourceDocument = clone(input)
     const resolution =
       this.options.parametersResolution ||
       this.options.exampleParametersResolution ||
@@ -72,6 +73,19 @@ export class BrunoOpenApiConverter implements InputConverter {
         }
         operation.summary = marker
         operation.operationId = marker
+        // Prefer JSON when several request representations are available.
+        const content = operation.requestBody?.content
+        if (content?.['application/json']) {
+          operation.requestBody.content = {
+            'application/json': content['application/json'],
+            ...Object.fromEntries(
+              Object.entries(content).filter(([type]) => type !== 'application/json')
+            )
+          }
+          ;(sourceDocument as any).paths[path][method].requestBody.content = clone(
+            operation.requestBody.content
+          )
+        }
       }
     }
     const folderStrategy = String(this.options.folderStrategy || 'Paths').toLowerCase()
@@ -94,8 +108,14 @@ export class BrunoOpenApiConverter implements InputConverter {
           const match = sources[marker]
           if (!match) throw new Error('Cannot identify converted request: ' + marker)
           item.info.name = match.name
-          completeRequest(item, input, match.source.path, match.source.method, this.options)
-          if (this.options.enableOptionalParameters) {
+          completeRequest(
+            item,
+            sourceDocument,
+            match.source.path,
+            match.source.method,
+            this.options
+          )
+          if (this.options.enableOptionalParameters !== false) {
             const enabled = new Set<string>()
             for (const entry of [...(item.http.params || []), ...(item.http.headers || [])]) {
               const key = ('type' in entry ? entry.type : 'header') + ':' + entry.name.toLowerCase()

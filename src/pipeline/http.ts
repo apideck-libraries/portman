@@ -1,5 +1,6 @@
 import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from './model'
 import { finish, newReport, unsupported } from './render'
+import { rawJsonTemplate } from './jsonTemplates'
 
 function encode(value: string): string {
   return value
@@ -215,7 +216,7 @@ export class HttpPlugin implements OutputPlugin {
           : http.body
         let payload = ''
         if (body && ['json', 'text', 'xml', 'sparql'].includes(body.type)) {
-          payload = body.data
+          payload = body.type === 'json' ? rawJsonTemplate(body.data) : body.data
           const contentTypes: Record<string, string> = {
             json: 'application/json',
             text: 'text/plain',

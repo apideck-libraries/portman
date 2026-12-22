@@ -1,4 +1,6 @@
 import type { OverwriteRequestConfig, VariationConfig } from '../types'
+import { get } from 'lodash'
+import { parseJsonTemplate } from './jsonTemplates'
 
 type Target = 'requestBody' | 'requestQueryParams' | 'requestHeaders'
 type Rule =
@@ -13,14 +15,24 @@ type Case = { name: string; overwrite: OverwriteRequestConfig }
 export function fuzzCases(
   variation: VariationConfig,
   operationInput: unknown,
-  pathItemInput: unknown
+  pathItemInput: unknown,
+  requestInput?: unknown,
+  document?: unknown
 ): Case[] {
   const operation = operationInput as any
   const pathItem = pathItemInput as any
   const cases: Case[] = []
+  const request = requestInput as any
+  let body: any
+  try {
+    if (request?.body?.type === 'json') body = parseJsonTemplate(request.body.data)
+  } catch {
+    /* No JSON body. */
+  }
   for (const config of variation.fuzzing || []) {
     for (const target of ['requestBody', 'requestQueryParams', 'requestHeaders'] as Target[]) {
       for (const settings of config[target] || []) {
+        const firstCase = cases.length
         const emit = (rule: Rule, key: string, value?: unknown) => {
           if (!settings[rule]?.enabled || !key) return
           const change =
@@ -33,10 +45,25 @@ export function fuzzCases(
               : target === 'requestQueryParams'
                 ? 'overwriteRequestQueryParams'
                 : 'overwriteRequestHeaders'
-          cases.push({ name: rule + ' ' + key, overwrite: { [field]: [change] } })
+          const labels: Record<Rule, string> = {
+            requiredFields: 'required',
+            minimumNumberFields: 'minimum number value',
+            maximumNumberFields: 'maximum number value',
+            minLengthFields: 'minimum length',
+            maxLengthFields: 'maximum length'
+          }
+          cases.push({ name: labels[rule] + ' ' + key, overwrite: { [field]: [change] } })
         }
         const bounds = (schema: any, key: string) => {
           if (!schema) return
+          const current =
+            target === 'requestBody'
+              ? get(body, key)
+              : target === 'requestHeaders'
+                ? request?.headers?.find((h: any) => h.name.toLowerCase() === key.toLowerCase())
+                    ?.value
+                : request?.params?.find((p: any) => p.type === 'query' && p.name === key)?.value
+          const templated = typeof current === 'string' && current.includes('{{')
           if (typeof schema.minimum === 'number')
             emit('minimumNumberFields', key, schema.minimum - 1)
           if (typeof schema.maximum === 'number')
@@ -44,12 +71,28 @@ export function fuzzCases(
           if (settings.minLengthFields?.enabled && typeof schema.minLength === 'number') {
             if (schema.minLength > 100001)
               throw new Error('Fuzz minimum length exceeds 100000 characters')
-            emit('minLengthFields', key, 'a'.repeat(Math.max(0, schema.minLength - 1)))
+            if (!templated && current !== undefined) {
+              const length = Math.max(0, schema.minLength - 1)
+              const value = Array.isArray(current)
+                ? current.slice(0, length)
+                : typeof current === 'number'
+                  ? Number(String(current).slice(0, length)) || 0
+                  : String(current).slice(0, length)
+              emit('minLengthFields', key, value)
+            }
           }
           if (settings.maxLengthFields?.enabled && typeof schema.maxLength === 'number') {
             if (schema.maxLength > 100000)
               throw new Error('Fuzz maximum length exceeds 100000 characters')
-            emit('maxLengthFields', key, 'a'.repeat(schema.maxLength + 1))
+            if (!templated && current !== undefined) {
+              const length = schema.maxLength + 1
+              const value = Array.isArray(current)
+                ? [...current, ...Array(length).fill(current[0])]
+                : typeof current === 'number'
+                  ? Number(String(current).padEnd(length, '0')) || current
+                  : String(current).padEnd(length, String(current)[0] || 'a')
+              emit('maxLengthFields', key, value)
+            }
           }
         }
         if (target === 'requestBody') {
@@ -59,6 +102,19 @@ export function fuzzCases(
           const visit = (schema: any, path: string) => {
             if (!schema || typeof schema !== 'object' || seen.has(schema)) return
             seen.add(schema)
+            if (schema.$ref?.startsWith('#/')) {
+              const target = schema.$ref
+                .slice(2)
+                .split('/')
+                .reduce(
+                  (value: any, part: string) =>
+                    value?.[part.replace(/~1/g, '/').replace(/~0/g, '~')],
+                  document
+                )
+              visit(target, path)
+              seen.delete(schema)
+              return
+            }
             bounds(schema, path)
             for (const key of schema.required || []) {
               if (!schema.properties?.[key]?.nullable)
@@ -84,6 +140,18 @@ export function fuzzCases(
             if (parameter.required) emit('requiredFields', parameter.name)
             bounds(parameter.schema, parameter.name)
           }
+        }
+        if (target === 'requestBody') {
+          const order = [
+            'required ',
+            'minimum number value ',
+            'maximum number value ',
+            'minimum length ',
+            'maximum length '
+          ]
+          const rank = (name: string) => order.findIndex(prefix => name.startsWith(prefix))
+          const generated = cases.splice(firstCase)
+          cases.push(...generated.sort((a, b) => rank(a.name) - rank(b.name)))
         }
       }
     }

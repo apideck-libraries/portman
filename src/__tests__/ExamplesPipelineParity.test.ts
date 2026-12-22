@@ -7,8 +7,18 @@ import { Portman } from '../Portman'
 import { exampleOptionFiles, exampleOptions } from './testUtils/exampleOptions'
 
 function digest(value: unknown): string {
+  const canonical = (value: any): any =>
+    Array.isArray(value)
+      ? value.map(canonical)
+      : value && typeof value === 'object'
+        ? Object.fromEntries(
+            Object.keys(value)
+              .sort()
+              .map(key => [key, canonical(value[key])])
+          )
+        : value
   return createHash('sha256')
-    .update(JSON.stringify(value) ?? '')
+    .update(JSON.stringify(canonical(value)) ?? '')
     .digest('hex')
     .slice(0, 16)
 }
@@ -40,12 +50,34 @@ function summarize(raw: any): Record<string, any[]> {
     const normalizedBody = body?.raw
       ? (() => {
           try {
-            return { ...body, raw: JSON.parse(body.raw) }
+            // Postman permits unquoted dynamic variables in JSON bodies.
+            let quoted = false
+            let escaped = false
+            let safe = ''
+            for (let i = 0; i < body.raw.length; i++) {
+              const c = body.raw[i]
+              if (!quoted && body.raw.slice(i, i + 2) === '{{') {
+                const end = body.raw.indexOf('}}', i + 2)
+                if (end !== -1) {
+                  safe += JSON.stringify(body.raw.slice(i, end + 2))
+                  i = end + 1
+                  continue
+                }
+              }
+              safe += c
+              if (escaped) escaped = false
+              else if (c === '\\' && quoted) escaped = true
+              else if (c === '"') quoted = !quoted
+            }
+            return { mode: body.mode, raw: JSON.parse(safe) }
           } catch {
-            return body
+            return { mode: body.mode, raw: body.raw }
           }
         })()
-      : body
+      : body && Object.keys(body).length
+        ? body
+        : undefined
+    const description = (request.toJSON() as any).description || json.description
     ;(result[key] ||= []).push({
       name: item.name,
       url,
@@ -61,7 +93,11 @@ function summarize(raw: any): Record<string, any[]> {
           }
         })()
       ),
-      description: digest((request.toJSON() as any).description || json.description),
+      description: digest(
+        description && typeof description === 'object' && !description.content
+          ? undefined
+          : description
+      ),
       assertions: titles,
       scripts: digest(scripts)
     })
@@ -71,24 +107,58 @@ function summarize(raw: any): Record<string, any[]> {
 
 // The snapshot is the reviewed list of accepted differences. Hashes retain sensitivity
 // to changes in large bodies, headers, authentication and scripts.
+function enabledQueries(raw: any): Record<string, unknown> {
+  const result: Record<string, unknown> = {}
+  new Collection(raw).forEachItem(item => {
+    result[item.name] = item.request.url.query
+      .toJSON()
+      .filter((entry: any) => !entry.disabled)
+      .map((entry: any) => [entry.key, entry.value])
+  })
+  return result
+}
+
 function differences(legacy: Record<string, any[]>, next: Record<string, any[]>): unknown {
   const diff: Record<string, unknown> = {}
   for (const key of [...new Set([...Object.keys(legacy), ...Object.keys(next)])].sort()) {
     const a = legacy[key] || []
     const b = next[key] || []
     const changes: unknown[] = []
-    for (let i = 0; i < Math.max(a.length, b.length); i++) {
-      if (!a[i] || !b[i]) {
-        changes.push({ legacy: a[i] || null, opencollection: b[i] || null })
+    const remaining = b.map((value, index) => ({ value, index }))
+    const pairs: { legacy: any; next: any; index: number }[] = []
+    const unmatched: { value: any; index: number }[] = []
+    a.forEach((value, index) => {
+      const match = remaining.findIndex(entry => entry.value.name === value.name)
+      if (match < 0) unmatched.push({ value, index })
+      else {
+        const [entry] = remaining.splice(match, 1)
+        pairs.push({ legacy: value, next: entry.value, index })
+      }
+    })
+    for (const entry of unmatched) {
+      const next = remaining.shift()
+      pairs.push({ legacy: entry.value, next: next?.value, index: entry.index })
+    }
+    for (const entry of remaining)
+      pairs.push({ legacy: undefined, next: entry.value, index: entry.index })
+    for (const pair of pairs.sort((x, y) => x.index - y.index)) {
+      if (!pair.legacy || !pair.next) {
+        changes.push({ legacy: pair.legacy || null, opencollection: pair.next || null })
         continue
       }
       const fields: Record<string, unknown> = {}
-      for (const field of Object.keys(a[i])) {
-        if (JSON.stringify(a[i][field]) !== JSON.stringify(b[i][field]))
-          fields[field] = [a[i][field], b[i][field]]
+      for (const field of Object.keys(pair.legacy)) {
+        if (JSON.stringify(pair.legacy[field]) !== JSON.stringify(pair.next[field]))
+          fields[field] = [pair.legacy[field], pair.next[field]]
       }
-      if (Object.keys(fields).length) changes.push({ index: i, fields })
+      if (Object.keys(fields).length) changes.push({ index: pair.index, fields })
     }
+    const common = new Set(
+      a.map(entry => entry.name).filter(name => b.some(entry => entry.name === name))
+    )
+    const orderA = a.map(entry => entry.name).filter(name => common.has(name))
+    const orderB = b.map(entry => entry.name).filter(name => common.has(name))
+    if (JSON.stringify(orderA) !== JSON.stringify(orderB)) changes.push({ order: [orderA, orderB] })
     if (changes.length) diff[key] = changes
   }
   return diff
@@ -139,8 +209,12 @@ describe('Example pipeline compatibility', () => {
           format: 'postman'
         })
         await next.runOpenCollection()
-        const a = summarize(await fs.readJson(common.output))
-        const b = summarize(await fs.readJson(path.join(temp, 'next.json')))
+        const legacyData = await fs.readJson(common.output)
+        const nextData = await fs.readJson(path.join(temp, 'next.json'))
+        if (file === 'examples/cli-filtering/portman-cli-options.json')
+          expect(enabledQueries(nextData)).toEqual(enabledQueries(legacyData))
+        const a = summarize(legacyData)
+        const b = summarize(nextData)
         expect(Object.keys(a).length).toBeGreaterThan(0)
         expect(Object.keys(b).length).toBeGreaterThan(0)
         expect(differences(a, b)).toMatchSnapshot()

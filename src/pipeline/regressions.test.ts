@@ -5,6 +5,7 @@ import { requestAt } from './model'
 import type { OpenApiDocument } from './model'
 import { evaluateAssertion } from './nativeAssertions'
 import { renderAssertion } from './render'
+import { fuzzCases } from './fuzz'
 
 const spec: OpenApiDocument = {
   openapi: '3.0.3',
@@ -71,6 +72,33 @@ function operation(portman: Portman, id: string) {
   )!
 }
 
+it('preserves explicit descriptions without promoting summaries to descriptions', () => {
+  const input: OpenApiDocument = {
+    openapi: '3.0.3',
+    info: { title: 'Descriptions', version: '1' },
+    paths: {
+      '/described': {
+        get: {
+          summary: 'Short title',
+          description: 'Full description',
+          responses: { '200': { description: 'OK' } }
+        }
+      },
+      '/summary': {
+        get: { summary: 'Short title', responses: { '200': { description: 'OK' } } }
+      }
+    }
+  }
+  const portman = new Portman()
+  portman.loadOpenApi(input)
+  const collection = portman.convert()
+  const requests = Object.values(collection.operations).map(op =>
+    requestAt(collection.collection, op.itemPath)
+  )
+  expect(requests[0].docs).toBe('Full description')
+  expect(requests[1].docs || requests[1].info?.description).toBeFalsy()
+})
+
 it('applies default overwrites, inserts, appends and operation templates', () => {
   const portman = pipeline()
   const enriched = portman.enrich({
@@ -109,6 +137,278 @@ it('applies default overwrites, inserts, appends and operation templates', () =>
     ])
   )
   expect(JSON.parse((http.body as any).data)).toMatchObject({ name: 'Bob', extra: 'updateUser' })
+})
+
+it('honors optional parameter settings for query, headers and exploded objects', () => {
+  const input: OpenApiDocument = {
+    openapi: '3.0.3',
+    info: { title: 'Optional', version: '1' },
+    paths: {
+      '/search': {
+        get: {
+          operationId: 'search',
+          parameters: [
+            {
+              name: 'required',
+              in: 'query',
+              required: true,
+              schema: { type: 'string', default: 'yes' }
+            },
+            { name: 'optional', in: 'query', schema: { type: 'string', default: 'maybe' } },
+            {
+              name: 'filter',
+              in: 'query',
+              style: 'deepObject',
+              explode: true,
+              schema: { type: 'object', properties: { name: { type: 'string', example: 'Alice' } } }
+            },
+            { name: 'X-Optional', in: 'header', schema: { type: 'string', default: 'value' } }
+          ],
+          responses: { '200': { description: 'OK' } }
+        }
+      }
+    }
+  }
+  const portman = new Portman()
+  portman.loadOpenApi(input)
+  const base = portman.convert({ enableOptionalParameters: false })
+  const op = Object.values(base.operations)[0]
+  const http = requestAt(base.collection, op.itemPath).http!
+  expect(http.params?.find(p => p.name === 'required')?.disabled).toBeFalsy()
+  expect(http.params?.find(p => p.name === 'optional')?.disabled).toBe(true)
+  expect(http.params?.find(p => p.name === 'filter[name]')?.disabled).toBe(true)
+  expect(http.params?.find(p => p.name === 'name')).toBeUndefined()
+  expect(http.headers?.find(p => p.name === 'X-Optional')?.disabled).toBe(true)
+  const enriched = portman.enrich({
+    overwrites: [
+      {
+        openApiOperationId: 'search',
+        overwriteRequestQueryParams: [{ key: 'optional', value: 'enabled' }]
+      }
+    ]
+  })
+  expect(
+    requestAt(enriched.collection, op.itemPath).http?.params?.find(p => p.name === 'optional')
+  ).toMatchObject({ value: 'enabled' })
+  expect(
+    requestAt(enriched.collection, op.itemPath).http?.params?.find(p => p.name === 'optional')
+      ?.disabled
+  ).toBeFalsy()
+  const enabled = portman.convert({ enableOptionalParameters: true })
+  expect(
+    requestAt(enabled.collection, Object.values(enabled.operations)[0].itemPath).http?.params?.find(
+      p => p.name === 'optional'
+    )?.disabled
+  ).toBeFalsy()
+})
+
+it('expands schema-generated arrays before applying indexed body overwrites', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      links: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            url: { type: 'string', example: 'https://example.com' }
+          }
+        }
+      },
+      single: { type: 'array', maxItems: 1, items: { type: 'string', example: 'one' } }
+    }
+  }
+  const input: OpenApiDocument = {
+    openapi: '3.0.3',
+    info: { title: 'Arrays', version: '1' },
+    paths: {
+      '/users': {
+        post: {
+          operationId: 'create',
+          requestBody: { content: { 'application/json': { schema } } },
+          responses: { '200': { description: 'OK' } }
+        }
+      }
+    }
+  }
+  const portman = new Portman()
+  portman.loadOpenApi(input)
+  const base = portman.convert()
+  const op = Object.values(base.operations)[0]
+  const body = JSON.parse((requestAt(base.collection, op.itemPath).http!.body as any).data)
+  expect(body.links).toHaveLength(2)
+  expect(body.single).toHaveLength(1)
+  const result = portman.enrich({
+    overwrites: [
+      {
+        openApiOperationId: 'create',
+        overwriteRequestBody: [
+          { key: 'links[0]', remove: true },
+          { key: 'links[0].url', value: 'changed' }
+        ]
+      }
+    ]
+  })
+  expect(
+    JSON.parse((requestAt(result.collection, op.itemPath).http!.body as any).data).links
+  ).toEqual([{ url: 'changed' }])
+})
+
+it('removes and inserts path segments with path variable overwrites', () => {
+  const portman = pipeline()
+  const result = portman.enrich({
+    overwrites: [
+      {
+        openApiOperationId: 'updateUser',
+        overwriteRequestPathVariables: [
+          { key: 'id', remove: true },
+          { key: 'version', value: 'v1' }
+        ]
+      }
+    ]
+  })
+  const op = Object.values(result.operations).find(o => o.source?.operationId === 'updateUser')!
+  const http = requestAt(result.collection, op.itemPath).http!
+  expect(http.url).toBe('{{baseUrl}}/users/:version')
+  expect(http.params?.find(p => p.type === 'path' && p.name === 'id')).toBeUndefined()
+  expect(http.params?.find(p => p.type === 'path' && p.name === 'version')?.value).toBe('v1')
+})
+
+it('uses original values and legacy labels for fuzz length variations', () => {
+  const cases = fuzzCases(
+    {
+      name: 'invalid',
+      tests: {},
+      fuzzing: [
+        {
+          requestHeaders: [
+            { minLengthFields: { enabled: true }, maxLengthFields: { enabled: true } }
+          ]
+        }
+      ]
+    },
+    {
+      parameters: [{ name: 'X-Name', in: 'header', schema: { minLength: 3, maxLength: 6 } }]
+    },
+    {},
+    { headers: [{ name: 'X-Name', value: 'Alice' }] }
+  )
+  expect(cases).toEqual([
+    {
+      name: 'minimum length X-Name',
+      overwrite: {
+        overwriteRequestHeaders: [{ key: 'X-Name', value: 'Al', overwrite: true, disable: false }]
+      }
+    },
+    {
+      name: 'maximum length X-Name',
+      overwrite: {
+        overwriteRequestHeaders: [
+          { key: 'X-Name', value: 'AliceAA', overwrite: true, disable: false }
+        ]
+      }
+    }
+  ])
+})
+
+it('generates fuzz cases for referenced nested request schemas', () => {
+  const cases = fuzzCases(
+    {
+      name: 'invalid',
+      tests: {},
+      fuzzing: [
+        {
+          requestBody: [
+            { requiredFields: { enabled: true }, minimumNumberFields: { enabled: true } }
+          ]
+        }
+      ]
+    },
+    {
+      requestBody: {
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: { links: { type: 'array', items: { $ref: '#/components/schemas/Link' } } }
+            }
+          }
+        }
+      }
+    },
+    {},
+    undefined,
+    {
+      components: {
+        schemas: {
+          Link: {
+            type: 'object',
+            required: ['url'],
+            properties: { url: { type: 'string' }, code: { type: 'integer', minimum: 1 } }
+          }
+        }
+      }
+    }
+  )
+  expect(cases.map(entry => entry.name)).toEqual([
+    'required links[0].url',
+    'minimum number value links[0].code'
+  ])
+})
+
+it('preserves raw JSON variable substitutions through overwrites and Postman export', () => {
+  const portman = pipeline()
+  portman.enrich({
+    overwrites: [
+      {
+        openApiOperationId: 'updateUser',
+        overwriteRequestBody: [
+          { key: 'amount', value: '{{$randomInt}}' },
+          { key: 'enabled', value: '{{{enabled}}}' },
+          { key: 'name', value: '{{name}}' }
+        ]
+      }
+    ]
+  })
+  const data = portman.export({ format: 'postman' }).data as any
+  const flatten = (items: any[]): any[] =>
+    items.flatMap(item => (item.item ? flatten(item.item) : [item]))
+  const raw = flatten(data.item).find(item => item.name === 'Update user').request.body.raw
+  expect(raw).toContain('"amount": {{$randomInt}}')
+  expect(raw).toContain('"enabled": {{enabled}}')
+  expect(raw).toContain('"name": "{{name}}"')
+  const open = portman.export({ format: 'opencollection' }).data as any
+  const flattenOpen = (items: any[]): any[] =>
+    items.flatMap(item => (item.items ? flattenOpen(item.items) : [item]))
+  expect(
+    flattenOpen(open.items).find(item => item.info.name === 'Update user').http.body.data
+  ).toContain('"enabled": {{enabled}}')
+  expect(portman.export({ format: 'http' }).data).toContain('"enabled": {{enabled}}')
+  const bruno = portman.export({ format: 'bruno' }).data as { files: Record<string, string> }
+  expect(Object.values(bruno.files).some(file => file.includes('"enabled": {{enabled}}'))).toBe(
+    true
+  )
+})
+
+it('resolves raw JSON variables as typed values in the native runner', async () => {
+  const portman = pipeline()
+  portman.enrich({
+    overwrites: [
+      {
+        openApiOperationId: 'updateUser',
+        overwriteRequestBody: [{ key: 'enabled', value: '{{{enabled}}}' }]
+      }
+    ]
+  })
+  let sent: unknown
+  await portman.execute({
+    variables: { baseUrl: 'https://api.example.com', bearerToken: 'secret', enabled: 'true' },
+    fetch: (async (_url, init) => {
+      if (init?.method === 'POST') sent = JSON.parse(String(init.body))
+      return new Response('{}', { status: 200 })
+    }) as typeof fetch
+  })
+  expect(sent).toMatchObject({ enabled: true })
 })
 
 it('preserves legacy bearer variables and never inherits auth for public operations', () => {

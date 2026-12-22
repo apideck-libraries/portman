@@ -11,6 +11,7 @@ import { getRequestBodyExample, hasTpl, matchPath, matchWildcard, parseTpl } fro
 import { fuzzCases } from './fuzz'
 import { advancedSecurity } from './security'
 import { requestValue } from './requestSchema'
+import { parseJsonTemplate } from './jsonTemplates'
 import {
   clone,
   stableId,
@@ -420,11 +421,21 @@ function applyOverwrite(
   if (setting.overwriteRequestHeaders)
     http.headers = update(http.headers || [], setting.overwriteRequestHeaders)
   if (setting.overwriteRequestQueryParams || setting.overwriteRequestPathVariables) {
-    http.params = update(
-      update(http.params || [], setting.overwriteRequestQueryParams, 'query'),
-      setting.overwriteRequestPathVariables,
-      'path'
-    )
+    const params = update(http.params || [], setting.overwriteRequestQueryParams, 'query')
+    for (const change of setting.overwriteRequestPathVariables || []) {
+      const exists = params.some(p => p.type === 'path' && p.name === change.key)
+      const escaped = change.key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const segment = new RegExp('/(?::' + escaped + '|\\{' + escaped + '\\})(?=/|[?#]|$)', 'g')
+      if (change.remove && http.url) http.url = http.url.replace(segment, '')
+      else if (!exists && change.insert !== false && http.url && !segment.test(http.url)) {
+        const suffix = http.url.search(/[?#]/)
+        const index = suffix < 0 ? http.url.length : suffix
+        http.url =
+          http.url.slice(0, index).replace(/\/$/, '') + '/:' + change.key + http.url.slice(index)
+      }
+      update(params, [change], 'path')
+    }
+    http.params = params
   }
   if (
     setting.overwriteRequestBaseUrl?.overwrite !== false &&
@@ -447,10 +458,15 @@ function applyOverwrite(
       })
     } else {
       try {
-        const data = JSON.parse(body.data)
+        const data = parseJsonTemplate(body.data)
         for (const change of setting.overwriteRequestBody) {
           if (change.remove) {
-            _.unset(data, change.key)
+            const parts = _.toPath(change.key)
+            const last = parts.pop()
+            const parent = parts.length ? _.get(data, parts) : data
+            if (Array.isArray(parent) && last !== undefined && /^\d+$/.test(last))
+              parent.splice(Number(last), 1)
+            else _.unset(data, change.key)
             continue
           }
           if (change.value === undefined || change.insert === false) continue
@@ -766,7 +782,13 @@ export function enrichCollection(
       if (variation.fuzzing?.length && base.source) {
         const pathItem = (document as any)?.paths?.[base.source.path]
         const operation = pathItem?.[base.source.method.toLowerCase()]
-        for (const fuzz of fuzzCases(variation, operation, pathItem)) {
+        for (const fuzz of fuzzCases(
+          variation,
+          operation,
+          pathItem,
+          requestAt(result.collection, base.itemPath).http,
+          document
+        )) {
           const overwrites = Array.isArray(variation.overwrites)
             ? variation.overwrites
             : variation.overwrites
@@ -776,7 +798,7 @@ export function enrichCollection(
             base,
             {
               ...variation,
-              name: variation.name + ' [' + fuzz.name + ']',
+              name: variation.name + '][' + fuzz.name,
               fuzzing: [],
               overwrites: [...overwrites, fuzz.overwrite]
             },
@@ -871,34 +893,34 @@ export function enrichCollection(
       const codes = code.includes('*')
         ? Object.keys(responses).filter(key => matchWildcard(key, code))
         : [code]
-      const choices: string[] = []
-      for (const selectedCode of codes.length ? codes : [code]) {
-        const types = media?.includes('*')
-          ? Object.keys(responses[selectedCode]?.content || {}).filter(type =>
-              matchWildcard(type, media)
-            )
-          : []
-        for (const selectedType of types.length ? types : [media]) {
-          choices.push(selectedCode + (selectedType ? '::' + selectedType : ''))
-        }
-      }
+      const selectedCodes = codes.length ? codes : [code]
       for (const selectedRequest of requestMatches.length ? requestMatches : [request]) {
-        for (const selectedResponse of choices) {
-          const suffix =
-            (choices.length > 1 ? ' [' + selectedResponse + ']' : '') +
-            (requestMatches.length > 1 ? ' [' + selectedRequest + ']' : '')
-          addVariation(
-            base,
-            {
-              ...variation,
-              name: variation.name + suffix,
-              openApiRequest: selectedRequest,
-              openApiResponse: selectedResponse || undefined
-            },
-            folder,
-            index,
-            defaults
-          )
+        for (const selectedCode of selectedCodes) {
+          const types = media?.includes('*')
+            ? Object.keys(responses[selectedCode]?.content || {}).filter(type =>
+                matchWildcard(type, media)
+              )
+            : []
+          const selectedTypes = types.length ? types : [media]
+          for (const selectedType of selectedTypes) {
+            const suffix =
+              (selectedCodes.length > 1 ? '[' + selectedCode + ']' : '') +
+              (requestMatches.length > 1 ? '[' + selectedRequest + ']' : '') +
+              (selectedTypes.length > 1 ? '[' + selectedType + ']' : '')
+            addVariation(
+              base,
+              {
+                ...variation,
+                name: variation.name + (suffix ? '][' + suffix.slice(1, -1) : ''),
+                openApiRequest: selectedRequest,
+                openApiResponse:
+                  selectedCode + (selectedType ? '::' + selectedType : '') || undefined
+              },
+              folder,
+              index,
+              defaults
+            )
+          }
         }
       }
     }
