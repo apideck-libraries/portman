@@ -395,7 +395,12 @@ function applyOverwrite(
       options: { casing }
     })
   }
-  const update = (entries: any[], changes: any[] | undefined, type?: string): any[] => {
+  const update = (
+    entries: any[],
+    changes: any[] | undefined,
+    type?: string,
+    preserveDisabled = false
+  ): any[] => {
     for (const change of changes || []) {
       const indexes = entries.flatMap((entry, index) =>
         (!type || entry.type === type) &&
@@ -417,7 +422,7 @@ function applyOverwrite(
               change.overwrite === false
                 ? String(entries[index].value || '') + String(value)
                 : String(value)
-            delete entries[index].disabled
+            if (!preserveDisabled) delete entries[index].disabled
           }
           if (change.disable !== undefined) entries[index].disabled = change.disable
           if (change.description) entries[index].description = change.description
@@ -470,7 +475,7 @@ function applyOverwrite(
       !Array.isArray(body) &&
       (body.type === 'form-urlencoded' || body.type === 'multipart-form')
     ) {
-      update(body.data, setting.overwriteRequestBody)
+      update(body.data, setting.overwriteRequestBody, undefined, true)
       if (body.type === 'multipart-form') for (const entry of body.data) entry.type ||= 'text'
     } else if (!body || Array.isArray(body) || body.type !== 'json') {
       ;(result.metadata.issues ||= []).push({

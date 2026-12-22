@@ -83,6 +83,24 @@ it('updates every matching query entry and form field while retaining optional d
   expect(() => portman.export({ format: 'postman' })).not.toThrow()
 })
 
+it('preserves disabled form fields when overwriting their values', () => {
+  for (const disable of [undefined, false]) {
+    const portman = create({
+      overwrites: [
+        {
+          openApiOperationId: 'form',
+          overwriteRequestBody: [{ key: 'optional', value: 'updated', disable }]
+        }
+      ]
+    })
+    const body = operation(portman, 'form').http.body as any
+    expect(body.data.find((entry: any) => entry.name === 'optional')).toMatchObject({
+      value: 'updated',
+      disabled: disable !== false
+    })
+  }
+})
+
 it('preserves control fields when replacing user values', () => {
   const portman = create({
     globals: { valueReplacements: { in: 'replacement' } },

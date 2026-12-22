@@ -61,7 +61,6 @@ The legacy pipeline and its existing library methods remain available. Converter
 
 ### Intentional migration differences
 
-- Overwriting an optional form field enables it. The legacy pipeline leaves it disabled.
 - Removing query parameters with a wildcard removes all matching entries. The legacy pipeline ignores wildcard removal.
 - `keyValueReplacements` accepts `bearerToken` to replace the bearer token. The legacy pipeline leaves the authentication value unchanged.
 
