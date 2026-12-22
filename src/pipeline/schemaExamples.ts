@@ -43,10 +43,9 @@ export function schemaExample(
       : schema.type
     if (type === 'object' || schema.properties) {
       return Object.fromEntries(
-        Object.entries(schema.properties || {}).map(([key, child]) => [
-          key,
-          schemaExample(child, document, seen)
-        ])
+        Object.entries(schema.properties || {})
+          .filter(([, child]: [string, any]) => !child?.readOnly)
+          .map(([key, child]) => [key, schemaExample(child, document, seen)])
       )
     }
     if (type === 'array') {

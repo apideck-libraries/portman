@@ -10,8 +10,10 @@ import type {
 import { getRequestBodyExample, hasTpl, matchPath, matchWildcard, parseTpl } from '../utils'
 import { fuzzCases } from './fuzz'
 import { advancedSecurity } from './security'
+import { requestValue } from './requestSchema'
 import {
   clone,
+  stableId,
   requestAt,
   OpenApiDocument,
   PortmanCollection,
@@ -149,13 +151,25 @@ function applyMediaPreferences(
     setHeader('Content-Type', media)
     const example = getRequestBodyExample(operation.requestBody, media)
     if (example !== undefined) {
+      let data = example
+      if (media.includes('json')) {
+        try {
+          data = JSON.stringify(
+            requestValue(JSON.parse(example), content[media]?.schema, document),
+            null,
+            2
+          )
+        } catch {
+          /* Preserve non-JSON examples as supplied. */
+        }
+      }
       const body = {
         type: media.includes('json')
           ? ('json' as const)
           : media.includes('xml')
             ? ('xml' as const)
             : ('text' as const),
-        data: example
+        data
       }
       http.body = body
     }
@@ -276,7 +290,12 @@ function valueCheck(test: any): ValueCheck {
 
 function contentAssertions(op: PortmanOperation, test: any, target: 'body' | 'header'): void {
   const key = test.key
-  const label = target === 'body' && key === '.' ? 'ROOT' : key
+  const label =
+    target === 'body' && key === '.'
+      ? 'ROOT'
+      : target === 'body' && key.includes('[*].') && test.value !== undefined
+        ? key.split('[*].').slice(1).join('.')
+        : key
   const checks: { name: string; check: ValueCheck }[] = []
   checks.push({
     name:
@@ -345,10 +364,29 @@ function contentAssertions(op: PortmanOperation, test: any, target: 'body' | 'he
 function applyOverwrite(
   result: PortmanCollection,
   op: PortmanOperation,
-  setting: OverwriteRequestConfig
+  setting: OverwriteRequestConfig,
+  document?: OpenApiDocument,
+  casing?: string
 ): void {
   const item = requestAt(result.collection, op.itemPath)
   const http = item.http!
+  const expandValue = (value: any): any => {
+    if (typeof value !== 'string' || !hasTpl(value)) return value
+    const source = op.source
+    const operation =
+      source && (document as any)?.paths?.[source.path]?.[source.method.toLowerCase()]
+    return parseTpl({
+      template: value,
+      oaOperation: {
+        id: source?.operationId,
+        path: source?.path,
+        method: source?.method.toLowerCase(),
+        tags: operation?.tags,
+        pathRef: source && source.method + '::' + source.path
+      } as any,
+      options: { casing }
+    })
+  }
   const update = (entries: any[], changes: any[] | undefined, type?: string): any[] => {
     for (const change of changes || []) {
       const index = entries.findIndex(e => e.name === change.key && (!type || e.type === type))
@@ -356,14 +394,22 @@ function applyOverwrite(
         if (index >= 0) entries.splice(index, 1)
         continue
       }
+      if (change.insert === false) continue
+      const value = expandValue(change.value)
       if (index >= 0) {
-        if (change.overwrite && change.value !== undefined)
-          entries[index].value = String(change.value)
+        if (value !== undefined) {
+          entries[index].value =
+            change.overwrite === false
+              ? String(entries[index].value || '') + String(value)
+              : String(value)
+          delete entries[index].disabled
+        }
         if (change.disable !== undefined) entries[index].disabled = change.disable
-      } else if (change.insert) {
+        if (change.description) entries[index].description = change.description
+      } else {
         entries.push({
           name: change.key,
-          value: String(change.value ?? ''),
+          value: String(value ?? ''),
           ...(type ? { type } : {}),
           ...(change.disable ? { disabled: true } : {})
         })
@@ -381,13 +427,13 @@ function applyOverwrite(
     )
   }
   if (
-    setting.overwriteRequestBaseUrl?.overwrite &&
-    setting.overwriteRequestBaseUrl.value &&
+    setting.overwriteRequestBaseUrl?.overwrite !== false &&
+    setting.overwriteRequestBaseUrl?.value &&
     http.url
   ) {
     http.url = http.url.replace(
       /^\{\{baseUrl\}\}|^https?:\/\/[^/]+/,
-      setting.overwriteRequestBaseUrl.value
+      setting.overwriteRequestBaseUrl?.value
     )
   }
   if (setting.overwriteRequestBody?.length) {
@@ -403,9 +449,24 @@ function applyOverwrite(
       try {
         const data = JSON.parse(body.data)
         for (const change of setting.overwriteRequestBody) {
-          if (change.remove) _.unset(data, change.key)
-          else if ((change.overwrite && _.has(data, change.key)) || change.insert)
-            _.set(data, change.key, change.value)
+          if (change.remove) {
+            _.unset(data, change.key)
+            continue
+          }
+          if (change.value === undefined || change.insert === false) continue
+          let value = expandValue(change.value)
+          const old = change.key === '.' ? data : _.get(data, change.key)
+          if (change.overwrite === false && old !== undefined) {
+            value =
+              Array.isArray(old) && Array.isArray(value)
+                ? old.concat(value)
+                : _.isPlainObject(old) && _.isPlainObject(value)
+                  ? { ...old, ...value }
+                  : old + value
+          }
+          if (change.key === '.') {
+            if (_.isPlainObject(value)) Object.assign(data, value)
+          } else _.set(data, change.key, value)
         }
         body.data = JSON.stringify(data, null, 2)
       } catch {
@@ -420,6 +481,7 @@ function applyOverwrite(
   }
   if (setting.overwriteRequestSecurity) {
     const s = setting.overwriteRequestSecurity
+    delete op.inheritedAuth
     const advanced = advancedSecurity(s, http.auth)
     if (s.remove) {
       delete http.auth
@@ -495,6 +557,12 @@ function addVariables(
 }
 
 function readScript(file: string): string {
+  if (file.startsWith('file:')) {
+    const path = file.slice(5)
+    if (!fs.existsSync(path) || !fs.statSync(path).isFile())
+      throw new Error('Script file not found: ' + path)
+    return fs.readFileSync(path, 'utf8')
+  }
   return fs.existsSync(file) && fs.statSync(file).isFile() ? fs.readFileSync(file, 'utf8') : file
 }
 
@@ -521,10 +589,23 @@ export function enrichCollection(
   )
   const select = (s: Selector) => operations.filter(op => matches(op, s))
   for (const setting of config.overwrites || [])
-    for (const op of select(setting)) applyOverwrite(result, op, setting)
+    for (const op of select(setting))
+      applyOverwrite(result, op, setting, document, config.globals?.variableCasing)
   if (includeTests) {
     for (const setting of tests?.contractTests || [])
       for (const op of select(setting)) {
+        const source = op.source
+        const operation =
+          source && (document as any)?.paths?.[source.path]?.[source.method.toLowerCase()]
+        if (setting.openApiOperation?.includes('*') && !responseFor(operation, setting, document)) {
+          ;(result.metadata.issues ||= []).push({
+            severity: 'warning',
+            capability: 'contract-response',
+            requestId: op.requestId,
+            message: 'No matching OpenAPI response for ' + source?.method + ' ' + source?.path
+          })
+          continue
+        }
         applyMediaPreferences(result, op, setting, document)
         contractAssertions(op, setting, document)
       }
@@ -628,6 +709,22 @@ export function enrichCollection(
       })
     }
   }
+  // Keep explicitly public requests isolated from collection-level credentials.
+  const inheritedAuth = result.collection.request?.auth
+  if (security && inheritedAuth) {
+    for (const op of operations) {
+      if (op.inheritedAuth && !op.disableAuth)
+        requestAt(result.collection, op.itemPath).http!.auth = clone(inheritedAuth)
+    }
+  }
+  if (inheritedAuth && operations.some(op => op.disableAuth)) {
+    for (const op of operations) {
+      const http = requestAt(result.collection, op.itemPath).http!
+      if (!op.disableAuth && (!http.auth || http.auth === 'inherit'))
+        http.auth = clone(inheritedAuth)
+    }
+    delete result.collection.request!.auth
+  }
   const keyValues = globals?.keyValueReplacements || {}
   const values = globals?.valueReplacements || {}
   const replacements = globals?.rawReplacements || []
@@ -656,7 +753,6 @@ export function enrichCollection(
     result.metadata.replacements = clone(globals.portmanReplacements)
   }
   if (includeTests) {
-    let count = 0
     const addVariation = (
       base: PortmanOperation,
       variation: VariationConfig,
@@ -693,17 +789,26 @@ export function enrichCollection(
       }
       const item = clone(requestAt(result.collection, base.itemPath))
       item.info ||= {}
-      item.info.name = variation.name
+      item.info.name =
+        (item.info.name || base.source?.operationId || base.requestId) + '[' + variation.name + ']'
       const itemPath = [folderIndex, folder.items.length]
       folder.items.push(item)
       const op: PortmanOperation = {
-        requestId: 'variation_' + ++count,
+        requestId: stableId('variation_', [
+          base.requestId,
+          variation.name,
+          variation.openApiRequest,
+          variation.openApiResponse
+        ]),
         itemPath,
         source: base.source,
         assertions: [],
         variableAssignments: [],
         scripts: []
       }
+      const baseId = op.requestId
+      let occurrence = 1
+      while (result.operations[op.requestId]) op.requestId = baseId + '_' + ++occurrence
       result.operations[op.requestId] = op
       const preferences = {
         openApiRequest: variation.openApiRequest || defaults.openApiRequest,
@@ -715,7 +820,7 @@ export function enrichCollection(
         : variation.overwrites
           ? [variation.overwrites]
           : [])
-        applyOverwrite(result, op, overwrite)
+        applyOverwrite(result, op, overwrite, document, config.globals?.variableCasing)
       for (const test of variation.tests?.contractTests || []) {
         const effective = { ...preferences, ...test }
         applyMediaPreferences(result, op, effective, document)
@@ -822,7 +927,7 @@ export function enrichCollection(
   }
   if (globals?.orderOfOperations?.length || globals?.orderOfFolders?.length) {
     const identities = new Map(
-      operations.map(op => [requestAt(result.collection, op.itemPath), op])
+      Object.values(result.operations).map(op => [requestAt(result.collection, op.itemPath), op])
     )
     const rank = (item: any): number => {
       const op = identities.get(item)

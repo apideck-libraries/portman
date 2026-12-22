@@ -14,7 +14,7 @@ operationPreRequestScripts:
   # it's value in a pre-request script
   - openApiOperation: "PATCH::/crm/leads/{id}"
     scripts:
-      - file:increaseMonetaryAmount.js
+      - file:examples/testsuite-pre-request-scripts/increaseMonetaryAmount.js
 
 overwrites:
   # When updating a lead use the Monetary Amount environment variable

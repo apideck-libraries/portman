@@ -1,7 +1,8 @@
 import Ajv, { ValidateFunction } from 'ajv'
 import Ajv2020 from 'ajv/dist/2020'
 import addFormats from 'ajv-formats'
-import { get, isEqual } from 'lodash'
+import { isEqual } from 'lodash'
+import { valuesAtPath } from './valuePaths'
 import type { PortmanAssertion, ValueCheck } from './model'
 import { normalizeJsonSchema } from './render'
 
@@ -79,14 +80,14 @@ export function evaluateAssertion(
         passed = checkValue(key === undefined ? undefined : response.headers[key], assertion.check)
         break
       }
-      case 'body':
-        passed = checkValue(
-          assertion.path && assertion.path !== '.'
-            ? get(response.body, assertion.path)
-            : response.body,
-          assertion.check
-        )
+      case 'body': {
+        const { wildcard, values } = valuesAtPath(response.body, assertion.path)
+        if (!wildcard) passed = checkValue(values[0], assertion.check)
+        else if (assertion.check.exists === false)
+          passed = values.every(value => value === undefined)
+        else passed = values.some(value => checkValue(value, assertion.check))
         break
+      }
       case 'json':
         passed = response.body !== undefined
         break

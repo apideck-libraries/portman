@@ -160,7 +160,7 @@ function schemaValidator(schema: unknown, unknownFormats: string[] = []): string
 }
 
 const pathReader =
-  'const at = (obj, path) => path.reduce((v,k) => v == null ? undefined : v[k], obj);'
+  'const at = (obj, path) => { const values = path.reduce((vs,k) => k === "*" ? vs.flatMap(v => Array.isArray(v) ? v : []) : vs.map(v => v == null ? undefined : v[k]), [obj]); return path.includes("*") ? values : values[0]; };'
 const pathParts = (path?: string) => (path && path !== '.' ? toPath(path) : [])
 const checkValue = (check: ValueCheck): string[] => {
   const lines: string[] = []
@@ -209,13 +209,26 @@ export function renderAssertion(a: PortmanAssertion, runtime: 'postman' | 'bruno
     case 'header':
       lines.push('const value = ' + header(a.header) + ';', ...checkValue(a.check))
       break
-    case 'body':
-      lines.push(
-        pathReader,
-        'const value = at(' + body + ', ' + json(pathParts(a.path)) + ');',
-        ...checkValue(a.check)
-      )
+    case 'body': {
+      const parts = pathParts(a.path)
+      lines.push(pathReader)
+      if (parts.includes('*')) {
+        lines.push('const values = at(' + body + ', ' + json(parts) + ');')
+        if (a.check.exists === false) {
+          lines.push('expect(values.every(v => v === undefined)).to.equal(true);')
+        } else {
+          lines.push(
+            'expect(values.length).to.be.above(0);',
+            'expect(values.some(value => { try { ' +
+              checkValue(a.check).join(' ') +
+              ' return true; } catch (_) { return false; } })).to.equal(true);'
+          )
+        }
+      } else {
+        lines.push('const value = at(' + body + ', ' + json(parts) + ');', ...checkValue(a.check))
+      }
       break
+    }
     case 'json':
       lines.push('const value = ' + body + ';', 'expect(value).not.to.equal(undefined);')
       break

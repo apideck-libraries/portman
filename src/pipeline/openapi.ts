@@ -10,7 +10,8 @@ import {
   InputConverter,
   OpenApiDocument,
   OperationReference,
-  PortmanCollection
+  PortmanCollection,
+  requestAt
 } from './model'
 
 // Bruno stays behind the input converter boundary.
@@ -122,7 +123,6 @@ export class BrunoOpenApiConverter implements InputConverter {
         collection.request.variables.push({ name: 'baseUrl', value: '/' })
       }
     }
-    validateOpenCollection(collection)
     if (folderStrategy === 'none') {
       // Flatten before assigning identities so request paths remain stable.
       const flattened: any[] = []
@@ -138,11 +138,49 @@ export class BrunoOpenApiConverter implements InputConverter {
       }
       flatten(collection.items)
       collection.items = flattened
-      const result = fromOpenCollection(collection, flattenedSources)
-      if (repairs.length) result.metadata.issues = repairs
-      return this.withIssues(result)
+      for (const key of Object.keys(sourceById)) delete sourceById[key]
+      Object.assign(sourceById, flattenedSources)
     }
+    // Bruno's generated bearer placeholder differs from Portman's established variable.
+    const normalizeAuth = (auth: any) => {
+      if (auth?.type === 'bearer' && auth.token === '{{token}}') auth.token = '{{bearerToken}}'
+    }
+    normalizeAuth(collection.request?.auth)
     const result = fromOpenCollection(collection, sourceById)
+    const inherited = result.collection.request?.auth
+    const requests = Object.values(result.operations)
+    const isPublic = (source: OperationReference): boolean => {
+      const doc = document as any
+      const operation = doc.paths?.[source.path]?.[source.method.toLowerCase()]
+      const security = operation?.security ?? doc.security
+      return (
+        !Array.isArray(security) ||
+        security.length === 0 ||
+        security.some((requirement: object) => Object.keys(requirement).length === 0)
+      )
+    }
+    const splitAuth = !!inherited && requests.some(op => op.source && isPublic(op.source))
+    if (splitAuth) delete result.collection.request!.auth
+    for (const op of requests) {
+      const http = requestAt(result.collection, op.itemPath).http!
+      normalizeAuth(http.auth)
+      if (op.source && isPublic(op.source)) {
+        const operation = (document as any).paths?.[op.source.path]?.[
+          op.source.method.toLowerCase()
+        ]
+        if (
+          (Array.isArray(operation?.security) && operation.security.length === 0) ||
+          inherited ||
+          (http.auth && http.auth !== 'inherit')
+        )
+          op.disableAuth = true
+        delete http.auth
+      } else if (splitAuth && inherited && (!http.auth || http.auth === 'inherit')) {
+        http.auth = clone(inherited)
+        op.inheritedAuth = true
+      }
+    }
+    validateOpenCollection(collection)
     if (repairs.length) result.metadata.issues = repairs
     return this.withIssues(result)
   }
@@ -164,7 +202,7 @@ export class BrunoOpenApiConverter implements InputConverter {
       ].includes(key)
       if (resolution && !['example', 'schema'].includes(String(value).toLowerCase())) {
         ;(result.metadata.issues ||= []).push({
-          severity: 'error',
+          severity: 'warning',
           capability: 'converter-option',
           message: key + '=' + value + ' is unsupported by the Bruno converter'
         })

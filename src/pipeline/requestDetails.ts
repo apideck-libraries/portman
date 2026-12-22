@@ -1,3 +1,4 @@
+import { requestValue } from './requestSchema'
 import type { HttpRequest } from '@opencollection/types/dist/requests/http'
 
 // Restore OpenAPI serialization details that the upstream request converter omits.
@@ -12,6 +13,28 @@ export function completeRequest(
   const pathItem = doc.paths?.[path] || {}
   const operation = pathItem[method.toLowerCase()] || {}
   const http = item.http!
+  if (operation.description || operation.summary)
+    item.docs = operation.description || operation.summary
+  const content = operation.requestBody?.content || {}
+  const contentType = http.headers?.find(h => h.name.toLowerCase() === 'content-type')?.value
+  const requestSchema = (content[contentType || ''] ||
+    Object.values(content)[0] ||
+    [...(pathItem.parameters || []), ...(operation.parameters || [])].find(
+      p => p.in === 'body'
+    )) as any
+  if (
+    http.body &&
+    !Array.isArray(http.body) &&
+    http.body.type === 'json' &&
+    requestSchema?.schema
+  ) {
+    try {
+      const value = JSON.parse(http.body.data)
+      http.body.data = JSON.stringify(requestValue(value, requestSchema.schema, doc), null, 2)
+    } catch {
+      /* Leave non-JSON examples untouched. */
+    }
+  }
   const header = (name: string, value: string) => {
     http.headers ||= []
     if (!http.headers.some(h => h.name.toLowerCase() === name.toLowerCase()))

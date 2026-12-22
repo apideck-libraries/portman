@@ -175,7 +175,9 @@ describe('OpenCollection pipeline', () => {
       base.collection.config?.environments?.[0].variables?.find(v => v.name === 'baseUrl')
     ).toMatchObject({ value: 'https://override.example' })
     portman.enrich({})
-    expect(() => portman.export({ format: 'postman' })).toThrow(CompatibilityError)
+    expect(portman.export({ format: 'postman' }).report.issues).toEqual([
+      expect.objectContaining({ severity: 'warning', capability: 'converter-option' })
+    ])
   })
 
   it('bundles contract requests without losing their identities and supports custom plugins', () => {

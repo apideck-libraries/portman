@@ -1,3 +1,4 @@
+import { createHash } from 'crypto'
 import type { HttpRequest } from '@opencollection/types/dist/requests/http'
 import type { OpenCollection } from '@opencollection/types'
 import type { OpenAPIV2, OpenAPIV3 } from 'openapi-types'
@@ -66,6 +67,7 @@ export interface PortmanOperation {
   variableAssignments: VariableAssignment[]
   scripts: RuntimeScript[]
   disableAuth?: boolean
+  inheritedAuth?: boolean
   hasContractTests?: boolean
   runtimeAuth?: RuntimeAuthentication
 }
@@ -128,6 +130,10 @@ export function requestAt(collection: OpenCollection, indexes: number[]): HttpRe
   return item as HttpRequest
 }
 
+export function stableId(prefix: string, value: unknown): string {
+  return prefix + createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 20)
+}
+
 export function fromOpenCollection(
   input: OpenCollection,
   sources: Record<string, OperationReference> = {}
@@ -138,11 +144,24 @@ export function fromOpenCollection(
     items.forEach((item, index) => {
       const itemPath = [...parent, index]
       if (item.http) {
-        const requestId = 'req_' + itemPath.join('_')
+        const positional = 'req_' + itemPath.join('_')
+        const path =
+          String(item.http.url || '/')
+            .replace(/^\{\{[^}]+\}\}|^https?:\/\/[^/]+/i, '')
+            .split(/[?#]/)[0] || '/'
+        const normalizedPath = path.replace(/:([a-zA-Z0-9_]+)/g, '{$1}')
+        const direct = stableId('req_', [String(item.http.method).toUpperCase(), normalizedPath])
+        const source = sources[positional] || sources[direct]
+        const baseId = source
+          ? stableId('req_', [source.method.toUpperCase(), source.path])
+          : direct
+        let requestId = baseId
+        let occurrence = 1
+        while (operations[requestId]) requestId = baseId + '_' + ++occurrence
         operations[requestId] = {
           requestId,
           itemPath,
-          source: sources[requestId],
+          source,
           assertions: [],
           variableAssignments: [],
           scripts: []

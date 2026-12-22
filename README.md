@@ -16,14 +16,14 @@ Customize the Postman requests & variables with a wide range of options to assig
 
 ## OpenCollection pipeline
 
-The CLI uses OpenCollection as its request model by default. Postman remains the default export format. Portman stores assertions, assignments and source operation references in its own internal model, independently of the serialized OpenCollection specification.
+The CLI defaults to the legacy pipeline. Select the OpenCollection pipeline explicitly to use its request model. Postman remains the default export format. Portman stores assertions, assignments and source operation references in its own internal model, independently of the serialized OpenCollection specification.
 
 ```shell
 portman -l api.yaml -o collection.json
-portman -l api.yaml --format opencollection --layout bundled -o collection.yml
-portman -l api.yaml --format opencollection --layout directory -o bruno-collection
-portman -l api.yaml --compatibility warn --conversionReport report.json
-portman -l api.yaml --pipeline legacy
+portman -l api.yaml --pipeline opencollection --format opencollection --layout bundled -o collection.yml
+portman -l api.yaml --pipeline opencollection --format opencollection --layout directory -o bruno-collection
+portman -l api.yaml --pipeline opencollection --compatibility warn --conversionReport report.json
+portman -l api.yaml --pipeline opencollection
 ```
 
 The directory output must be empty or absent. OpenCollection output can be run with Bruno CLI. Newman execution and Postman synchronization use the Postman export.
@@ -36,7 +36,7 @@ Use `--format http --output ./tmp/requests.http` for portable HTTP requests. The
 
 ### Native execution and reporting
 
-Use `portman -l api.yaml --runPortman --portmanReport ./tmp/native-report.json` to run the enriched requests with Portman. The CLI still writes the selected output format. Failed assertions or request errors produce a nonzero exit code after the report is written. Select an environment with `--portmanEnvironment` and set the default request timeout with `--portmanTimeout` in milliseconds.
+Use `portman -l api.yaml --pipeline opencollection --runPortman --portmanReport ./tmp/native-report.json` to run the enriched requests with Portman. The CLI still writes the selected output format. Failed assertions or request errors produce a nonzero exit code after the report is written. Select an environment with `--portmanEnvironment` and set the default request timeout with `--portmanTimeout` in milliseconds.
 
 Library callers can run `const report = await portman.execute({ environment: 'Environment 1', timeoutMs: 30000 })` after enrichment. The report contains request outcomes, assertion results and a summary. It excludes request headers, bodies and response bodies.
 

@@ -14,23 +14,19 @@ require('dotenv').config()
     .usage('Usage: -u <url> -l <local> -b <baseUrl> -t <includeTests>')
     .option('pipeline', {
       describe: 'Generation pipeline',
-      choices: ['opencollection', 'legacy'],
-      default: 'opencollection'
+      choices: ['opencollection', 'legacy']
     })
     .option('format', {
       describe: 'Output collection format',
-      choices: ['postman', 'opencollection', 'bruno', 'http'],
-      default: 'postman'
+      choices: ['postman', 'opencollection', 'bruno', 'http']
     })
     .option('layout', {
       describe: 'OpenCollection file layout',
-      choices: ['bundled', 'directory'],
-      default: 'bundled'
+      choices: ['bundled', 'directory']
     })
     .option('compatibility', {
       describe: 'Output compatibility policy',
-      choices: ['strict', 'warn'],
-      default: 'strict'
+      choices: ['strict', 'warn']
     })
     .option('conversionReport', {
       describe: 'Write the structured conversion report to a JSON file',
@@ -265,7 +261,14 @@ require('dotenv').config()
   }
 
   // Merge CLI configuration file with CLI parameters
-  options = { ...cliOptions, ...options }
+  options = {
+    pipeline: 'legacy',
+    format: 'postman',
+    layout: 'bundled',
+    compatibility: 'strict',
+    ...cliOptions,
+    ...options
+  }
 
   if (
     options.portmanReport !== undefined &&

@@ -131,7 +131,8 @@ function toPostmanRequest(http: any): any {
     header: (http.headers || []).map((h: any) => ({
       key: h.name,
       value: h.value,
-      disabled: h.disabled
+      disabled: h.disabled,
+      ...(h.description ? { description: h.description } : {})
     }))
   }
   const auth = authToPostman(http.auth)
@@ -315,6 +316,8 @@ export class PostmanPlugin implements OutputPlugin {
           listen: s.phase === 'before-request' ? 'prerequest' : 'test',
           script: { type: 'text/javascript', exec: s.code.split('\n') }
         }))
+        if (item.docs || item.info?.description)
+          request.description = item.docs || item.info?.description
         return {
           name: item.info?.name || op.requestId,
           request,

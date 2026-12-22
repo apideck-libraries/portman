@@ -1,5 +1,6 @@
 import fs from 'fs-extra'
 import path from 'path'
+import os from 'os'
 import { v4 as uuidv4 } from 'uuid'
 import { Portman } from '../Portman'
 
@@ -157,6 +158,23 @@ describe('Examples normalized snapshots', () => {
       const exampleDir = path.dirname(cliOptionsPath)
       const cliOptionsRaw = JSON.parse(await fs.readFile(cliOptionsPath, 'utf8')) as CliOptions
       const cliOptions = resolveCliOptionsPaths(exampleDir, cliOptionsRaw)
+      if (exampleCase.name === 'cli-filtering') {
+        cliOptions.local = path.join(exampleDir, 'crm.yml')
+        delete cliOptions.url
+        delete cliOptions.oaOutput
+      }
+      const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'portman-legacy-snapshot-'))
+      if (typeof cliOptions.portmanConfigFile === 'string') {
+        const text = await fs.readFile(cliOptions.portmanConfigFile, 'utf8')
+        const local = text
+          .split('https://raw.githubusercontent.com/apideck-libraries/portman/main/')
+          .join('./')
+        if (local !== text) {
+          const config = path.join(temp, 'config' + path.extname(cliOptions.portmanConfigFile))
+          await fs.writeFile(config, local)
+          cliOptions.portmanConfigFile = config
+        }
+      }
 
       const outputFile = path.resolve(
         `./tmp/converted/example-snapshot.${exampleCase.name}.${uuidv4()}.json`
@@ -184,6 +202,7 @@ describe('Examples normalized snapshots', () => {
       const normalizedCollection = normalizeCollectionForSnapshot(rawCollection)
 
       expect(normalizedCollection).toMatchSnapshot()
+      await fs.remove(temp)
     },
     120000
   )
