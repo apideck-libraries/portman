@@ -53,7 +53,7 @@ it('executes requests in order, applies assignments and reports failed assertion
         }
       ]
     })
-    const report = await executePortmanCollection(portman.getPortmanCollection()!)
+    const report = await portman.execute()
     expect(seen).toEqual(['/first', '/second?id=42'])
     expect(report.summary).toMatchObject({
       requests: 2,
@@ -64,6 +64,8 @@ it('executes requests in order, applies assignments and reports failed assertion
     })
     expect(report.requests[1].assertions[0].passed).toBe(false)
     expect(JSON.stringify(report)).not.toContain('savedId')
+    await expect(portman.execute({ environment: 'missing' })).rejects.toThrow('Unknown environment')
+    await expect(portman.execute({ timeoutMs: 0 })).rejects.toThrow('positive number')
   } finally {
     await new Promise<void>((resolve, reject) =>
       server.close(error => (error ? reject(error) : resolve()))

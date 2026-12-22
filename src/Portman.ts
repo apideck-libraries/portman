@@ -40,6 +40,9 @@ import {
   ExportResult,
   InputConverter,
   NewmanExecutionAdapter,
+  executePortmanCollection,
+  NativeRunOptions,
+  NativeRunReport,
   OpenApiDocument,
   OperationReference,
   OutputPlugin,
@@ -103,6 +106,11 @@ export class Portman {
   }
   export(options: ExportOptions): ExportResult {
     return this.pipeline.export(options)
+  }
+  async execute(options: NativeRunOptions = {}): Promise<NativeRunReport> {
+    const collection = this.getPortmanCollection()
+    if (!collection) throw new Error('Enrich the collection before execution')
+    return executePortmanCollection(collection, options)
   }
   registerOutputPlugin(format: string, plugin: OutputPlugin): void {
     this.pipeline.registerOutputPlugin(format, plugin)
@@ -191,8 +199,34 @@ export class Portman {
         await fs.outputJson(this.collectionFile, this.portmanCollection)
       }
     }
+    let nativeFailure: Error | undefined
     try {
       await this.checkTlsSuite()
+      if (this.options.runPortman) {
+        const report = await this.execute({
+          environment: this.options.portmanEnvironment,
+          timeoutMs: this.options.portmanTimeout
+        })
+        if (this.options.portmanReport)
+          await fs.outputJson(this.options.portmanReport, report, { spaces: 2 })
+        console.log(
+          'Portman native run: ' +
+            report.summary.passed +
+            ' passed, ' +
+            report.summary.failed +
+            ' failed'
+        )
+        for (const request of report.requests) {
+          if (request.outcome !== 'passed')
+            console.error(
+              'Portman ' + request.requestId + ': ' + (request.error || 'Assertion failed')
+            )
+        }
+        if (report.summary.failed)
+          nativeFailure = new Error(
+            'Portman native run failed for ' + report.summary.failed + ' request(s)'
+          )
+      }
       const artifact = { format: 'postman', file: this.collectionFile }
       if (this.options.runNewman) {
         await new NewmanExecutionAdapter(async input => {
@@ -211,6 +245,7 @@ export class Portman {
     }
     await clearTmpDirectory()
     console.log('Collection written to: ' + this.collectionFile)
+    if (nativeFailure) throw nativeFailure
   }
 
   async run(): Promise<void> {

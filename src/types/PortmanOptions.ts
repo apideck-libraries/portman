@@ -6,6 +6,10 @@ export interface PortmanOptions {
   layout?: 'bundled' | 'directory'
   compatibility?: 'strict' | 'warn'
   conversionReport?: string
+  runPortman?: boolean
+  portmanReport?: string
+  portmanEnvironment?: string
+  portmanTimeout?: number
 
   url?: string
   local?: string

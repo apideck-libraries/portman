@@ -78,6 +78,22 @@ require('dotenv').config()
       describe: 'Write a machine-readable JSON report of the Newman run to this file path',
       type: 'string'
     })
+    .option('runPortman', {
+      describe: 'Execute requests and assertions with the native Portman runner',
+      type: 'boolean'
+    })
+    .option('portmanReport', {
+      describe: 'Write the native Portman run report to this file path',
+      type: 'string'
+    })
+    .option('portmanEnvironment', {
+      describe: 'Select the OpenCollection environment for native execution',
+      type: 'string'
+    })
+    .option('portmanTimeout', {
+      describe: 'Default native request timeout in milliseconds',
+      type: 'number'
+    })
     .option('d', {
       alias: 'newmanIterationData',
       describe: 'Iteration data to run Newman with newly created collection',
@@ -251,6 +267,17 @@ require('dotenv').config()
   // Merge CLI configuration file with CLI parameters
   options = { ...cliOptions, ...options }
 
+  if (
+    options.portmanReport !== undefined &&
+    (!options.portmanReport || options.portmanReport === '-')
+  ) {
+    console.error('Portman CLI Config error - portmanReport requires a file path')
+    process.exit(1)
+  }
+  if (options.portmanReport && !options.runPortman) {
+    console.error('Portman CLI Config error - portmanReport requires runPortman')
+    process.exit(1)
+  }
   if (options.jsonReport !== undefined) {
     if (!options.jsonReport || options.jsonReport === '-') {
       // stdout is shared with the Newman CLI reporter, so the report is only written to a file
@@ -317,6 +344,8 @@ require('dotenv').config()
     // Run full portman conversion
     try {
       if (options.pipeline === 'legacy') {
+        if (options.runPortman)
+          throw new Error('Native execution requires the OpenCollection pipeline')
         if (options.format !== 'postman')
           throw new Error('The legacy pipeline only supports Postman output')
         await portman.run()
