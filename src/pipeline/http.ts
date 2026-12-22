@@ -1,6 +1,7 @@
 import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from './model'
 import { finish, newReport, unsupported } from './render'
 import { rawJsonTemplate } from './jsonTemplates'
+import { orderedReplacements, replaceText } from './replacements'
 
 function encode(value: string): string {
   return value
@@ -250,10 +251,10 @@ export class HttpPlugin implements OutputPlugin {
     visit(collection.items)
     finish(report)
     const declarations = Array.from(variables, ([name, value]) => '@' + name + ' = ' + value)
-    let data = [...declarations, ...requests].join('\n\n') + '\n'
-    for (const replacement of input.metadata.replacements || [])
-      if (replacement.searchFor)
-        data = data.split(replacement.searchFor).join(replacement.replaceWith)
+    const data = replaceText(
+      [...declarations, ...requests].join('\n\n') + '\n',
+      orderedReplacements(input)
+    )
     return { data, report }
   }
 }

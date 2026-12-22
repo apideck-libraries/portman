@@ -474,10 +474,10 @@ function applyOverwrite(
       if (body.type === 'multipart-form') for (const entry of body.data) entry.type ||= 'text'
     } else if (!body || Array.isArray(body) || body.type !== 'json') {
       ;(result.metadata.issues ||= []).push({
-        severity: 'error',
+        severity: body ? 'error' : 'warning',
         capability: 'request-body-overwrite',
         requestId: op.requestId,
-        message: 'Body overwrites require a JSON or form request body'
+        message: 'Body overwrite skipped: request has no supported body'
       })
     } else {
       try {
@@ -797,11 +797,51 @@ export function enrichCollection(
       else entry.value = replaceValue(entry.value)
     }
   }
+  const replaceAuth = (auth: any): void => {
+    if (!auth || typeof auth !== 'object') return
+    const fields = new Set([
+      'token',
+      'username',
+      'password',
+      'key',
+      'value',
+      'accessKeyId',
+      'secretAccessKey',
+      'sessionToken',
+      'accessToken',
+      'accessTokenSecret',
+      'clientId',
+      'clientSecret',
+      'authorizationUrl',
+      'accessTokenUrl',
+      'refreshTokenUrl',
+      'callbackUrl',
+      'scope',
+      'state'
+    ])
+    for (const [key, value] of Object.entries(auth)) {
+      if (value && typeof value === 'object') replaceAuth(value)
+      else if (fields.has(key) && typeof value === 'string') {
+        const variable = /^\{\{([^{}]+)\}\}$/.exec(value)?.[1]
+        const alias = key === 'token' ? 'bearerToken' : key
+        const target = [variable, key, alias].find(
+          name => name && Object.prototype.hasOwnProperty.call(keyValues, name)
+        )
+        auth[key] = target ? keyValues[target] : replaceValue(value)
+      }
+    }
+  }
   replaceEntries(result.collection.request?.variables as any[])
+  for (const environment of result.collection.config?.environments || [])
+    replaceEntries(environment.variables)
+  replaceAuth(result.collection.request?.auth)
+  replaceAuth(result.metadata.runtimeAuth?.parameters)
   for (const op of operations) {
     const http = requestAt(result.collection, op.itemPath).http!
     replaceEntries(http.headers)
     replaceEntries(http.params)
+    replaceAuth(http.auth)
+    replaceAuth(op.runtimeAuth?.parameters)
     const body = http.body
     if (body && !Array.isArray(body)) {
       if (body.type === 'form-urlencoded' || body.type === 'multipart-form')

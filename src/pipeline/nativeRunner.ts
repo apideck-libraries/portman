@@ -1,5 +1,6 @@
 import { get } from 'lodash'
 import { rawJsonTemplate } from './jsonTemplates'
+import { orderedReplacements, replaceValues } from './replacements'
 import { clone, PortmanCollection, PortmanOperation, VariableAssignment } from './model'
 import { AssertionResult, evaluateAssertion, NativeResponse } from './nativeAssertions'
 
@@ -279,17 +280,9 @@ export async function executePortmanCollection(
   options: NativeRunOptions = {}
 ): Promise<NativeRunReport> {
   collection = clone(collection)
-  const replace = (value: any): any => {
-    if (typeof value === 'string') {
-      for (const rule of collection.metadata.replacements || [])
-        if (rule.searchFor) value = value.split(rule.searchFor).join(rule.replaceWith)
-    } else if (Array.isArray(value)) return value.map(replace)
-    else if (value && typeof value === 'object')
-      for (const key of Object.keys(value)) value[key] = replace(value[key])
-    return value
-  }
-  replace(collection.collection)
-  replace(collection.operations)
+  const rules = orderedReplacements(collection)
+  collection.collection = replaceValues(collection.collection, rules)
+  collection.operations = replaceValues(collection.operations, rules)
   const environments = collection.collection.config?.environments || []
   const environment = options.environment
     ? environments.find(env => env.name === options.environment)

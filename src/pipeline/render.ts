@@ -166,10 +166,19 @@ const checkValue = (check: ValueCheck, runtime: 'postman' | 'bruno'): string[] =
   const expression = (value: unknown): string => {
     if (Array.isArray(value)) return '[' + value.map(expression).join(', ') + ']'
     if (typeof value !== 'string' || !value.includes('{{')) return json(value)
-    const get = runtime === 'postman' ? 'pm.collectionVariables.get' : 'bru.getVar'
+    const get = (key: string) =>
+      runtime === 'postman'
+        ? 'pm.collectionVariables.get(' + key + ')'
+        : '(bru.getVar(' +
+          key +
+          ') ?? bru.getCollectionVar(' +
+          key +
+          ') ?? bru.getEnvVar(' +
+          key +
+          '))'
     const exact = /^\{\{([^{}]+)\}\}$/.exec(value)
-    if (exact) return get + '(' + json(exact[1]) + ')'
-    return json(value) + '.replace(/\\{\\{([^{}]+)\\}\\}/g, (_, key) => ' + get + '(key))'
+    if (exact) return get(json(exact[1]))
+    return json(value) + '.replace(/\\{\\{([^{}]+)\\}\\}/g, (_, key) => ' + get('key') + ')'
   }
   const lines: string[] = []
   if (check.exists !== undefined)

@@ -15,23 +15,10 @@ import {
 } from './model'
 import { finish, newReport, renderScripts, unsupported } from './render'
 import { validateOpenCollection } from './openapi'
+import { orderedReplacements, replaceValues } from './replacements'
 
 function replaceOutput<T>(data: T, collection: PortmanCollection): T {
-  const visit = (value: any): any => {
-    if (typeof value === 'string') {
-      for (const { searchFor, replaceWith } of [
-        ...(collection.metadata.replacements || []),
-        ...(collection.metadata.rawReplacements || [])
-      ]) {
-        if (searchFor) value = value.split(searchFor).join(replaceWith)
-      }
-    } else if (Array.isArray(value)) return value.map(visit)
-    else if (value && typeof value === 'object') {
-      for (const key of Object.keys(value)) value[key] = visit(value[key])
-    }
-    return value
-  }
-  return visit(data) as T
+  return replaceValues(data, orderedReplacements(collection))
 }
 
 function authToPostman(auth: any): any {

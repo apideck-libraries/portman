@@ -25,6 +25,11 @@ function checkValue(value: any, input: ValueCheck, variables: Record<string, str
   const resolve = (entry: any): any => {
     if (Array.isArray(entry)) return entry.map(resolve)
     if (typeof entry !== 'string') return entry
+    const exact = /^\{\{([^{}]+)\}\}$/.exec(entry)
+    if (exact && typeof value === 'number' && exact[1] in variables) {
+      const raw = variables[exact[1]]
+      if (raw.trim() !== '' && Number.isFinite(Number(raw))) return Number(raw)
+    }
     return entry.replace(/\{\{([^{}]+)\}\}/g, (_match, key: string) => {
       if (!(key in variables)) throw new Error('Unresolved variable: ' + key)
       return variables[key]
