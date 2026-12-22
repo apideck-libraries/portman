@@ -458,6 +458,124 @@ it('keeps variation identities valid after folder ordering', () => {
   expect(() => portman.export({ format: 'postman' })).not.toThrow()
 })
 
+it('uses operation tags consistently for chained variables and overwrites', async () => {
+  const document: OpenApiDocument = {
+    openapi: '3.0.3',
+    info: { title: 'Chaining', version: '1' },
+    servers: [{ url: 'https://api.example.com' }],
+    paths: {
+      '/leads': {
+        post: {
+          operationId: 'leadsOne',
+          tags: ['Leads'],
+          responses: { '200': { description: 'OK' } }
+        }
+      },
+      '/leads/{id}': {
+        get: {
+          operationId: 'getLead',
+          tags: ['Leads'],
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { '200': { description: 'OK' } }
+        }
+      }
+    }
+  }
+  const portman = pipeline(document)
+  const result = portman.enrich({
+    globals: { variableCasing: 'snakeCase' },
+    assignVariables: [
+      {
+        openApiOperationId: 'leadsOne',
+        collectionVariables: [
+          { responseBodyProp: 'data.id', name: '<tag>Id' },
+          { responseHeaderProp: 'Operation-Location' },
+          { responseBodyProp: 'data.<tag>', name: '<tag1>Value' }
+        ]
+      }
+    ],
+    overwrites: [
+      {
+        openApiOperationId: 'getLead',
+        overwriteRequestPathVariables: [{ key: 'id', value: '{{<tag>Id}}' }]
+      }
+    ]
+  })
+  const create = Object.values(result.operations).find(op => op.source?.operationId === 'leadsOne')!
+  const read = Object.values(result.operations).find(op => op.source?.operationId === 'getLead')!
+  expect(create.variableAssignments.map(v => v.name)).toEqual([
+    'leads_id',
+    'leads_one_operation_location',
+    'leads_value'
+  ])
+  expect(create.variableAssignments[2].path).toBe('data.leads')
+  expect(
+    requestAt(result.collection, read.itemPath).http?.params?.find(p => p.name === 'id')?.value
+  ).toBe('{{leads_id}}')
+  const urls: string[] = []
+  const report = await portman.execute({
+    variables: { baseUrl: 'https://api.example.com' },
+    fetch: (async url => {
+      urls.push(String(url))
+      return new Response(JSON.stringify({ data: { id: '123', leads: 'value' } }), {
+        status: 200,
+        headers: { 'Operation-Location': '/leads/123' }
+      })
+    }) as typeof fetch
+  })
+  expect(report.summary.passed).toBe(2)
+  expect(urls).toEqual(['https://api.example.com/leads', 'https://api.example.com/leads/123'])
+})
+
+it('groups variations under one root and reuses the source folder group', () => {
+  const document: OpenApiDocument = {
+    openapi: '3.0.3',
+    info: { title: 'Folders', version: '1' },
+    paths: {
+      '/one': {
+        get: { operationId: 'one', tags: ['Leads'], responses: { '200': { description: 'OK' } } }
+      },
+      '/two': {
+        get: { operationId: 'two', tags: ['Leads'], responses: { '200': { description: 'OK' } } }
+      },
+      '/three': {
+        get: {
+          operationId: 'three',
+          tags: ['Contacts'],
+          responses: { '200': { description: 'OK' } }
+        }
+      }
+    }
+  }
+  const portman = new Portman()
+  portman.loadOpenApi(document)
+  portman.convert({ folderStrategy: 'Tags' })
+  const result = portman.enrich({
+    globals: { orderOfFolders: ['Variation Tests'] },
+    tests: {
+      variationTests: ['one', 'two', 'one', 'three'].map(openApiOperationId => ({
+        openApiOperationId,
+        variations: [{ name: 'Invalid', tests: {} }]
+      }))
+    }
+  })
+  const roots = result.collection.items!.filter(
+    item => 'items' in item && item.info?.name === 'Variation Tests'
+  )
+  expect(roots).toHaveLength(1)
+  const root = roots[0]
+  if (!('items' in root)) throw new Error('Expected variation folder')
+  expect(
+    root.items?.map(item => ('items' in item ? [item.info?.name, item.items?.length] : []))
+  ).toEqual([
+    ['Leads Variations', 3],
+    ['Contacts Variations', 1]
+  ])
+  for (const op of Object.values(result.operations))
+    expect(requestAt(result.collection, op.itemPath).http).toBeDefined()
+  expect(() => portman.export({ format: 'postman' })).not.toThrow()
+})
+
 it('resolves wildcard response paths in native and generated assertions', () => {
   const assertion = {
     type: 'body' as const,

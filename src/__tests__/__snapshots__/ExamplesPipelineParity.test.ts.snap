@@ -581,7 +581,7 @@ exports[`Example pipeline compatibility examples/testsuite-assign-overwrite/port
       "fields": {
         "scripts": [
           "e6f97d0026dd28ec",
-          "f7fc120c07b37167",
+          "372ec5c865f2f4a2",
         ],
       },
       "index": 0,
@@ -592,7 +592,7 @@ exports[`Example pipeline compatibility examples/testsuite-assign-overwrite/port
       "fields": {
         "scripts": [
           "e6f97d0026dd28ec",
-          "f7fc120c07b37167",
+          "372ec5c865f2f4a2",
         ],
       },
       "index": 0,
@@ -603,7 +603,7 @@ exports[`Example pipeline compatibility examples/testsuite-assign-overwrite/port
       "fields": {
         "scripts": [
           "73e004a0a89e72e2",
-          "f7fc120c07b37167",
+          "61ace7bef3e7fbe9",
         ],
       },
       "index": 0,
@@ -614,7 +614,7 @@ exports[`Example pipeline compatibility examples/testsuite-assign-overwrite/port
       "fields": {
         "scripts": [
           "73e004a0a89e72e2",
-          "f7fc120c07b37167",
+          "61ace7bef3e7fbe9",
         ],
       },
       "index": 0,
@@ -625,7 +625,7 @@ exports[`Example pipeline compatibility examples/testsuite-assign-overwrite/port
       "fields": {
         "scripts": [
           "1f9db55e243fff65",
-          "8848f7d92d6b03f4",
+          "dcbbebddb914b909",
         ],
       },
       "index": 0,
@@ -636,7 +636,7 @@ exports[`Example pipeline compatibility examples/testsuite-assign-overwrite/port
       "fields": {
         "scripts": [
           "7e53b8fa2e6bb97c",
-          "8848f7d92d6b03f4",
+          "77202bf133e4e8cb",
         ],
       },
       "index": 0,
@@ -674,7 +674,7 @@ exports[`Example pipeline compatibility examples/testsuite-assign-variables/port
       "fields": {
         "scripts": [
           "127f25aef37ea36a",
-          "693e9e5f82bce730",
+          "dee789d9fa21cd7b",
         ],
       },
       "index": 0,
@@ -1392,7 +1392,7 @@ exports[`Example pipeline compatibility examples/testsuite-pre-request-scripts/p
       "fields": {
         "scripts": [
           "2aa8293f253e29ec",
-          "d84a404215fb2c78",
+          "b73375c4c94e4206",
         ],
       },
       "index": 0,

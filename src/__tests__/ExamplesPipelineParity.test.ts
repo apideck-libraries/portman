@@ -118,6 +118,26 @@ function enabledQueries(raw: any): Record<string, unknown> {
   return result
 }
 
+function variationFolders(raw: any): unknown[] {
+  const describeItem = (item: any): unknown =>
+    item.item ? { name: item.name, items: item.item.map(describeItem) } : item.name
+  return (raw.item || []).filter((item: any) => item.name === 'Variation Tests').map(describeItem)
+}
+
+function assignedVariables(raw: any): Record<string, string[]> {
+  const result: Record<string, string[]> = {}
+  new Collection(raw).forEachItem(item => {
+    const scripts = ((item.toJSON() as any).event || [])
+      .flatMap((event: any) => event.script?.exec || [])
+      .join('\n')
+    const names = [...scripts.matchAll(/pm\.collectionVariables\.set\(["']([^"']+)["']/g)].map(
+      match => match[1]
+    )
+    if (names.length) result[item.name] = names
+  })
+  return result
+}
+
 function differences(legacy: Record<string, any[]>, next: Record<string, any[]>): unknown {
   const diff: Record<string, unknown> = {}
   for (const key of [...new Set([...Object.keys(legacy), ...Object.keys(next)])].sort()) {
@@ -211,6 +231,13 @@ describe('Example pipeline compatibility', () => {
         await next.runOpenCollection()
         const legacyData = await fs.readJson(common.output)
         const nextData = await fs.readJson(path.join(temp, 'next.json'))
+        if (file.includes('testsuite-fuzzing-tests') || file.includes('testsuite-variation-tests'))
+          expect(variationFolders(nextData)).toEqual(variationFolders(legacyData))
+        if (
+          file.includes('testsuite-assign-overwrite') ||
+          file.includes('testsuite-assign-variables')
+        )
+          expect(assignedVariables(nextData)).toEqual(assignedVariables(legacyData))
         if (file === 'examples/cli-filtering/portman-cli-options.json')
           expect(enabledQueries(nextData)).toEqual(enabledQueries(legacyData))
         const a = summarize(legacyData)

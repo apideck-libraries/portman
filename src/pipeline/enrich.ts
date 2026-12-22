@@ -539,7 +539,8 @@ function applyOverwrite(
 function addVariables(
   op: PortmanOperation,
   variables: CollectionVariableConfig[],
-  casing?: string
+  casing?: string,
+  document?: OpenApiDocument
 ): void {
   let fixedIndex = 0
   for (const v of variables) {
@@ -550,20 +551,35 @@ function addVariables(
         : v.requestBodyProp
           ? 'request.body'
           : 'value'
-    const path = v.responseBodyProp || v.responseHeaderProp || v.requestBodyProp
+    const rawPath = v.responseBodyProp || v.responseHeaderProp || v.requestBodyProp
     const ref = op.source && op.source.method + '::' + op.source.path
     const operation = {
       id: op.source?.operationId,
       path: op.source?.path,
-      method: op.source?.method,
-      pathRef: ref
+      method: op.source?.method.toLowerCase(),
+      pathRef: ref,
+      tags:
+        op.source &&
+        (document as any)?.paths?.[op.source.path]?.[op.source.method.toLowerCase()]?.tags
     }
-    const varProp = v.responseHeaderProp ? 'header.' + path : path || '-var-' + ++fixedIndex
+    const path =
+      rawPath && hasTpl(rawPath)
+        ? parseTpl({
+            template: rawPath,
+            oaOperation: operation as any,
+            options: { casing, caseOnlyExpressions: true }
+          })
+        : rawPath
+    const varProp = path || '-var-' + ++fixedIndex
     const template = (value?: string) =>
       parseTpl({
         template: value,
         oaOperation: operation as any,
-        dynamicValues: { opsRef: op.source?.operationId || ref || op.requestId, varProp },
+        dynamicValues: {
+          opsRef: op.source?.operationId || ref || op.requestId,
+          varProp,
+          nameProp: path ? (path.startsWith('[') ? path : '.' + path) : ''
+        },
         options: { casing }
       })
     const name = v.name && !hasTpl(v.name) ? v.name : template(v.name)
@@ -645,7 +661,7 @@ export function enrichCollection(
   }
   for (const setting of config.assignVariables || [])
     for (const op of select(setting))
-      addVariables(op, setting.collectionVariables || [], config.globals?.variableCasing)
+      addVariables(op, setting.collectionVariables || [], config.globals?.variableCasing, document)
   for (const setting of config.operationPreRequestScripts || [])
     for (const op of select(setting)) {
       for (const code of setting.scripts || [])
@@ -773,7 +789,7 @@ export function enrichCollection(
       base: PortmanOperation,
       variation: VariationConfig,
       folder: any,
-      folderIndex: number,
+      folderPath: number[],
       defaults: { openApiRequest?: string; openApiResponse?: string } = {}
     ) => {
       if (variation.fuzzing?.length && !base.source) {
@@ -803,7 +819,7 @@ export function enrichCollection(
               overwrites: [...overwrites, fuzz.overwrite]
             },
             folder,
-            folderIndex,
+            folderPath,
             defaults
           )
         }
@@ -813,7 +829,7 @@ export function enrichCollection(
       item.info ||= {}
       item.info.name =
         (item.info.name || base.source?.operationId || base.requestId) + '[' + variation.name + ']'
-      const itemPath = [folderIndex, folder.items.length]
+      const itemPath = [...folderPath, folder.items.length]
       folder.items.push(item)
       const op: PortmanOperation = {
         requestId: stableId('variation_', [
@@ -854,7 +870,7 @@ export function enrichCollection(
       for (const content of contentTests)
         for (const test of content.responseHeaderTests || []) contentAssertions(op, test, 'header')
       for (const setting of variation.assignVariables || [])
-        addVariables(op, setting.collectionVariables, config.globals?.variableCasing)
+        addVariables(op, setting.collectionVariables, config.globals?.variableCasing, document)
       for (const setting of [
         ...(variation.extendTests || []),
         ...(variation.tests?.extendTests || [])
@@ -875,7 +891,7 @@ export function enrichCollection(
       base: PortmanOperation,
       variation: VariationConfig,
       folder: any,
-      index: number,
+      folderPath: number[],
       defaults: { openApiRequest?: string; openApiResponse?: string }
     ) => {
       const source = base.source
@@ -917,23 +933,45 @@ export function enrichCollection(
                   selectedCode + (selectedType ? '::' + selectedType : '') || undefined
               },
               folder,
-              index,
+              folderPath,
               defaults
             )
           }
         }
       }
     }
+    let variationRoot: any
+    let variationRootIndex = -1
+    const variationGroups = new Map<any, { folder: any; path: number[] }>()
     for (const setting of tests?.variationTests || [])
       for (const base of select(setting)) {
-        const folder = {
-          info: { name: 'Variation Tests', type: 'folder' as const },
-          items: [] as any[]
-        }
         result.collection.items ||= []
-        const index = result.collection.items.push(folder) - 1
+        if (!variationRoot) {
+          variationRoot = { info: { name: 'Variation Tests', type: 'folder' }, items: [] }
+          variationRootIndex = result.collection.items.push(variationRoot) - 1
+        }
+        let parent: any = result.collection
+        for (const index of base.itemPath.slice(0, -1)) parent = parent.items[index]
+        let folder = variationRoot
+        let folderPath = [variationRootIndex]
+        if (parent !== result.collection) {
+          let group = variationGroups.get(parent)
+          if (!group) {
+            const child = {
+              info: { name: (parent.info?.name || 'Request') + ' Variations', type: 'folder' },
+              items: []
+            }
+            group = {
+              folder: child,
+              path: [variationRootIndex, variationRoot.items.push(child) - 1]
+            }
+            variationGroups.set(parent, group)
+          }
+          folder = group.folder
+          folderPath = group.path
+        }
         for (const variation of setting.variations || [])
-          expandVariation(base, variation, folder, index, setting)
+          expandVariation(base, variation, folder, folderPath, setting)
       }
     for (const setting of tests?.integrationTests || []) {
       const folder = { info: { name: setting.name, type: 'folder' as const }, items: [] as any[] }
@@ -943,7 +981,7 @@ export function enrichCollection(
         const base = operations.find(op => op.source?.operationId === operation.openApiOperationId)
         if (!base) throw new Error('Unknown integration operation: ' + operation.openApiOperationId)
         for (const variation of operation.variations || [])
-          expandVariation(base, variation, folder, index, operation)
+          expandVariation(base, variation, folder, [index], operation)
       }
     }
   }
