@@ -56,6 +56,10 @@ export function finish(report: ConversionReport): void {
 
 const json = (value: unknown) => JSON.stringify(value) ?? 'undefined'
 
+export function normalizeJsonSchema(value: unknown): unknown {
+  return normalizeSchema(value)
+}
+
 function normalizeSchema(value: any): any {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value
   const schema = { ...value }
