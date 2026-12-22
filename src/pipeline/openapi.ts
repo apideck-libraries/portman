@@ -2,6 +2,7 @@ import Ajv, { ValidateFunction } from 'ajv'
 import schema from '@opencollection/schema/src/opencollection.schema.json'
 import type { OpenCollection } from '@opencollection/types'
 import { completeRequest } from './requestDetails'
+import { useSchemaExamples } from './schemaExamples'
 import {
   clone,
   fromOpenCollection,
@@ -35,6 +36,12 @@ export class BrunoOpenApiConverter implements InputConverter {
 
   convert(document: OpenApiDocument): PortmanCollection {
     const input: any = clone(document)
+    const resolution =
+      this.options.parametersResolution ||
+      this.options.exampleParametersResolution ||
+      this.options.requestParametersResolution ||
+      'Example'
+    if (String(resolution).toLowerCase() === 'schema') useSchemaExamples(input)
     const sources: Record<string, { source: OperationReference; name: string }> = {}
     let index = 0
     for (const [path, pathItem] of Object.entries(input.paths || {}) as [string, any][]) {
@@ -64,7 +71,7 @@ export class BrunoOpenApiConverter implements InputConverter {
         operation.operationId = marker
       }
     }
-    const folderStrategy = String(this.options.folderStrategy || 'Tags').toLowerCase()
+    const folderStrategy = String(this.options.folderStrategy || 'Paths').toLowerCase()
     const groupBy = folderStrategy === 'paths' ? 'path' : 'tags'
     let collection: OpenCollection
     try {
@@ -84,10 +91,16 @@ export class BrunoOpenApiConverter implements InputConverter {
           const match = sources[marker]
           if (!match) throw new Error('Cannot identify converted request: ' + marker)
           item.info.name = match.name
-          completeRequest(item, document, match.source.path, match.source.method, this.options)
+          completeRequest(item, input, match.source.path, match.source.method, this.options)
           if (this.options.enableOptionalParameters) {
-            for (const entry of [...(item.http.params || []), ...(item.http.headers || [])])
-              delete entry.disabled
+            const enabled = new Set<string>()
+            for (const entry of [...(item.http.params || []), ...(item.http.headers || [])]) {
+              const key = ('type' in entry ? entry.type : 'header') + ':' + entry.name.toLowerCase()
+              if (!enabled.has(key)) {
+                delete entry.disabled
+                enabled.add(key)
+              }
+            }
           }
           sourceById['req_' + location.join('_')] = match.source
           requestIndex++
@@ -143,7 +156,7 @@ export class BrunoOpenApiConverter implements InputConverter {
         'requestParametersResolution',
         'exampleParametersResolution'
       ].includes(key)
-      if (resolution && String(value).toLowerCase() !== 'example') {
+      if (resolution && !['example', 'schema'].includes(String(value).toLowerCase())) {
         ;(result.metadata.issues ||= []).push({
           severity: 'error',
           capability: 'converter-option',

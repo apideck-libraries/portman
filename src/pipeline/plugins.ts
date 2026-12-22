@@ -92,14 +92,22 @@ function authToPostman(auth: any): any {
 
 function toPostmanRequest(http: any): any {
   const url: any = new Url(http.url || '').toJSON()
+  const consumed = { query: new Set<number>(), variable: new Set<number>() }
   for (const param of http.params || []) {
-    const target = param.type === 'path' ? 'variable' : 'query'
+    const target: 'variable' | 'query' = param.type === 'path' ? 'variable' : 'query'
     url[target] ||= []
-    const existing = url[target].find((p: any) => p.key === param.name)
+    const index = url[target].findIndex(
+      (p: any, i: number) => p.key === param.name && !consumed[target].has(i)
+    )
+    const existing = index >= 0 ? url[target][index] : undefined
     if (existing) {
       existing.value = param.value
       existing.disabled = param.disabled
-    } else url[target].push({ key: param.name, value: param.value, disabled: param.disabled })
+      consumed[target].add(index)
+    } else {
+      url[target].push({ key: param.name, value: param.value, disabled: param.disabled })
+      consumed[target].add(url[target].length - 1)
+    }
   }
   const request: any = {
     method: http.method,

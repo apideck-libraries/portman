@@ -47,6 +47,8 @@ const { data, report } = portman.export({ format: 'postman' })
 
 The legacy pipeline and its existing library methods remain available. Converter options specific to the Postman converter may require `--pipeline legacy`. The new converter reports unsupported options.
 
+The `Example` and `Schema` parameter resolution modes are supported. Schema mode uses deterministic enum selection and typed placeholders.
+
 Library callers can supply an input converter to `convert(options, baseUrl, converter)` or register an output plugin with `registerOutputPlugin(name, plugin)`. The exported `InputConverter` and `OutputPlugin` interfaces define these boundaries.
 
 > [!IMPORTANT]  

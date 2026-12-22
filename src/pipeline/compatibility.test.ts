@@ -69,13 +69,16 @@ function parseBody(raw: string): unknown {
   }
 }
 
-function legacyCollection(document: OpenApiDocument): Promise<unknown> {
+function legacyCollection(
+  document: OpenApiDocument,
+  parametersResolution = 'Example'
+): Promise<unknown> {
   return new Promise<unknown>((resolve, reject) => {
     legacyConverter.convertV2(
       { type: 'json', data: JSON.parse(JSON.stringify(document)) },
       {
         folderStrategy: 'Tags',
-        parametersResolution: 'Example'
+        parametersResolution
       },
       (error: Error | null, status: any) => {
         if (error || !status?.result) reject(error || new Error(status?.reason))
@@ -94,6 +97,69 @@ it('preserves the request structure of the legacy converter for representative o
   expect(requestStructure(portman.export({ format: 'postman' }).data)).toEqual(
     requestStructure(legacy)
   )
+})
+
+it('matches legacy schema-based request values', async () => {
+  const document: OpenApiDocument = {
+    openapi: '3.0.3',
+    info: { title: 'Schema examples', version: '1' },
+    paths: {
+      '/users': {
+        post: {
+          parameters: [
+            {
+              name: 'limit',
+              in: 'query',
+              required: true,
+              example: 42,
+              schema: { type: 'integer', default: 7 }
+            },
+            {
+              name: 'filter',
+              in: 'query',
+              required: true,
+              example: 'old',
+              schema: { type: 'string', enum: ['active', 'inactive'] }
+            }
+          ],
+          requestBody: {
+            content: {
+              'application/json': {
+                example: { name: 'Example' },
+                schema: {
+                  type: 'object',
+                  properties: {
+                    name: { type: 'string', default: 'Default' },
+                    age: { type: 'integer' },
+                    active: { type: 'boolean' }
+                  }
+                }
+              }
+            }
+          },
+          responses: { '201': { description: 'Created' } }
+        }
+      }
+    }
+  }
+  const legacy = await legacyCollection(document, 'Schema')
+  const portman = new Portman()
+  portman.loadOpenApi(document)
+  portman.convert({ parametersResolution: 'Schema' })
+  portman.enrich({})
+  const normalizeEnum = (data: unknown): unknown => {
+    const requests = requestStructure(data) as any[]
+    for (const request of requests)
+      for (const entry of request.query) {
+        if (entry[0] === 'filter') {
+          expect(['active', 'inactive']).toContain(entry[1])
+          entry[1] = '<enum>'
+        }
+      }
+    return requests
+  }
+  // The legacy converter randomly selects an enum member.
+  expect(normalizeEnum(portman.export({ format: 'postman' }).data)).toEqual(normalizeEnum(legacy))
 })
 
 it.each([

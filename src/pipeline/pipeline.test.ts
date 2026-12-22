@@ -167,7 +167,7 @@ describe('OpenCollection pipeline', () => {
   it('reports unsupported converter options and honors base URL overrides', () => {
     const portman = new Portman()
     portman.loadOpenApi(document())
-    const base = portman.convert({ parametersResolution: 'Schema' }, 'https://override.example')
+    const base = portman.convert({ parametersResolution: 'Unknown' }, 'https://override.example')
     expect(base.collection.request?.variables?.find(v => v.name === 'baseUrl')?.value).toBe(
       'https://override.example'
     )
