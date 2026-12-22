@@ -2,7 +2,7 @@ import { NewmanRunOptions } from 'newman'
 
 export interface PortmanOptions {
   pipeline?: 'opencollection' | 'legacy'
-  format?: 'postman' | 'opencollection' | 'bruno'
+  format?: 'postman' | 'opencollection' | 'bruno' | 'http'
   layout?: 'bundled' | 'directory'
   compatibility?: 'strict' | 'warn'
   conversionReport?: string

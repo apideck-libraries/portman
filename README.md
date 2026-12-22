@@ -32,6 +32,8 @@ The default compatibility policy fails on unsupported generated assertions, exec
 
 To generate a native Bruno collection, use `--format bruno --output ./tmp/bruno`. The output directory must be empty or new. Run the generated collection with `bru run -r --env "Environment 1"` from that directory. The library's `export({ format: 'bruno' })` returns a `BrunoArtifact` containing a map of relative file paths to contents. Use `writeBrunoCollection` to write it to disk.
 
+Use `--format http --output ./tmp/requests.http` for portable HTTP requests. The format has no shared test runtime. Generated assertions cause an error by default. Explicitly select `--compatibility warn` to omit them and inspect the conversion report, or disable tests with `--includeTests false`. Only the first environment is included. Unsupported authentication, bodies and variable assignments still cause errors.
+
 ### Library stages
 
 ```typescript

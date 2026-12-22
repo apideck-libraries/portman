@@ -161,10 +161,18 @@ export class Portman {
     }
     const name = this.getPortmanCollection()?.metadata.name || 'portman-collection'
     const extension =
-      format === 'postman' ? '.json' : format === 'bruno' || layout === 'directory' ? '' : '.yml'
+      format === 'postman'
+        ? '.json'
+        : format === 'http'
+          ? '.http'
+          : format === 'bruno' || layout === 'directory'
+            ? ''
+            : '.yml'
     this.collectionFile =
       this.options.output || './tmp/converted/' + changeCase(name, 'camelCase') + extension
-    if (format === 'bruno') {
+    if (format === 'http') {
+      await fs.outputFile(this.collectionFile, result.data as string)
+    } else if (format === 'bruno') {
       writeBrunoCollection(result.data as BrunoArtifact, this.collectionFile)
     } else if (format === 'opencollection') {
       writeOpenCollection(result.data as OpenCollection, this.collectionFile, layout)
