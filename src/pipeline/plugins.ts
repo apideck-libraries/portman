@@ -349,12 +349,17 @@ export class PostmanPlugin implements OutputPlugin {
         schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'
       },
       item: visit(collection.items, [], { headers: collection.request?.headers || [] }),
-      variable: variables.map(v => ({
-        key: v.name,
-        value:
-          typeof v.value === 'object' && v.value?.data !== undefined ? v.value.data : v.value || '',
-        type: 'string'
-      }))
+      variable: variables.map(v => {
+        const value = v.value
+        if (value && !Array.isArray(value) && typeof value === 'object' && 'data' in value) {
+          return {
+            key: v.name,
+            value: JSON.parse(value.data),
+            type: value.type
+          }
+        }
+        return { key: v.name, value: value ?? '', type: 'string' }
+      })
     }
     const rootAuth = copy.metadata.runtimeAuth
       ? runtimeAuthToPostman(copy.metadata.runtimeAuth, authToPostman(collection.request?.auth))
