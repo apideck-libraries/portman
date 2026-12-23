@@ -305,7 +305,11 @@ export function renderAssertion(a: PortmanAssertion, runtime: 'postman' | 'bruno
   return script
 }
 
-export function renderAssignment(a: VariableAssignment, runtime: 'postman' | 'bruno'): string {
+export function renderAssignment(
+  a: VariableAssignment,
+  runtime: 'postman' | 'bruno',
+  log = true
+): string {
   const pm = runtime === 'postman'
   let value: string
   switch (a.source) {
@@ -320,7 +324,13 @@ export function renderAssignment(a: VariableAssignment, runtime: 'postman' | 'br
       break
     case 'response.body':
       value =
-        'at(' + (pm ? 'pm.response.json()' : 'res.getBody()') + ', ' + json(pathParts(a.path)) + ')'
+        'at((() => { try { return ' +
+        (pm
+          ? 'pm.response.json()'
+          : '(() => { const body = res.getBody(); return typeof body === "string" ? JSON.parse(body) : body; })()') +
+        '; } catch (_) { return {}; } })(), ' +
+        json(pathParts(a.path)) +
+        ')'
       break
     case 'request.body':
       value =
@@ -331,16 +341,30 @@ export function renderAssignment(a: VariableAssignment, runtime: 'postman' | 'br
         ')'
       break
   }
+  const success = log
+    ? 'console.log(' +
+      json('- use {{' + a.name + '}} as collection variable for value') +
+      ', value);'
+    : ''
+  const missing = log
+    ? 'console.log(' +
+      json('INFO - Unable to assign variable {{' + a.name + '}}, value is undefined.') +
+      ');'
+    : ''
   return (
     '{ ' +
     pathReader +
-    ' const value = ' +
+    ' const value = (() => { try { return ' +
     value +
-    '; if (value !== undefined) ' +
+    '; } catch (_) { return undefined; } })(); if (value !== undefined) { ' +
     (pm ? 'pm.collectionVariables.set' : 'bru.setVar') +
     '(' +
     json(a.name) +
-    ', value); }'
+    ', value); ' +
+    success +
+    ' } else { ' +
+    missing +
+    ' } }'
   )
 }
 
@@ -367,7 +391,7 @@ export function renderScripts(
   }
   for (const assignment of op.variableAssignments) {
     try {
-      tests.push(renderAssignment(assignment, runtime))
+      tests.push(renderAssignment(assignment, runtime, options.logAssignVariables !== false))
     } catch (error) {
       report.issues.push({
         severity: 'error',

@@ -202,6 +202,51 @@ async function compareScriptBehavior(legacy: any, next: any) {
   return differences.length ? { count: differences.length, examples: differences.slice(0, 3) } : []
 }
 
+async function compareFailedResponseAssignments(legacy: any, next: any) {
+  const first = scriptRequests(legacy)
+  const second = scriptRequests(next)
+  const runner = await createBehaviorRunner()
+  const fixtures: BehaviorResponse[] = [
+    {
+      code: 502,
+      body: '<html><body>Bad Gateway</body></html>',
+      headers: [
+        { key: 'Content-Type', value: 'text/html' },
+        { key: 'Operation-Location', value: '/operations/123' }
+      ],
+      responseTime: 20
+    },
+    {
+      code: 204,
+      body: '',
+      headers: [{ key: 'Operation-Location', value: '/operations/123' }],
+      responseTime: 20
+    }
+  ]
+  try {
+    for (const [name, expected] of [
+      ['Create lead', ['leadsAdd.company_name']],
+      ['Get lead', ['leadResponse', 'leadsOneOperationLocation']]
+    ] as const) {
+      const key = [...first.keys()].find(key => key.endsWith(' ' + name))
+      expect(key).toBeDefined()
+      const a = first.get(key!)![0]
+      const b = second.get(key!)![0]
+      for (const response of fixtures) {
+        const oldResult = await runner.run(a.events, a.request, response)
+        const newResult = await runner.run(b.events, b.request, response)
+        expect(oldResult.error).toBeUndefined()
+        expect(newResult.error).toBeUndefined()
+        for (const variable of expected)
+          expect(Object.prototype.hasOwnProperty.call(oldResult.variables, variable)).toBe(true)
+        expect(newResult.variables).toEqual(oldResult.variables)
+      }
+    }
+  } finally {
+    runner.dispose()
+  }
+}
+
 async function compareChainedBehavior(legacy: any, next: any) {
   const first = scriptRequests(legacy)
   const second = scriptRequests(next)
@@ -546,6 +591,8 @@ describe('Example pipeline compatibility', () => {
         const nextData = await fs.readJson(path.join(temp, 'next.json'))
         expect(folderStructure(nextData)).toEqual(folderStructure(legacyData))
         expect(await compareScriptBehavior(legacyData, nextData)).toEqual([])
+        if (file.includes('testsuite-assign-variables'))
+          await compareFailedResponseAssignments(legacyData, nextData)
         if (file.includes('testsuite-assign-overwrite'))
           expect(await compareChainedBehavior(legacyData, nextData)).toEqual([])
         if (file.includes('testsuite-fuzzing-tests') || file.includes('testsuite-variation-tests'))

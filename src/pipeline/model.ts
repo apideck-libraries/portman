@@ -107,6 +107,7 @@ export interface ConversionReport {
 
 export interface ExportOptions {
   format: string
+  logAssignVariables?: boolean
   layout?: 'bundled' | 'directory'
   compatibility?: 'strict' | 'warn'
 }

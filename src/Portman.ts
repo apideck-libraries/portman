@@ -105,7 +105,10 @@ export class Portman {
     return this.pipeline.getPortmanCollection()
   }
   export(options: ExportOptions): ExportResult {
-    return this.pipeline.export(options)
+    return this.pipeline.export({
+      logAssignVariables: this.options.logAssignVariables,
+      ...options
+    })
   }
   async execute(options: NativeRunOptions = {}): Promise<NativeRunReport> {
     const collection = this.getPortmanCollection()

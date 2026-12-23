@@ -262,16 +262,21 @@ function assignVariable(
   assignment: VariableAssignment,
   response: NativeResponse,
   requestBody: unknown
-): string {
+): string | undefined {
   let value: unknown
   if (assignment.source === 'value') value = assignment.value
   else if (assignment.source === 'response.header')
     value = response.headers[(assignment.path || '').toLowerCase()]
   else {
-    const source = assignment.source === 'response.body' ? response.body : requestBody
+    const source =
+      assignment.source === 'response.body'
+        ? response.body === undefined
+          ? {}
+          : response.body
+        : requestBody
     value = assignment.path && assignment.path !== '.' ? get(source, assignment.path) : source
   }
-  if (value === undefined) throw new ExecutionError('Cannot assign variable: ' + assignment.name)
+  if (value === undefined) return undefined
   return typeof value === 'string' ? value : JSON.stringify(value)
 }
 
@@ -393,8 +398,10 @@ export async function executePortmanCollection(
             ...(passed ? {} : { error: 'Assertion failed' })
           })
         }
-        for (const assignment of op.variableAssignments)
-          globalVariables[assignment.name] = assignVariable(assignment, response, spec.body)
+        for (const assignment of op.variableAssignments) {
+          const value = assignVariable(assignment, response, spec.body)
+          if (value !== undefined) globalVariables[assignment.name] = value
+        }
         result.outcome = result.assertions.some(assertion => !assertion.passed)
           ? 'failed'
           : 'passed'

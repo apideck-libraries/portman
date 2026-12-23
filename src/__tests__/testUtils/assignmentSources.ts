@@ -38,6 +38,19 @@ export function assignmentSources(code: string, request: unknown): Record<string
     }
     if (ts.isCallExpression(node)) {
       const target = node.expression.getText(file)
+      let fn: ts.Expression = node.expression
+      while (ts.isParenthesizedExpression(fn)) fn = fn.expression
+      if (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) {
+        let returned: ts.Expression | undefined
+        const findReturn = (child: ts.Node): void => {
+          if (!returned && ts.isReturnStatement(child) && child.expression)
+            returned = child.expression
+          if (!returned) ts.forEachChild(child, findReturn)
+        }
+        if (ts.isBlock(fn.body)) findReturn(fn.body)
+        else returned = fn.body
+        if (returned) return resolve(returned, seen)
+      }
       if (target === 'pm.response.json') return { source: 'response.body', path: [] }
       if (target === 'pm.collectionVariables.get')
         return { source: 'collection.variable', path: [literal(node.arguments[0]) || ''] }
