@@ -1,6 +1,7 @@
 import { postmanJsonTemplate, rawJsonTemplate } from './jsonTemplates'
 import fs from 'fs-extra'
 import path from 'path'
+import { STATUS_CODES } from 'http'
 import YAML from 'yaml'
 import { Url, Version } from 'postman-collection'
 import type { OpenCollection } from '@opencollection/types'
@@ -172,6 +173,27 @@ function toPostmanRequest(http: any): any {
   return request
 }
 
+function toPostmanResponse(example: any, http: any, name: string): any {
+  const response = example.response || {}
+  const body = response.body
+  return {
+    name,
+    originalRequest: toPostmanRequest({
+      method: http.method,
+      url: http.url,
+      ...example.request
+    }),
+    // Default responses have no status code.
+    ...(response.status
+      ? { status: response.statusText || STATUS_CODES[response.status], code: response.status }
+      : {}),
+    _postman_previewlanguage: body?.type || 'text',
+    header: (response.headers || []).map((h: any) => ({ key: h.name, value: h.value })),
+    cookie: [],
+    ...(body?.data ? { body: body.data } : {})
+  }
+}
+
 export class PostmanPlugin implements OutputPlugin {
   export(input: PortmanCollection, options: ExportOptions): ExportResult {
     const report = newReport(input)
@@ -321,9 +343,27 @@ export class PostmanPlugin implements OutputPlugin {
         }))
         if (item.docs || item.info?.description)
           request.description = item.docs || item.info?.description
+        const examples: any[] = item.examples || []
+        const saved =
+          op.savedResponses || examples.map((e, i) => ({ example: i, name: e.name || 'Example' }))
+        const responses: any[] = []
+        for (const { example, name } of saved) {
+          if (!examples[example]) continue
+          try {
+            responses.push(toPostmanResponse(examples[example], item.http, name))
+          } catch (error) {
+            report.issues.push({
+              severity: 'warning',
+              capability: 'response-example',
+              requestId: op.requestId,
+              message: 'Saved response skipped: ' + (error as Error).message
+            })
+          }
+        }
         return {
           name: item.info?.name || op.requestId,
           request,
+          ...(responses.length ? { response: responses } : {}),
           ...(event.length ? { event } : {})
         }
       })

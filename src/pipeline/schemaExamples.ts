@@ -1,8 +1,9 @@
-// Generate schema-based request values without depending on the Postman converter.
+// Generate schema-based values without depending on the Postman converter.
 export function schemaExample(
   schemaInput: unknown,
   document: unknown,
-  seen = new Set<object>()
+  seen = new Set<object>(),
+  excluded: 'readOnly' | 'writeOnly' = 'readOnly'
 ): unknown {
   const schema = schemaInput as any
   if (!schema || typeof schema !== 'object') return '<string>'
@@ -20,7 +21,7 @@ export function schemaExample(
       )
     if (!target) throw new Error('Unresolved schema reference: ' + schema.$ref)
     try {
-      return schemaExample(target, document, seen)
+      return schemaExample(target, document, seen, excluded)
     } finally {
       seen.delete(schema)
     }
@@ -32,11 +33,11 @@ export function schemaExample(
     if (schema.allOf) {
       return Object.assign(
         {},
-        ...schema.allOf.map((part: any) => schemaExample(part, document, seen))
+        ...schema.allOf.map((part: any) => schemaExample(part, document, seen, excluded))
       )
     }
     if (schema.oneOf?.length || schema.anyOf?.length) {
-      return schemaExample((schema.oneOf || schema.anyOf)[0], document, seen)
+      return schemaExample((schema.oneOf || schema.anyOf)[0], document, seen, excluded)
     }
     const type = Array.isArray(schema.type)
       ? schema.type.find((t: string) => t !== 'null')
@@ -44,14 +45,16 @@ export function schemaExample(
     if (type === 'object' || schema.properties) {
       return Object.fromEntries(
         Object.entries(schema.properties || {})
-          .filter(([, child]: [string, any]) => !child?.readOnly)
-          .map(([key, child]) => [key, schemaExample(child, document, seen)])
+          .filter(([, child]: [string, any]) => !child?.[excluded])
+          .map(([key, child]) => [key, schemaExample(child, document, seen, excluded)])
       )
     }
     if (type === 'array') {
       const count = Math.min(schema.maxItems ?? Infinity, Math.max(schema.minItems ?? 0, 2))
       if (count > 1000) throw new Error('Schema example array exceeds 1000 items')
-      return Array.from({ length: count }, () => schemaExample(schema.items, document, seen))
+      return Array.from({ length: count }, () =>
+        schemaExample(schema.items, document, seen, excluded)
+      )
     }
     if (type === 'null') return null
     const formats: Record<string, string> = { 'date-time': 'dateTime' }

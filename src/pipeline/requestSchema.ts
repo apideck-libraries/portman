@@ -1,5 +1,11 @@
-// Remove response-only properties from request examples without changing the source schema.
-function sanitizeRequestValue(value: any, schema: any, document: any, seen = new Set<any>()): any {
+// Remove properties of the opposite direction from examples without changing the source schema.
+function sanitizeValue(
+  value: any,
+  schema: any,
+  document: any,
+  excluded: 'readOnly' | 'writeOnly',
+  seen = new Set<any>()
+): any {
   if (!schema || typeof schema !== 'object' || value == null) return value
   if (schema.$ref?.startsWith('#/')) {
     if (seen.has(schema)) return value
@@ -7,11 +13,12 @@ function sanitizeRequestValue(value: any, schema: any, document: any, seen = new
       .slice(2)
       .split('/')
       .reduce((v: any, p: string) => v?.[p.replace(/~1/g, '/').replace(/~0/g, '~')], document)
-    return sanitizeRequestValue(value, target, document, new Set([...seen, schema]))
+    return sanitizeValue(value, target, document, excluded, new Set([...seen, schema]))
   }
-  for (const part of schema.allOf || []) value = sanitizeRequestValue(value, part, document, seen)
+  for (const part of schema.allOf || [])
+    value = sanitizeValue(value, part, document, excluded, seen)
   if (Array.isArray(value))
-    return value.map(v => sanitizeRequestValue(v, schema.items, document, seen))
+    return value.map(v => sanitizeValue(v, schema.items, document, excluded, seen))
   if (typeof value !== 'object') return value
   const result = { ...value }
   for (const [key, property] of Object.entries(schema.properties || {}) as [string, any][]) {
@@ -22,15 +29,19 @@ function sanitizeRequestValue(value: any, schema: any, document: any, seen = new
         .split('/')
         .reduce((v: any, p: string) => v?.[p.replace(/~1/g, '/').replace(/~0/g, '~')], document)
     }
-    if (property?.readOnly || resolved?.readOnly) delete result[key]
+    if (property?.[excluded] || resolved?.[excluded]) delete result[key]
     else if (key in result)
-      result[key] = sanitizeRequestValue(result[key], property, document, seen)
+      result[key] = sanitizeValue(result[key], property, document, excluded, seen)
   }
   return result
 }
 
 export function requestValue(value: unknown, schema: unknown, document: unknown): unknown {
-  return sanitizeRequestValue(value, schema, document)
+  return sanitizeValue(value, schema, document, 'readOnly')
+}
+
+export function responseValue(value: unknown, schema: unknown, document: unknown): unknown {
+  return sanitizeValue(value, schema, document, 'writeOnly')
 }
 
 // Generated examples follow the legacy convention of listing required fields first.

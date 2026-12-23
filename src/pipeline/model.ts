@@ -66,6 +66,12 @@ export interface RuntimeAuthentication {
   parameters: Record<string, unknown>
 }
 
+export interface SavedResponse {
+  // Index of the entry in the examples of the OpenCollection request.
+  example: number
+  name: string
+}
+
 export interface PortmanOperation {
   requestId: string
   itemPath: number[]
@@ -77,6 +83,7 @@ export interface PortmanOperation {
   inheritedAuth?: boolean
   hasContractTests?: boolean
   runtimeAuth?: RuntimeAuthentication
+  savedResponses?: SavedResponse[]
 }
 
 export interface PortmanCollection {

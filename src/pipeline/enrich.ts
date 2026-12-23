@@ -837,6 +837,28 @@ export function enrichCollection(
       }
     }
   }
+  const replaceJson = (value: any): any => {
+    if (Array.isArray(value)) return value.map(replaceJson)
+    if (value && typeof value === 'object')
+      return Object.fromEntries(
+        Object.entries(value).map(([key, child]) => [key, replaceJson(child)])
+      )
+    return replaceValue(value)
+  }
+  const replaceBody = (body: any): void => {
+    if (!body || Array.isArray(body)) return
+    if (body.type === 'form-urlencoded' || body.type === 'multipart-form') replaceEntries(body.data)
+    else if (body.type === 'json' && Object.keys(values).length) {
+      try {
+        body.data = rawJsonTemplate(
+          JSON.stringify(replaceJson(parseJsonTemplate(body.data)), null, 2)
+        )
+      } catch {
+        // Keep dynamic or nonstandard JSON examples intact if parsing fails.
+      }
+    } else if (['text', 'xml', 'sparql', 'html'].includes(body.type))
+      body.data = replaceValue(body.data)
+  }
   replaceEntries(result.collection.request?.variables as any[])
   for (const environment of result.collection.config?.environments || [])
     replaceEntries(environment.variables)
@@ -848,28 +870,13 @@ export function enrichCollection(
     replaceEntries(http.params)
     replaceAuth(http.auth)
     replaceAuth(op.runtimeAuth?.parameters)
-    const body = http.body
-    if (body && !Array.isArray(body)) {
-      if (body.type === 'form-urlencoded' || body.type === 'multipart-form')
-        replaceEntries(body.data)
-      else if (body.type === 'json' && Object.keys(values).length) {
-        const replaceJson = (value: any): any => {
-          if (Array.isArray(value)) return value.map(replaceJson)
-          if (value && typeof value === 'object')
-            return Object.fromEntries(
-              Object.entries(value).map(([key, child]) => [key, replaceJson(child)])
-            )
-          return replaceValue(value)
-        }
-        try {
-          body.data = rawJsonTemplate(
-            JSON.stringify(replaceJson(parseJsonTemplate(body.data)), null, 2)
-          )
-        } catch {
-          // Keep dynamic or nonstandard JSON examples intact if parsing fails.
-        }
-      } else if (body.type === 'text' || body.type === 'xml' || body.type === 'sparql')
-        body.data = replaceValue(body.data)
+    replaceBody(http.body)
+    for (const example of requestAt(result.collection, op.itemPath).examples || []) {
+      replaceEntries(example.request?.headers)
+      replaceEntries(example.request?.params)
+      replaceBody(example.request?.body)
+      replaceEntries(example.response?.headers)
+      replaceBody(example.response?.body)
     }
   }
   if (globals?.stripResponseExamples) {
@@ -944,7 +951,8 @@ export function enrichCollection(
         source: base.source,
         assertions: [],
         variableAssignments: [],
-        scripts: []
+        scripts: [],
+        ...(base.savedResponses ? { savedResponses: clone(base.savedResponses) } : {})
       }
       const baseId = op.requestId
       let occurrence = 1

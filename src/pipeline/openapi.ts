@@ -2,6 +2,7 @@ import Ajv, { ValidateFunction } from 'ajv'
 import schema from '@opencollection/schema/src/opencollection.schema.json'
 import type { OpenCollection } from '@opencollection/types'
 import { completeRequest } from './requestDetails'
+import { completeResponseExamples } from './responseExamples'
 import { useSchemaExamples } from './schemaExamples'
 import { repairMediaTypes } from './mediaTypes'
 import {
@@ -45,7 +46,8 @@ export class BrunoOpenApiConverter implements InputConverter {
       this.options.exampleParametersResolution ||
       this.options.requestParametersResolution ||
       'Example'
-    if (String(resolution).toLowerCase() === 'schema') useSchemaExamples(input)
+    const schemaResolution = String(resolution).toLowerCase() === 'schema'
+    if (schemaResolution) useSchemaExamples(input)
     const sources: Record<string, { source: OperationReference; name: string }> = {}
     let index = 0
     for (const [path, pathItem] of Object.entries(input.paths || {}) as [string, any][]) {
@@ -203,7 +205,16 @@ export class BrunoOpenApiConverter implements InputConverter {
     const splitAuth = !!inherited && requests.some(op => op.source && isPublic(op.source))
     if (splitAuth) delete result.collection.request!.auth
     for (const op of requests) {
-      const http = requestAt(result.collection, op.itemPath).http!
+      const item = requestAt(result.collection, op.itemPath)
+      const http = item.http!
+      if (op.source && item.examples?.length) {
+        op.savedResponses = completeResponseExamples(
+          item,
+          sourceDocument.paths?.[op.source.path]?.[op.source.method.toLowerCase()],
+          sourceDocument,
+          schemaResolution
+        )
+      }
       normalizeAuth(http.auth)
       if (op.source && isPublic(op.source)) {
         const operation = (document as any).paths?.[op.source.path]?.[
