@@ -3,6 +3,7 @@ import schema from '@opencollection/schema/src/opencollection.schema.json'
 import type { OpenCollection } from '@opencollection/types'
 import { completeRequest } from './requestDetails'
 import { completeResponseExamples } from './responseExamples'
+import { documentServers, removeRedundantServer } from './servers'
 import { useSchemaExamples } from './schemaExamples'
 import { addDeterministicExamples } from './deterministicExamples'
 import { repairMediaTypes } from './mediaTypes'
@@ -194,6 +195,8 @@ export class BrunoOpenApiConverter implements InputConverter {
     const result = fromOpenCollection(collection, sourceById)
     const inherited = result.collection.request?.auth
     const requests = Object.values(result.operations)
+    const servers = documentServers(sourceDocument)
+    result.metadata.servers = servers
     const isPublic = (source: OperationReference): boolean => {
       const doc = document as any
       const operation = doc.paths?.[source.path]?.[source.method.toLowerCase()]
@@ -209,6 +212,7 @@ export class BrunoOpenApiConverter implements InputConverter {
     for (const op of requests) {
       const item = requestAt(result.collection, op.itemPath)
       const http = item.http!
+      removeRedundantServer(item, servers)
       if (op.source && item.examples?.length) {
         op.savedResponses = completeResponseExamples(
           item,

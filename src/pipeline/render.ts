@@ -389,6 +389,21 @@ export function renderScripts(
       )
     }
   }
+  if (op.skippedSchemaValidation) {
+    tests.push(
+      '// Response Validation - Disabled due to Circular Reference\n' +
+        'console.log(' +
+        json(op.skippedSchemaValidation) +
+        ');'
+    )
+    report.issues.push({
+      severity: 'warning',
+      capability: 'schema-validation',
+      requestId: op.requestId,
+      message:
+        'Schema validation skipped due to a circular reference: ' + op.skippedSchemaValidation
+    })
+  }
   for (const assignment of op.variableAssignments) {
     try {
       tests.push(renderAssignment(assignment, runtime, options.logAssignVariables !== false))

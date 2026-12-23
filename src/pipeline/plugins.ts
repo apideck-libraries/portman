@@ -17,6 +17,7 @@ import {
 import { finish, newReport, renderScripts, unsupported } from './render'
 import { validateOpenCollection } from './openapi'
 import { orderedReplacements, replaceValues } from './replacements'
+import { aliasRequestServers } from './servers'
 
 function replaceOutput<T>(data: T, collection: PortmanCollection): T {
   return replaceValues(data, orderedReplacements(collection))
@@ -369,6 +370,7 @@ export class PostmanPlugin implements OutputPlugin {
       })
     // Work on a copy because translating native assertions may add entries.
     const copy = clone(input)
+    copy.collection = aliasRequestServers(input)
     const copyByPath = new Map(
       Object.values(copy.operations).map(op => [op.itemPath.join('/'), op])
     )

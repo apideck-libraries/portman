@@ -63,6 +63,8 @@ The legacy pipeline and its existing library methods remain available. Converter
 
 - Removing query parameters with a wildcard removes all matching entries. The legacy pipeline ignores wildcard removal.
 - `keyValueReplacements` accepts `bearerToken` to replace the bearer token. The legacy pipeline leaves the authentication value unchanged.
+- An operation with several tags is added to the folder of its first tag. The legacy pipeline adds a copy to the folder of every tag.
+- Basic and digest authentication use the `{{username}}` and `{{password}}` variables. The legacy pipeline uses `{{basicAuthUsername}}`, `{{basicAuthPassword}}`, `{{digestAuthUsername}}` and `{{digestAuthPassword}}`. Rename these variables in your environments. In an environment file, use `PORTMAN_USERNAME` and `PORTMAN_PASSWORD`.
 
 The `Example` and `Schema` parameter resolution modes are supported. In Example mode, missing request examples use defaults, enum values and deterministic values for common types, formats and constraints. The converter warns when it cannot generate a suitable value. Schema mode uses deterministic enum selection and typed placeholders. The converter repairs a single media type whose `schema`, `example`, `examples` or `encoding` fields were indented beside it, and records a warning. Ambiguous malformed media types still fail validation.
 

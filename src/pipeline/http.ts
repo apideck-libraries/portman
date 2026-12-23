@@ -2,6 +2,7 @@ import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from './
 import { finish, newReport, unsupported } from './render'
 import { rawJsonTemplate } from './jsonTemplates'
 import { orderedReplacements, replaceText } from './replacements'
+import { aliasRequestServers } from './servers'
 
 function encode(value: string): string {
   return value
@@ -21,7 +22,7 @@ function variableValue(value: any): string {
 export class HttpPlugin implements OutputPlugin {
   export(input: PortmanCollection, options: ExportOptions): ExportResult {
     const report = newReport(input)
-    const collection = input.collection
+    const collection = aliasRequestServers(input)
     const issue = (
       capability: string,
       message: string,

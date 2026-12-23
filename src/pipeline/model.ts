@@ -84,12 +84,16 @@ export interface PortmanOperation {
   hasContractTests?: boolean
   runtimeAuth?: RuntimeAuthentication
   savedResponses?: SavedResponse[]
+  // Message to log when circular references prevent validation of the response.
+  skippedSchemaValidation?: string
 }
 
 export interface PortmanCollection {
   collection: OpenCollection
   metadata: {
     name: string
+    // Distinct server URLs of the OpenAPI document. The first one is the main server.
+    servers?: string[]
     issues?: CompatibilityIssue[]
     globalScripts?: RuntimeScript[]
     runtimeAuth?: RuntimeAuthentication

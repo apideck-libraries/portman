@@ -184,6 +184,29 @@ function applyMediaPreferences(
   }
 }
 
+// Circular references remain in the document when they are ignored during parsing.
+function hasUnresolvedReference(root: any): boolean {
+  const seen = new Set<object>()
+  const visit = (value: any): boolean => {
+    if (!value || typeof value !== 'object' || seen.has(value)) return false
+    seen.add(value)
+    if (typeof value.$ref === 'string') {
+      const target = value.$ref.startsWith('#/')
+        ? value.$ref
+            .slice(2)
+            .split('/')
+            .reduce(
+              (node: any, part: string) => node?.[part.replace(/~1/g, '/').replace(/~0/g, '~')],
+              root
+            )
+        : value.$ref === '#'
+      if (!target) return true
+    }
+    return Object.values(value).some(visit)
+  }
+  return visit(root)
+}
+
 function contractAssertions(
   op: PortmanOperation,
   setting: ContractTestConfig,
@@ -252,11 +275,15 @@ function contractAssertions(
         if (setting.schemaValidation?.additionalProperties !== undefined) {
           schema = withAdditionalProperties(schema, setting.schemaValidation.additionalProperties)
         }
-        add(setting.schemaValidation, {
-          type: 'json-schema',
-          name: 'Schema is valid',
-          schema
-        })
+        if (hasUnresolvedReference(schema)) {
+          if (setting.schemaValidation?.enabled)
+            op.skippedSchemaValidation = 'response is not being validated against your spec!'
+        } else
+          add(setting.schemaValidation, {
+            type: 'json-schema',
+            name: 'Schema is valid',
+            schema
+          })
       }
     }
   } else if (selected.code === 204) {
@@ -870,6 +897,9 @@ export function enrichCollection(
     replaceEntries(http.params)
     replaceAuth(http.auth)
     replaceAuth(op.runtimeAuth?.parameters)
+    for (const variable of (requestAt(result.collection, op.itemPath).runtime?.variables ||
+      []) as any[])
+      variable.value = replaceValue(variable.value)
     replaceBody(http.body)
     for (const example of requestAt(result.collection, op.itemPath).examples || []) {
       replaceEntries(example.request?.headers)
@@ -1154,7 +1184,10 @@ export function enrichCollection(
       (http.url || '/').replace(/^\{\{[^}]+\}\}|^https?:\/\/[^/]+/i, '').split(/[?#]/)[0] ||
       '/'
     ).replace(/\{([^{}]+)\}/g, ':$1')
-    const prefix = '[' + method + ']' + separator + path + ' - '
+    const target = '[' + method + ']' + separator + path
+    const prefix = target + ' - '
+    if (op.skippedSchemaValidation)
+      op.skippedSchemaValidation = target + ' ' + op.skippedSchemaValidation
     for (const assertion of op.assertions.slice(originalAssertionCounts.get(op.requestId) || 0))
       assertion.name = prefix + assertion.name
   }
