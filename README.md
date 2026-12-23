@@ -64,7 +64,7 @@ The legacy pipeline and its existing library methods remain available. Converter
 - Removing query parameters with a wildcard removes all matching entries. The legacy pipeline ignores wildcard removal.
 - `keyValueReplacements` accepts `bearerToken` to replace the bearer token. The legacy pipeline leaves the authentication value unchanged.
 
-The `Example` and `Schema` parameter resolution modes are supported. Schema mode uses deterministic enum selection and typed placeholders. The converter repairs a single media type whose `schema`, `example`, `examples` or `encoding` fields were indented beside it, and records a warning. Ambiguous malformed media types still fail validation.
+The `Example` and `Schema` parameter resolution modes are supported. In Example mode, missing request examples use defaults, enum values and deterministic values for common types, formats and constraints. The converter warns when it cannot generate a suitable value. Schema mode uses deterministic enum selection and typed placeholders. The converter repairs a single media type whose `schema`, `example`, `examples` or `encoding` fields were indented beside it, and records a warning. Ambiguous malformed media types still fail validation.
 
 Authentication settings representable in OpenCollection are mapped into the request model. Postman-only authentication settings are retained for Postman exports and cause an error for OpenCollection exports when they cannot be represented.
 

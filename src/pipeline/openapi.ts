@@ -4,6 +4,7 @@ import type { OpenCollection } from '@opencollection/types'
 import { completeRequest } from './requestDetails'
 import { completeResponseExamples } from './responseExamples'
 import { useSchemaExamples } from './schemaExamples'
+import { addDeterministicExamples } from './deterministicExamples'
 import { repairMediaTypes } from './mediaTypes'
 import {
   clone,
@@ -47,6 +48,7 @@ export class BrunoOpenApiConverter implements InputConverter {
       this.options.requestParametersResolution ||
       'Example'
     const schemaResolution = String(resolution).toLowerCase() === 'schema'
+    const exampleWarnings = schemaResolution ? [] : addDeterministicExamples(input)
     if (schemaResolution) useSchemaExamples(input)
     const sources: Record<string, { source: OperationReference; name: string }> = {}
     let index = 0
@@ -233,7 +235,15 @@ export class BrunoOpenApiConverter implements InputConverter {
       }
     }
     validateOpenCollection(collection)
-    if (repairs.length) result.metadata.issues = repairs
+    if (repairs.length || exampleWarnings.length)
+      result.metadata.issues = [
+        ...repairs,
+        ...exampleWarnings.map(message => ({
+          severity: 'warning' as const,
+          capability: 'example-generation',
+          message
+        }))
+      ]
     return this.withIssues(result)
   }
 
