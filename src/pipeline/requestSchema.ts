@@ -32,3 +32,37 @@ function sanitizeRequestValue(value: any, schema: any, document: any, seen = new
 export function requestValue(value: unknown, schema: unknown, document: unknown): unknown {
   return sanitizeRequestValue(value, schema, document)
 }
+
+// Generated examples follow the legacy convention of listing required fields first.
+// Explicit examples retain the author's order.
+export function orderRequiredFirst(
+  value: unknown,
+  schemaInput: unknown,
+  document: unknown,
+  depth = 0
+): unknown {
+  const schema = schemaInput as any
+  if (!schema || depth > 100 || value == null) return value
+  if (schema.$ref?.startsWith('#/')) {
+    const target = schema.$ref
+      .slice(2)
+      .split('/')
+      .reduce((v: any, part: string) => v?.[part.replace(/~1/g, '/').replace(/~0/g, '~')], document)
+    return orderRequiredFirst(value, target, document, depth + 1)
+  }
+  if (Array.isArray(value))
+    return value.map(v => orderRequiredFirst(v, schema.items, document, depth + 1))
+  if (typeof value !== 'object') return value
+  const obj = value as Record<string, unknown>
+  const required = new Set<string>(schema.required || [])
+  const keys = [
+    ...Array.from(required).filter(k => Object.prototype.hasOwnProperty.call(obj, k)),
+    ...Object.keys(obj).filter(k => !required.has(k))
+  ]
+  return Object.fromEntries(
+    keys.map(key => [
+      key,
+      orderRequiredFirst(obj[key], schema.properties?.[key], document, depth + 1)
+    ])
+  )
+}

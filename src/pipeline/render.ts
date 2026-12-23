@@ -275,6 +275,9 @@ export function renderAssertion(a: PortmanAssertion, runtime: 'postman' | 'bruno
   }
   const code = lines.join('\n')
   const script =
+    '// ' +
+    a.name.replace(/[\r\n]/g, ' ') +
+    '\n' +
     (pm ? 'pm.test' : 'test') +
     '(' +
     json(a.name) +

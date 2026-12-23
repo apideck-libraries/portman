@@ -1,4 +1,4 @@
-import { requestValue } from './requestSchema'
+import { requestValue, orderRequiredFirst } from './requestSchema'
 import { parseJsonTemplate } from './jsonTemplates'
 import { expandGeneratedArrays } from './schemaExamples'
 import type { HttpRequest } from '@opencollection/types/dist/requests/http'
@@ -42,7 +42,9 @@ export function completeRequest(
         String(options.exampleParametersResolution || 'Example').toLowerCase() !== 'schema'
       )
         value = expandGeneratedArrays(value, requestSchema.schema, doc)
-      http.body.data = JSON.stringify(requestValue(value, requestSchema.schema, doc), null, 2)
+      value = requestValue(value, requestSchema.schema, doc)
+      if (!explicitExample) value = orderRequiredFirst(value, requestSchema.schema, doc)
+      http.body.data = JSON.stringify(value, null, 2)
     } catch {
       /* Leave non-JSON examples untouched. */
     }
@@ -91,6 +93,21 @@ export function completeRequest(
   for (const parameter of parameters) effective.set(parameter.in + ':' + parameter.name, parameter)
   for (const parameter of effective.values()) {
     if (!parameter?.name) continue
+    const description = (parameter.required ? '(Required) ' : '') + (parameter.description || '')
+    if (description.trim()) {
+      if (parameter.in === 'header') {
+        for (const entry of http.headers || [])
+          if (entry.name.toLowerCase() === parameter.name.toLowerCase())
+            entry.description = description.trimEnd()
+      } else {
+        for (const entry of http.params || [])
+          if (
+            entry.type === parameter.in &&
+            (entry.name === parameter.name || entry.name.startsWith(parameter.name + '['))
+          )
+            entry.description = description.trimEnd()
+      }
+    }
     const schema = parameter.schema || parameter
     const example =
       parameter.example ??

@@ -2,7 +2,7 @@ import { postmanJsonTemplate, rawJsonTemplate } from './jsonTemplates'
 import fs from 'fs-extra'
 import path from 'path'
 import YAML from 'yaml'
-import { Url } from 'postman-collection'
+import { Url, Version } from 'postman-collection'
 import type { OpenCollection } from '@opencollection/types'
 import {
   clone,
@@ -19,6 +19,12 @@ import { orderedReplacements, replaceValues } from './replacements'
 
 function replaceOutput<T>(data: T, collection: PortmanCollection): T {
   return replaceValues(data, orderedReplacements(collection))
+}
+
+function postmanDescription(description: any): any {
+  return typeof description === 'string'
+    ? { content: description, type: 'text/plain' }
+    : description
 }
 
 function authToPostman(auth: any): any {
@@ -110,9 +116,15 @@ function toPostmanRequest(http: any): any {
     if (existing) {
       existing.value = param.value
       existing.disabled = param.disabled
+      if (param.description) existing.description = postmanDescription(param.description)
       consumed[target].add(index)
     } else {
-      url[target].push({ key: param.name, value: param.value, disabled: param.disabled })
+      url[target].push({
+        key: param.name,
+        value: param.value,
+        disabled: param.disabled,
+        ...(param.description ? { description: postmanDescription(param.description) } : {})
+      })
       consumed[target].add(url[target].length - 1)
     }
   }
@@ -123,7 +135,7 @@ function toPostmanRequest(http: any): any {
       key: h.name,
       value: h.value,
       disabled: h.disabled,
-      ...(h.description ? { description: h.description } : {})
+      ...(h.description ? { description: postmanDescription(h.description) } : {})
     }))
   }
   const auth = authToPostman(http.auth)
@@ -330,6 +342,10 @@ export class PostmanPlugin implements OutputPlugin {
     const root: any = {
       info: {
         name: copy.metadata.name,
+        ...(collection.info?.version
+          ? { version: new Version(collection.info.version).toJSON() }
+          : {}),
+        ...(collection.docs ? { description: postmanDescription(collection.docs) } : {}),
         schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'
       },
       item: visit(collection.items, [], { headers: collection.request?.headers || [] }),

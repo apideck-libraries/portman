@@ -98,6 +98,18 @@ export class BrunoOpenApiConverter implements InputConverter {
     } catch (error) {
       throw new Error('OpenAPI to OpenCollection conversion failed: ' + (error as Error).message)
     }
+    const info = (document as any).info
+    collection.info ||= {}
+    if (info?.version) collection.info.version = String(info.version)
+    if (info?.summary) collection.info.summary = info.summary
+    if (info?.description || info?.contact?.email) {
+      collection.docs = [
+        info.description || '',
+        info.contact?.email ? 'Contact Support:\n Email: ' + info.contact.email : ''
+      ]
+        .filter(Boolean)
+        .join('\n\n')
+    }
     // The legacy collection follows the declared OpenAPI tag order.
     const tagOrder = new Map(
       ((document as any).tags || []).map((tag: any, index: number) => [tag.name, index])
