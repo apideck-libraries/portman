@@ -16,6 +16,7 @@ it('colors check labels with basic ANSI codes when enabled', () => {
       { name: 'failure', passed: false, error: 'Missing header' }
     ]
   })
+  expect(lines).toContain('\n[GET] Request | HTTP 200 | 10 ms')
   expect(lines).toContain('  \x1b[32m✓ [PASS]\x1b[0m success')
   expect(lines).toContain('  \x1b[31m✗ [FAIL]\x1b[0m failure')
   expect(lines).toContain('    Missing header')

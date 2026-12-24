@@ -9,10 +9,11 @@ export function nativeCliReporter(
   color = Boolean(process.stdout.isTTY && process.env.NO_COLOR === undefined)
 ): Pick<NativeRunOptions, 'onRequestStart' | 'onRequestComplete'> {
   return {
-    onRequestStart: request => write('\n[' + request.method + '] ' + request.name),
     onRequestComplete: request => {
       write(
-        '  ' +
+        '\n' +
+          label(request) +
+          ' | ' +
           (request.status === undefined ? 'Request error' : 'HTTP ' + request.status) +
           ' | ' +
           request.elapsedMs +
