@@ -5,4 +5,5 @@ import path from 'path'
 export const createPortmanTmpRoot = (): Promise<string> =>
   fs.mkdtemp(path.join(os.tmpdir(), 'portman-'))
 
-export const defaultPostmanCacheFile = (): string => path.join(os.tmpdir(), '.portman.cache.json')
+export const defaultPostmanCacheFile = (): string =>
+  path.join(process.cwd(), '.portman', 'cache.json')
