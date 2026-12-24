@@ -2,6 +2,13 @@ import type { NativeRequestResult, NativeRunReport, NativeRunOptions } from './n
 
 type WriteLine = (line: string) => void
 type SummaryTable = Record<string, { Total: number; Passed: number; Failed: number }>
+const divider = '='.repeat(60)
+
+function section(title: string, write: WriteLine): void {
+  write('\n' + divider)
+  write(title)
+  write(divider)
+}
 
 export function printNativeBanner(write: WriteLine = console.log): void {
   write(String.raw` ____   ___  ____  _____ __  __    _    _   _
@@ -9,6 +16,7 @@ export function printNativeBanner(write: WriteLine = console.log): void {
 | |_) | | | | |_) | | | | |\/| | / _ \ |  \| |
 |  __/| |_| |  _ <  | | | |  | |/ ___ \| |\  |
 |_|    \___/|_| \_\ |_| |_|  |_/_/   \_\_| \_|`)
+  section('Test suite results', write)
 }
 
 /** CLI reporting is opt-in so library execution remains quiet. */
@@ -52,7 +60,7 @@ export function printNativeSummary(
   const { summary, requests } = report
   const responses = requests.filter(request => request.status !== undefined)
   const elapsed = responses.reduce((total, request) => total + request.elapsedMs, 0)
-  write('\nPortman native run: ' + report.collection)
+  section('Portman native run: ' + report.collection, write)
   table({
     Requests: { Total: summary.requests, Passed: summary.passed, Failed: summary.failed },
     Assertions: {

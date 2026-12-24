@@ -4,9 +4,10 @@ import { nativeCliReporter, printNativeBanner, printNativeSummary } from './nati
 it('prints a plain ASCII Portman banner', () => {
   const lines: string[] = []
   printNativeBanner(line => lines.push(line))
-  expect(lines).toHaveLength(1)
+  expect(lines).toHaveLength(4)
   expect(lines[0].split('\n')).toHaveLength(5)
   expect(lines[0]).toMatch(/^[\x20-\x7e\n]+$/)
+  expect(lines.slice(1)).toEqual(['\n' + '='.repeat(60), 'Test suite results', '='.repeat(60)])
 })
 
 it('colors check labels with basic ANSI codes when enabled', () => {
