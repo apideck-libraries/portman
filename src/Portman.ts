@@ -9,7 +9,6 @@ import * as Either from 'fp-ts/lib/Either'
 import fs from 'fs-extra'
 import { config as loadDotenv } from 'dotenv'
 import { NewmanRunOptions } from 'newman'
-import emoji from 'node-emoji'
 import path from 'path'
 import { Collection, CollectionDefinition, Item, ItemGroup, Version } from 'postman-collection'
 import {
@@ -356,11 +355,11 @@ export class Portman {
 
     if (ignoreCircularRefs) {
       console.log(
-        emoji.get(':see_no_evil:'),
+        '🙈',
         chalk.red(
           `Ignoring circular references in OpenAPI Spec. Response validation is disabled for invalid schemas!`
         ),
-        emoji.get(':see_no_evil:')
+        '🙈'
       )
       console.log(chalk.red(consoleLine))
     }
@@ -393,9 +392,9 @@ export class Portman {
     console.log(chalk.green(consoleLine))
 
     console.log(
-      emoji.get(':rocket:'),
+      '🚀',
       chalk`{cyan Collection written to:} {green ${collectionFile}}`,
-      emoji.get(':rocket:')
+      '🚀'
     )
 
     console.log(chalk.green(consoleLine))
@@ -860,7 +859,7 @@ export class Portman {
       console.log(`\n`)
       console.log(chalk.red(consoleLine))
       console.log(chalk.red(`Postman sync failed with: `))
-      console.log(emoji.get(':cold_sweat:'), chalk.yellow(error?.message || error))
+      console.log('😰', chalk.yellow(error?.message || error))
 
       console.log(chalk.red(consoleLine))
       process.exit(1)
