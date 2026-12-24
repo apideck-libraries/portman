@@ -16,6 +16,8 @@ Customize the Postman requests & variables with a wide range of options to assig
 
 ## OpenCollection pipeline
 
+See the [architecture guide](architecture.md) for the conversion, enrichment, export and execution flow.
+
 The CLI defaults to the legacy pipeline. Select the OpenCollection pipeline explicitly to use its request model. Postman remains the default export format. Portman stores assertions, assignments and source operation references in its own internal model, independently of the serialized OpenCollection specification.
 
 ```shell
