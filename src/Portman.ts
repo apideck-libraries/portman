@@ -54,6 +54,18 @@ export class Portman {
     this.consoleLine = process.stdout.columns ? '='.repeat(process.stdout.columns) : '='.repeat(80)
   }
 
+  async ensurePortmanTmpRoot(): Promise<string> {
+    if (!this.portmanTmpRoot) {
+      this.portmanTmpRoot = await createPortmanTmpRoot()
+    }
+
+    await fs.ensureDir(path.join(this.portmanTmpRoot, 'working'))
+    await fs.ensureDir(path.join(this.portmanTmpRoot, 'converted'))
+    await fs.ensureDir(path.join(this.portmanTmpRoot, 'newman'))
+
+    return this.portmanTmpRoot
+  }
+
   async run(): Promise<void> {
     await this.before()
     if (!this.config) return
@@ -176,10 +188,7 @@ export class Portman {
       )
       console.log(chalk.red(consoleLine))
     }
-    this.portmanTmpRoot = await createPortmanTmpRoot()
-    await fs.ensureDir(path.join(this.portmanTmpRoot, 'working'))
-    await fs.ensureDir(path.join(this.portmanTmpRoot, 'converted'))
-    await fs.ensureDir(path.join(this.portmanTmpRoot, 'newman'))
+    await this.ensurePortmanTmpRoot()
 
     const configData = await getConfig(portmanConfigPath)
 
@@ -202,7 +211,9 @@ export class Portman {
   async after(): Promise<void> {
     const { consoleLine, collectionFile } = this
 
-    await clearTmpDirectory(path.join(this.portmanTmpRoot, 'working'))
+    if (this.portmanTmpRoot) {
+      await clearTmpDirectory(path.join(this.portmanTmpRoot, 'working'))
+    }
     console.log(chalk.green(consoleLine))
 
     console.log(
@@ -608,8 +619,9 @@ export class Portman {
     } = this
 
     if (runNewman) {
+      const portmanTmpRoot = await this.ensurePortmanTmpRoot()
       const fileName = this?.portmanCollection?.info?.name || 'portman-collection'
-      const newmanEnvFile = path.join(this.portmanTmpRoot, 'newman', `${fileName}-env.json`)
+      const newmanEnvFile = path.join(portmanTmpRoot, 'newman', `${fileName}-env.json`)
       writeNewmanEnv(this.portmanCollection, newmanEnvFile)
 
       try {
