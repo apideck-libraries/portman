@@ -78,8 +78,8 @@ The [enrichment coordinator](src/pipeline/core/enrich.ts) preserves the order of
 
 ```text
 overwrites/     Request headers, query and path parameters, base URL, body and security
-checks/         Contract and content assertions
-variables/      Variable assignments
+checks/         Contract and content assertions, with individual contract checks
+variables/      Variable assignments from request, response, header and fixed values
 variations/     Variation generation and expansion
 integrations/   Integration flow generation
 globals/        Collection settings, replacements and ordering

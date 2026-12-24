@@ -5,7 +5,8 @@ import type { OpenApiDocument, PortmanCollection, PortmanOperation } from '../mo
 import { fuzzCases } from '../fuzz'
 import { applyOverwrites } from '../overwrites'
 import { applyMediaPreferences, contractAssertions } from '../checks/contractChecks'
-import { contentAssertions } from '../checks/contentChecks'
+import { checkResponseBodyContent } from '../checks/checkResponseBodyContent'
+import { checkResponseHeaderContent } from '../checks/checkResponseHeaderContent'
 import { addVariables } from '../variables/assignVariables'
 import { readScript } from '../scripts'
 
@@ -108,9 +109,9 @@ export function createVariationBuilder(
     }
     const contentTests = [variation.tests || {}, ...(variation.tests?.contentTests || [])]
     for (const content of contentTests)
-      for (const test of content.responseBodyTests || []) contentAssertions(op, test, 'body')
+      for (const test of content.responseBodyTests || []) checkResponseBodyContent(op, test)
     for (const content of contentTests)
-      for (const test of content.responseHeaderTests || []) contentAssertions(op, test, 'header')
+      for (const test of content.responseHeaderTests || []) checkResponseHeaderContent(op, test)
     for (const setting of variation.assignVariables || [])
       addVariables(op, setting.collectionVariables, config.globals?.variableCasing, document)
     for (const setting of [

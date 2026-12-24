@@ -1,11 +1,12 @@
 import type { PortmanConfig } from '../../types'
 import { clone, requestAt } from './model'
 import type { OpenApiDocument, PortmanCollection } from './model'
-import { matches } from './selectors'
+import { selectOperations } from './selectOperations'
 import type { Selector } from './selectors'
 import { applyOverwrites } from './overwrites'
 import { applyMediaPreferences, contractAssertions, responseFor } from './checks/contractChecks'
-import { contentAssertions } from './checks/contentChecks'
+import { checkResponseBodyContent } from './checks/checkResponseBodyContent'
+import { checkResponseHeaderContent } from './checks/checkResponseHeaderContent'
 import { addVariables } from './variables/assignVariables'
 import { readScript } from './scripts'
 import { applyGlobals } from './globals/applyGlobals'
@@ -35,7 +36,7 @@ export function enrichCollection(
   const originalAssertionCounts = new Map(
     operations.map(op => [op.requestId, op.assertions.length])
   )
-  const select = (s: Selector) => operations.filter(op => matches(op, s))
+  const select = (s: Selector) => selectOperations(result, operations, s)
   for (const setting of config.overwrites || [])
     for (const op of select(setting))
       applyOverwrites(result, op, setting, document, config.globals?.variableCasing)
@@ -60,21 +61,23 @@ export function enrichCollection(
     for (const setting of tests?.contentTests || [])
       for (const op of select(setting)) {
         applyMediaPreferences(result, op, setting, document)
-        for (const t of setting.responseBodyTests || []) contentAssertions(op, t, 'body')
-        for (const t of setting.responseHeaderTests || []) contentAssertions(op, t, 'header')
-      }
-    for (const setting of tests?.extendTests || [])
-      for (const op of select(setting)) {
-        if (setting.tests?.length)
-          op.scripts.push({
-            runtime: 'postman',
-            phase: 'tests',
-            code: setting.tests.map(readScript).join('\n'),
-            prepend: setting.append === false,
-            overwrite: setting.overwrite
-          })
+        if (setting.responseBodyTests || setting.responseHeaderTests) op.hasContractTests = true
+        for (const t of setting.responseBodyTests || []) checkResponseBodyContent(op, t)
+        for (const t of setting.responseHeaderTests || []) checkResponseHeaderContent(op, t)
       }
   }
+  for (const setting of tests?.extendTests || [])
+    for (const op of select(setting)) {
+      if (setting.tests) op.hasContractTests = true
+      if (setting.tests?.length)
+        op.scripts.push({
+          runtime: 'postman',
+          phase: 'tests',
+          code: setting.tests.map(readScript).join('\n'),
+          prepend: setting.append === false,
+          overwrite: setting.overwrite
+        })
+    }
   for (const setting of config.assignVariables || [])
     for (const op of select(setting))
       addVariables(op, setting.collectionVariables || [], config.globals?.variableCasing, document)

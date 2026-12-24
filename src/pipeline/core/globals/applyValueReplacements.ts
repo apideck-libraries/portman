@@ -13,10 +13,11 @@ export function applyValueReplacements(
   // Replace user-supplied values only. Collection control fields such as
   // authentication inheritance and request methods must retain their types.
   const replaceValue = (value: any): any => {
-    if (typeof value !== 'string') return value
-    for (const [search, replacement] of Object.entries(values))
-      if (search && value.includes(search)) return replacement
-    return value
+    let result = value
+    for (const [search, replacement] of Object.entries(values)) {
+      if (typeof result === 'string' && search && result.includes(search)) result = replacement
+    }
+    return result
   }
   const replaceEntries = (entries: any[] = []) => {
     for (const entry of entries) {

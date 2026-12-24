@@ -11,3 +11,11 @@ it('replaces user values while preserving request control fields', () => {
   expect(http.headers?.[0].value).toBe('new')
   expect(JSON.parse((http.body as any).data).name).toBe('Bob')
 })
+
+it('applies value replacements in order', () => {
+  const { collection, op, http } = enrichmentFixture()
+  applyValueReplacements(collection, [op], {
+    valueReplacements: { old: 'middle', middle: 'final' }
+  })
+  expect(http.headers?.[0].value).toBe('final')
+})
