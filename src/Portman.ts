@@ -52,7 +52,7 @@ import {
 import type { OpenCollection } from '@opencollection/types'
 import { writeOpenCollection } from './pipeline/plugins'
 import { writeBrunoCollection, BrunoArtifact } from './pipeline/bruno'
-import { nativeCliReporter, printNativeSummary } from './pipeline/nativeReporter'
+import { nativeCliReporter, printNativeBanner, printNativeSummary } from './pipeline/nativeReporter'
 
 export class Portman {
   config: PortmanConfig
@@ -207,6 +207,7 @@ export class Portman {
     try {
       await this.checkTlsSuite()
       if (this.options.runPortman) {
+        printNativeBanner()
         const report = await this.execute({
           environment: this.options.portmanEnvironment,
           timeoutMs: this.options.portmanTimeout,

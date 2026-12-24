@@ -3,6 +3,14 @@ import type { NativeRequestResult, NativeRunReport, NativeRunOptions } from './n
 type WriteLine = (line: string) => void
 type SummaryTable = Record<string, { Total: number; Passed: number; Failed: number }>
 
+export function printNativeBanner(write: WriteLine = console.log): void {
+  write(String.raw` ____   ___  ____  _____ __  __    _    _   _
+|  _ \ / _ \|  _ \|_   _|  \/  |  / \  | \ | |
+| |_) | | | | |_) | | | | |\/| | / _ \ |  \| |
+|  __/| |_| |  _ <  | | | |  | |/ ___ \| |\  |
+|_|    \___/|_| \_\ |_| |_|  |_/_/   \_\_| \_|`)
+}
+
 /** CLI reporting is opt-in so library execution remains quiet. */
 export function nativeCliReporter(
   write: WriteLine = console.log,

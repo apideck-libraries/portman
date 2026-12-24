@@ -1,5 +1,13 @@
 import { Portman } from '../Portman'
-import { nativeCliReporter, printNativeSummary } from './nativeReporter'
+import { nativeCliReporter, printNativeBanner, printNativeSummary } from './nativeReporter'
+
+it('prints a plain ASCII Portman banner', () => {
+  const lines: string[] = []
+  printNativeBanner(line => lines.push(line))
+  expect(lines).toHaveLength(1)
+  expect(lines[0].split('\n')).toHaveLength(5)
+  expect(lines[0]).toMatch(/^[\x20-\x7e\n]+$/)
+})
 
 it('colors check labels with basic ANSI codes when enabled', () => {
   const lines: string[] = []
