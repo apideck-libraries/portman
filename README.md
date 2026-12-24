@@ -391,8 +391,7 @@ Example report:
 | `failures[].variation`           | `true` when the request is part of the Portman variation tests.                                                                                                                        |
 | `failures[].response.body`       | Response body, truncated to 4096 characters (`bodyTruncated` indicates truncation).                                                                                                    |
 
-TIP: Newman stops at the first failure by default (`abortOnFailure`). To collect all failures in the report, pass
-`--newmanRunOptions '{"abortOnFailure": false}'`.
+TIP: Newman runs with `abortOnFailure: false` by default so all requests execute and all failures are collected in the report.
 
 NOTE: Newman is set to ignore redirects to allow for testing redirect response codes. If you are running collections within Postman UI, you'll need to ensure Postman is set to the same, or your redirect tests will fail.
 

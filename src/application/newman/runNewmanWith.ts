@@ -27,7 +27,7 @@ export const runNewmanWith = async (
         showEnvironmentData: true
       }
     },
-    abortOnFailure: true,
+    abortOnFailure: false,
     ignoreRedirects: true
   }
 
