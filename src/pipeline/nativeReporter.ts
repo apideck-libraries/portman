@@ -67,7 +67,7 @@ export function printNativeSummary(
   const { summary, requests } = report
   const responses = requests.filter(request => request.status !== undefined)
   const elapsed = responses.reduce((total, request) => total + request.elapsedMs, 0)
-  section('Portman native run: ' + report.collection, write)
+  section('Portman run: ' + report.collection, write)
   write('')
   table({
     Requests: { Total: summary.requests, Passed: summary.passed, Failed: summary.failed },

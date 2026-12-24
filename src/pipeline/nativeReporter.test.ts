@@ -129,6 +129,7 @@ it('reports requests as they complete and summarizes named failures', async () =
   const summary: string[] = []
   const table = jest.fn()
   printNativeSummary(report, line => summary.push(line), table)
+  expect(summary).toContain('Portman run: Reporting')
   expect(table).toHaveBeenCalledWith({
     Requests: { Total: 3, Passed: 1, Failed: 2 },
     Assertions: { Total: 2, Passed: 1, Failed: 1 }
