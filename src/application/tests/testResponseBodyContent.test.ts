@@ -439,7 +439,7 @@ describe('testResponseBodyContent', () => {
       'pm.test("[GET]::/leads - Content check if \'first name\' exists", function() {\n',
       '   pm.expect(_resFirstName !== undefined).to.be.true;\n',
       '});\n',
-      '// Response body should have value "John" for "first name"\n',
+      '// Response body should have value \'John\' for \'first name\'\n',
       'if (_resFirstName !== undefined) {\n',
       'pm.test("[GET]::/leads - Content check if value for \'first name\' matches \'John\'", function() {\n',
       '  pm.expect(_resFirstName).to.eql("John");\n',
@@ -590,7 +590,7 @@ describe('testResponseBodyContent', () => {
         value: 'Spacex'
       }
     ]
-    pmArrayOperation = testResponseBodyContent(contentTests, pmOperation)
+    pmArrayOperation = testResponseBodyContent(contentTests, pmArrayOperation)
     const pmTest = pmArrayOperation.getTests()
     expect(pmTest.script.exec).toMatchSnapshot()
   })
@@ -602,7 +602,7 @@ describe('testResponseBodyContent', () => {
         value: 'first_name'
       }
     ]
-    pmArrayOperation = testResponseBodyContent(contentTests, pmOperation)
+    pmArrayOperation = testResponseBodyContent(contentTests, pmArrayOperation)
     const pmTest = pmArrayOperation.getTests()
     expect(pmTest.script.exec).toMatchSnapshot()
   })
