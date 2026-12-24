@@ -1,4 +1,4 @@
-import { contentAssertions } from './contentTests'
+import { contentAssertions } from './contentChecks'
 import { enrichmentFixture } from '../../../__tests__/testUtils/enrichmentFixtures'
 it('creates separate body checks for existence and value', () => {
   const { op } = enrichmentFixture()

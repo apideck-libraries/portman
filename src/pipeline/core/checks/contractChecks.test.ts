@@ -1,4 +1,4 @@
-import { applyMediaPreferences, contractAssertions, responseFor } from './contractTests'
+import { applyMediaPreferences, contractAssertions, responseFor } from './contractChecks'
 import { enrichmentFixture, fixtureDocument } from '../../../__tests__/testUtils/enrichmentFixtures'
 const operation = (fixtureDocument as any).paths['/users/{id}'].post
 
