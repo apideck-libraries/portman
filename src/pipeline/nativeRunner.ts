@@ -9,6 +9,8 @@ export interface NativeRunOptions {
   variables?: Record<string, string>
   timeoutMs?: number
   fetch?: typeof fetch
+  onRequestStart?: (request: Pick<NativeRequestResult, 'requestId' | 'name' | 'method'>) => void
+  onRequestComplete?: (request: NativeRequestResult) => void
 }
 
 export interface NativeRequestResult {
@@ -346,6 +348,7 @@ export async function executePortmanCollection(
         assertions: []
       }
       requests.push(result)
+      options.onRequestStart?.({ requestId: result.requestId, name: result.name, method: result.method })
       const started = Date.now()
       try {
         if (
@@ -395,7 +398,9 @@ export async function executePortmanCollection(
           result.assertions.push({
             name: typeof assertion.description === 'string' ? assertion.description : 'HTTP status',
             passed,
-            ...(passed ? {} : { error: 'Assertion failed' })
+            ...(passed
+              ? {}
+              : { error: 'Expected status ' + assertion.value + ', received ' + response.status })
           })
         }
         for (const assignment of op.variableAssignments) {
@@ -410,6 +415,7 @@ export async function executePortmanCollection(
           error instanceof ExecutionError ? error.message : 'Native request execution failed'
         result.elapsedMs = Date.now() - started
       }
+      options.onRequestComplete?.({ ...result, assertions: result.assertions.map(a => ({ ...a })) })
     }
   }
   await visit(collection.collection.items, [], { ...collection.collection.request, variables: [] })

@@ -1,4 +1,4 @@
-import type { Auth } from '@opencollection/types/dist/common/auth'
+import type { Auth } from './openCollectionTypes'
 import type { SecurityOverwrite } from '../types'
 import type { RuntimeAuthentication } from './model'
 

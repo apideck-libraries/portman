@@ -1,5 +1,5 @@
 import { STATUS_CODES } from 'http'
-import type { HttpRequest, HttpRequestExample } from '@opencollection/types/dist/requests/http'
+import type { HttpRequest, HttpRequestExample } from './openCollectionTypes'
 import { clone, SavedResponse } from './model'
 import { parseJsonTemplate } from './jsonTemplates'
 import { orderRequiredFirst, responseValue } from './requestSchema'

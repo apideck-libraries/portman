@@ -1,5 +1,5 @@
 import type { OpenCollection } from '@opencollection/types'
-import type { HttpRequest } from '@opencollection/types/dist/requests/http'
+import type { HttpRequest } from './openCollectionTypes'
 import { clone, PortmanCollection } from './model'
 
 // Write server variables as {{name}}, and leave names that are already written that way.

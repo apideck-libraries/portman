@@ -1,7 +1,7 @@
 import { requestValue, orderRequiredFirst } from './requestSchema'
 import { parseJsonTemplate } from './jsonTemplates'
 import { expandGeneratedArrays } from './schemaExamples'
-import type { HttpRequest } from '@opencollection/types/dist/requests/http'
+import type { HttpRequest } from './openCollectionTypes'
 
 // Restore OpenAPI serialization details that the upstream request converter omits.
 export function completeRequest(

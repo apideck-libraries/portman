@@ -87,18 +87,22 @@ export function evaluateAssertion(
   variables: Record<string, string> = {}
 ): AssertionResult {
   let passed = false
+  let failure = 'Assertion failed'
   try {
     switch (assertion.type) {
       case 'status':
+        failure = 'Expected status ' + assertion.code + ', received ' + response.status
         passed =
           assertion.code === '2xx'
             ? response.status >= 200 && response.status <= 299
             : response.status === assertion.code
         break
       case 'time':
+        failure = 'Expected response time below ' + assertion.maxMs + ' ms, received ' + response.elapsedMs + ' ms'
         passed = response.elapsedMs < assertion.maxMs
         break
       case 'header': {
+        failure = 'Header check failed: ' + assertion.header
         const name = assertion.header.toLowerCase()
         const key = Object.keys(response.headers).find(header => header.toLowerCase() === name)
         if (assertion.whenPresent && key === undefined)
@@ -111,6 +115,7 @@ export function evaluateAssertion(
         break
       }
       case 'body': {
+        failure = 'Response body check failed at ' + (assertion.path || '.')
         const { wildcard, values: selected } = valuesAtPath(response.body, assertion.path)
         const values =
           'match' in assertion
@@ -125,20 +130,27 @@ export function evaluateAssertion(
         break
       }
       case 'json':
+        failure = 'Response is not valid JSON'
         passed = response.body !== undefined
         break
       case 'empty':
+        failure = 'Expected an empty response body'
         passed = response.text.length === 0
         break
       case 'json-schema': {
+        failure = 'Response does not match the JSON schema'
         const validate = compileSchema(assertion.schema, assertion.unknownFormats)
         passed = response.body !== undefined && Boolean(validate(response.body))
+        if (!passed && validate.errors?.length) {
+          const error = validate.errors[0]
+          failure += ' at ' + (error.instancePath || '/') + ': ' + (error.message || 'validation failed')
+        }
         break
       }
     }
     return passed
       ? { name: assertion.name, passed }
-      : { name: assertion.name, passed, error: 'Assertion failed' }
+      : { name: assertion.name, passed, error: failure }
   } catch (error) {
     return { name: assertion.name, passed: false, error: (error as Error).message }
   }

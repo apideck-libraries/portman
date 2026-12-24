@@ -1,5 +1,5 @@
 import { createHash } from 'crypto'
-import type { HttpRequest } from '@opencollection/types/dist/requests/http'
+import type { HttpRequest } from './openCollectionTypes'
 import type { OpenCollection } from '@opencollection/types'
 import type { OpenAPIV2, OpenAPIV3 } from 'openapi-types'
 
