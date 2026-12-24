@@ -8,18 +8,16 @@ import {
 import * as Either from 'fp-ts/lib/Either'
 import fs from 'fs-extra'
 import { config as loadDotenv } from 'dotenv'
-import { NewmanRunOptions } from 'newman'
 import path from 'path'
 import { Collection, CollectionDefinition, Item, ItemGroup, Version } from 'postman-collection'
 import {
   CollectionWriter,
   IntegrationTestWriter,
   renamePostmanCollection,
-  runNewmanWith,
+  warnNewmanExternal,
   stripResponseExamples,
   TestSuite,
   VariationWriter,
-  writeNewmanEnv,
   writeRawReplacements
 } from './application'
 import { clearTmpDirectory, getConfig } from './lib'
@@ -38,7 +36,6 @@ import {
   ExportOptions,
   ExportResult,
   InputConverter,
-  NewmanExecutionAdapter,
   executePortmanCollection,
   NativeRunOptions,
   NativeRunReport,
@@ -193,7 +190,7 @@ export class Portman {
 
     // Existing integrations consume a Postman artifact at their boundary.
     const outputFile = this.collectionFile
-    if (this.options.runNewman || this.options.syncPostman) {
+    if (this.options.syncPostman) {
       const postman =
         format === 'postman' ? result : this.export({ format: 'postman', compatibility })
       this.portmanCollection = new Collection(postman.data as any).toJSON()
@@ -221,12 +218,7 @@ export class Portman {
           )
       }
       const artifact = { format: 'postman', file: this.collectionFile }
-      if (this.options.runNewman) {
-        await new NewmanExecutionAdapter(async input => {
-          this.collectionFile = input.file
-          await this.runNewmanSuite()
-        }).execute(artifact)
-      }
+      await this.runNewmanSuite()
       if (this.options.syncPostman) {
         await new PostmanPublishingAdapter(async input => {
           this.collectionFile = input.file
@@ -377,7 +369,6 @@ export class Portman {
     }
     await fs.ensureDir('./tmp/working/')
     await fs.ensureDir('./tmp/converted/')
-    await fs.ensureDir('./tmp/newman/')
 
     const configData = await getConfig(portmanConfigPath)
 
@@ -784,53 +775,9 @@ export class Portman {
   }
 
   async runNewmanSuite(): Promise<void> {
-    // --- Portman - Execute Newman tests
-    const {
-      consoleLine,
-      options: {
-        runNewman,
-        baseUrl,
-        newmanIterationData,
-        newmanRunOptions = {},
-        jsonReport,
-        oaLocal,
-        oaUrl,
-        localPostman
-      }
-    } = this
-
-    if (runNewman) {
-      const fileName = this?.portmanCollection?.info?.name || 'portman-collection'
-      const newmanEnvFile = `./tmp/newman/${fileName}-env.json`
-      writeNewmanEnv(this.portmanCollection, newmanEnvFile)
-
-      try {
-        console.log(terminalColor.green(consoleLine))
-        console.log(
-          `${terminalColor.cyan(' Run Newman against: ')} ${terminalColor.green(baseUrl)}`
-        )
-        console.log(terminalColor.green(consoleLine))
-
-        await runNewmanWith(
-          this.collectionFile,
-          newmanEnvFile,
-          newmanIterationData,
-          newmanRunOptions as Partial<NewmanRunOptions>,
-          {
-            jsonReport,
-            spec: oaLocal || oaUrl || localPostman,
-            baseUrl,
-            operationIdMap: this.oasParser?.operationIdMap,
-            separatorSymbol: this.config?.globals?.separatorSymbol
-          }
-        )
-      } catch (error) {
-        console.log(`\n`)
-        console.log(terminalColor.red(consoleLine))
-        console.log(terminalColor.red('Newman run failed with: '))
-        console.log(error?.message)
-        process.exit(1)
-      }
+    if (this.options.runNewman) {
+      warnNewmanExternal()
+      if (this.options.jsonReport) console.warn('Portman warning: jsonReport was not written.')
     }
   }
 

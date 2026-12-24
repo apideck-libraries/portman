@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-var-requires*/
 // yarn ts-node ./src/index.ts -l ./src/specs/crm.yml
 // yarn ts-node ./src/index.ts -u https://specs.apideck.com/crm.yml
-import { NewmanRunOptions } from 'newman'
 import { PortmanOptions } from 'types'
 import yargs from 'yargs'
 import { Portman } from './Portman'
@@ -54,7 +53,7 @@ require('dotenv').config()
     })
     .option('n', {
       alias: 'runNewman',
-      describe: 'Run Newman on newly created collection',
+      describe: 'Deprecated. Run Newman separately against the exported collection',
       type: 'boolean'
     })
     .option('checkTls', {
@@ -63,15 +62,15 @@ require('dotenv').config()
       type: 'boolean'
     })
     .option('newmanRunOptions', {
-      describe: 'JSON stringified object to pass options for configuring Newman',
+      describe: 'Deprecated Newman options, ignored by Portman',
       type: 'string'
     })
     .option('newmanOptionsFile', {
-      describe: 'Path/URL to Newman options file to pass options for configuring Newman',
+      describe: 'Deprecated Newman options file, ignored by Portman',
       type: 'string'
     })
     .option('jsonReport', {
-      describe: 'Write a machine-readable JSON report of the Newman run to this file path',
+      describe: 'Deprecated Newman report path, ignored by Portman',
       type: 'string'
     })
     .option('runPortman', {
@@ -226,36 +225,6 @@ require('dotenv').config()
         '\x1b[31m',
         'Portman CLI Config error - no such file or directory "' + options.cliOptionsFile + '"'
       )
-      process.exit(1)
-    }
-  }
-
-  cliOptions.newmanOptionsFile = options?.newmanOptionsFile
-    ? options.newmanOptionsFile
-    : cliOptions.newmanOptionsFile
-  if (cliOptions.newmanOptionsFile) {
-    try {
-      const newmanOptionsFilePath = cliOptions.newmanOptionsFile
-      cliOptions.newmanRunOptions = (await oaf.parseFile(
-        newmanOptionsFilePath
-      )) as unknown as NewmanRunOptions
-    } catch (err) {
-      console.error(
-        '\x1b[31m',
-        'Newman Options error - no such file or directory "' + options.newmanOptionsFile + '"'
-      )
-      process.exit(1)
-    }
-  }
-
-  if (options.newmanRunOptions) {
-    try {
-      const newmanRunOptionsArg = JSON.parse(options.newmanRunOptions as string)
-      options.newmanRunOptions = cliOptions?.newmanRunOptions
-        ? { ...(cliOptions.newmanRunOptions as NewmanRunOptions), ...newmanRunOptionsArg }
-        : newmanRunOptionsArg
-    } catch (error) {
-      console.error('\x1b[31m', 'Portman CLI Config error - newmanRunOptions: ' + error + '"')
       process.exit(1)
     }
   }
