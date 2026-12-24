@@ -1,4 +1,4 @@
-import chalk from 'chalk'
+import * as terminalColor from '../utils/terminalColors'
 import * as Either from 'fp-ts/lib/Either'
 import ora from 'ora'
 import { CollectionDefinition } from 'postman-collection'
@@ -285,7 +285,9 @@ export class PostmanApiService {
       } else {
         const errorData =
           error?.response?.data || error?.response || error?.toJSON?.() || error?.toString()
-        spinner.fail(chalk.red(`Upload to Postman Failed with status: ${responseStatusCode}`))
+        spinner.fail(
+          terminalColor.red(`Upload to Postman Failed with status: ${responseStatusCode}`)
+        )
         return JSON.stringify(
           { status: 'fail', data: respData !== undefined ? respData : errorData },
           null,
@@ -294,7 +296,7 @@ export class PostmanApiService {
       }
     } catch (error) {
       const err = error as RequestError
-      spinner.fail(chalk.red(`Upload to Postman Failed: ${responseStatusCode}`))
+      spinner.fail(terminalColor.red(`Upload to Postman Failed: ${responseStatusCode}`))
       spinner.clear()
       return JSON.stringify(
         {
@@ -378,7 +380,9 @@ export class PostmanApiService {
     } catch (error) {
       const err = error as RequestError
       spinner.fail(
-        chalk.red(`Upload to Postman Failed: ${responseStatusCode} - ${responseStatusMessage}`)
+        terminalColor.red(
+          `Upload to Postman Failed: ${responseStatusCode} - ${responseStatusMessage}`
+        )
       )
       spinner.clear()
       return JSON.stringify(
@@ -457,7 +461,7 @@ export class PostmanApiService {
       }
     } catch (error) {
       const err = error as RequestError
-      spinner.fail(chalk.red(`Delete from Postman Failed: ${responseStatusCode}`))
+      spinner.fail(terminalColor.red(`Delete from Postman Failed: ${responseStatusCode}`))
       spinner.clear()
       return JSON.stringify(
         {

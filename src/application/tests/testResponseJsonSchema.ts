@@ -5,7 +5,7 @@ import { additionalProperties, ContractTestConfig, GlobalConfig } from 'types'
 import traverse from 'neotraverse/legacy'
 import { OpenAPIV3 } from 'openapi-types'
 import Ajv from 'ajv'
-import chalk from 'chalk'
+import * as terminalColor from '../../utils/terminalColors'
 
 export const testResponseJsonSchema = (
   schemaValidation: ContractTestConfig | { enabled: boolean; additionalProperties?: boolean },
@@ -39,7 +39,7 @@ export const testResponseJsonSchema = (
     validJsonSchema = false
     // When invalid JSON schema, show a warning during conversion
     console.log(
-      chalk.red(
+      terminalColor.red(
         `schemaValidation skipped for[${pmOperation.method.toUpperCase()}]${split}${
           pmOperation.path
         }  ` + `${e.message}`

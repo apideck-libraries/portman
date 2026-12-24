@@ -1,4 +1,4 @@
-import chalk from 'chalk'
+import * as terminalColor from './terminalColors'
 
 export class PortmanError extends Error {
   public static render(error: Record<string, unknown>): void {
@@ -6,12 +6,12 @@ export class PortmanError extends Error {
 
     console.log(
       '😰',
-      chalk.yellow(`Portman Error:
+      terminalColor.yellow(`Portman Error:
     `)
     )
-    error?.error && console.log(chalk.red(error.error))
-    error?.detail && console.log(chalk.red(error.detail))
-    console.log(chalk.red(consoleLine))
+    error?.error && console.log(terminalColor.red(error.error))
+    error?.detail && console.log(terminalColor.red(error.detail))
+    console.log(terminalColor.red(consoleLine))
 
     process.exit(1)
   }

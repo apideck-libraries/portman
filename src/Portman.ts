@@ -1,4 +1,4 @@
-import chalk from 'chalk'
+import * as terminalColor from './utils/terminalColors'
 import {
   checkTls,
   formatTlsResult,
@@ -315,53 +315,65 @@ export class Portman {
     } = this
 
     // --- Portman - Show processing output
-    console.log(chalk.red(consoleLine))
+    console.log(terminalColor.red(consoleLine))
 
-    oaUrl && console.log(chalk`{cyan  Remote Url: } \t\t{green ${oaUrl}}`)
-    oaLocal && console.log(chalk`{cyan  Local Path: } \t\t{green ${oaLocal}}`)
-    output && console.log(chalk`{cyan  Output Path: } \t\t{green ${output}}`)
-    oaOutput && console.log(chalk`{cyan  OpenAPI Output Path: } \t{green ${oaOutput}}`)
+    oaUrl && console.log(`${terminalColor.cyan(' Remote Url: ')} \t\t${terminalColor.green(oaUrl)}`)
+    oaLocal &&
+      console.log(`${terminalColor.cyan(' Local Path: ')} \t\t${terminalColor.green(oaLocal)}`)
+    output &&
+      console.log(`${terminalColor.cyan(' Output Path: ')} \t\t${terminalColor.green(output)}`)
+    oaOutput &&
+      console.log(
+        `${terminalColor.cyan(' OpenAPI Output Path: ')} \t${terminalColor.green(oaOutput)}`
+      )
 
-    cliOptionsFile && console.log(chalk`{cyan  Portman CLI Config: } \t{green ${cliOptionsFile}}`)
+    cliOptionsFile &&
+      console.log(
+        `${terminalColor.cyan(' Portman CLI Config: ')} \t${terminalColor.green(cliOptionsFile)}`
+      )
     console.log(
-      chalk`{cyan  Portman Config: } \t{green ${
-        portmanConfigFile ? portmanConfigFile : 'portman-config.default.json'
-      }}`
+      `${terminalColor.cyan(' Portman Config: ')} \t${terminalColor.green(portmanConfigFile ? portmanConfigFile : 'portman-config.default.json')}`
     )
     console.log(
-      chalk`{cyan  Postman Config: } \t{green ${
-        postmanConfigFile ? postmanConfigFile : 'postman-config.default.json'
-      }}`
+      `${terminalColor.cyan(' Postman Config: ')} \t${terminalColor.green(postmanConfigFile ? postmanConfigFile : 'postman-config.default.json')}`
     )
 
-    filterFile && console.log(chalk`{cyan  Filter Config: } \t{green ${filterFile}}`)
+    filterFile &&
+      console.log(`${terminalColor.cyan(' Filter Config: ')} \t${terminalColor.green(filterFile)}`)
 
-    console.log(chalk`{cyan  Environment: } \t\t{green ${envFile}}`)
-    console.log(chalk`{cyan  Inject Tests: } \t{green ${includeTests}}`)
+    console.log(`${terminalColor.cyan(' Environment: ')} \t\t${terminalColor.green(envFile)}`)
+    console.log(`${terminalColor.cyan(' Inject Tests: ')} \t${terminalColor.green(includeTests)}`)
     bundleContractTests &&
-      console.log(chalk`{cyan  Bundle Tests: } \t{green ${bundleContractTests}}`)
-    console.log(chalk`{cyan  Run Newman: } \t\t{green ${!!runNewman}}`)
-    runNewman && jsonReport && console.log(chalk`{cyan  JSON Report: } \t\t{green ${jsonReport}}`)
+      console.log(
+        `${terminalColor.cyan(' Bundle Tests: ')} \t${terminalColor.green(bundleContractTests)}`
+      )
+    console.log(`${terminalColor.cyan(' Run Newman: ')} \t\t${terminalColor.green(!!runNewman)}`)
+    runNewman &&
+      jsonReport &&
+      console.log(`${terminalColor.cyan(' JSON Report: ')} \t\t${terminalColor.green(jsonReport)}`)
     console.log(
-      chalk`{cyan  Newman Iteration Data: }{green ${
-        newmanIterationData ? newmanIterationData : false
-      }}`
+      `${terminalColor.cyan(' Newman Iteration Data: ')}${terminalColor.green(newmanIterationData ? newmanIterationData : false)}`
     )
-    console.log(chalk`{cyan  Upload to Postman: } \t{green ${syncPostman}}  `)
+    console.log(
+      `${terminalColor.cyan(' Upload to Postman: ')} \t${terminalColor.green(syncPostman)}  `
+    )
 
-    collectionName && console.log(chalk`{cyan  OpenAPI title: } \t{green ${collectionName}}`)
+    collectionName &&
+      console.log(
+        `${terminalColor.cyan(' OpenAPI title: ')} \t${terminalColor.green(collectionName)}`
+      )
 
-    console.log(chalk.red(consoleLine))
+    console.log(terminalColor.red(consoleLine))
 
     if (ignoreCircularRefs) {
       console.log(
         '🙈',
-        chalk.red(
-          `Ignoring circular references in OpenAPI Spec. Response validation is disabled for invalid schemas!`
+        terminalColor.red(
+          'Ignoring circular references in OpenAPI Spec. Response validation is disabled for invalid schemas!'
         ),
         '🙈'
       )
-      console.log(chalk.red(consoleLine))
+      console.log(terminalColor.red(consoleLine))
     }
     await fs.ensureDir('./tmp/working/')
     await fs.ensureDir('./tmp/converted/')
@@ -376,9 +388,11 @@ export class Portman {
     const config = validate(configData.right as PortmanConfig)
 
     if (Either.isLeft(config)) {
-      console.log(chalk`{red  Invalid Portman Config: } \t\t{green ${portmanConfigPath}}`)
+      console.log(
+        `${terminalColor.red(' Invalid Portman Config: ')} \t\t${terminalColor.green(portmanConfigPath)}`
+      )
       console.log(config.left)
-      console.log(chalk.red(consoleLine))
+      console.log(terminalColor.red(consoleLine))
       process.exit(1)
     } else {
       this.config = config.right
@@ -389,15 +403,15 @@ export class Portman {
     const { consoleLine, collectionFile } = this
 
     await clearTmpDirectory()
-    console.log(chalk.green(consoleLine))
+    console.log(terminalColor.green(consoleLine))
 
     console.log(
       '🚀',
-      chalk`{cyan Collection written to:} {green ${collectionFile}}`,
+      `${terminalColor.cyan('Collection written to:')} ${terminalColor.green(collectionFile)}`,
       '🚀'
     )
 
-    console.log(chalk.green(consoleLine))
+    console.log(terminalColor.green(consoleLine))
 
     // Display warning
     this.displayMissingTargets(this.testSuite.track)
@@ -760,13 +774,13 @@ export class Portman {
 
     const color =
       result.status === 'ready'
-        ? chalk.green
+        ? terminalColor.green
         : result.status === 'unknown' || result.status === 'skipped'
-          ? chalk.yellow
-          : chalk.red
-    console.log(chalk.green(consoleLine))
-    console.log(chalk`{cyan  Post-quantum TLS: } ${color(formatTlsResult(result))}`)
-    console.log(chalk.green(consoleLine))
+          ? terminalColor.yellow
+          : terminalColor.red
+    console.log(terminalColor.green(consoleLine))
+    console.log(`${terminalColor.cyan(' Post-quantum TLS: ')} ${color(formatTlsResult(result))}`)
+    console.log(terminalColor.green(consoleLine))
   }
 
   async runNewmanSuite(): Promise<void> {
@@ -791,9 +805,11 @@ export class Portman {
       writeNewmanEnv(this.portmanCollection, newmanEnvFile)
 
       try {
-        console.log(chalk.green(consoleLine))
-        console.log(chalk`{cyan  Run Newman against: } {green ${baseUrl}}`)
-        console.log(chalk.green(consoleLine))
+        console.log(terminalColor.green(consoleLine))
+        console.log(
+          `${terminalColor.cyan(' Run Newman against: ')} ${terminalColor.green(baseUrl)}`
+        )
+        console.log(terminalColor.green(consoleLine))
 
         await runNewmanWith(
           this.collectionFile,
@@ -810,8 +826,8 @@ export class Portman {
         )
       } catch (error) {
         console.log(`\n`)
-        console.log(chalk.red(consoleLine))
-        console.log(chalk.red(`Newman run failed with: `))
+        console.log(terminalColor.red(consoleLine))
+        console.log(terminalColor.red('Newman run failed with: '))
         console.log(error?.message)
         process.exit(1)
       }
@@ -857,11 +873,11 @@ export class Portman {
       response = await this.postmanSyncService.sync()
     } catch (error) {
       console.log(`\n`)
-      console.log(chalk.red(consoleLine))
-      console.log(chalk.red(`Postman sync failed with: `))
-      console.log('😰', chalk.yellow(error?.message || error))
+      console.log(terminalColor.red(consoleLine))
+      console.log(terminalColor.red('Postman sync failed with: '))
+      console.log('😰', terminalColor.yellow(error?.message || error))
 
-      console.log(chalk.red(consoleLine))
+      console.log(terminalColor.red(consoleLine))
       process.exit(1)
     }
 
@@ -871,35 +887,27 @@ export class Portman {
     if (status === 'success') {
       this.postmanSyncService?.postmanWorkspaceName &&
         console.log(
-          chalk`{cyan    -> Postman Workspace: }{green ${this.postmanSyncService?.postmanWorkspaceName}}`
+          `${terminalColor.cyan('   -> Postman Workspace: ')}${terminalColor.green(this.postmanSyncService?.postmanWorkspaceName)}`
         )
       console.log(
-        chalk`{cyan    -> Postman Name: } \t {green ${
-          data?.collection?.name || this.postmanSyncService?.collectionName
-        }}`
+        `${terminalColor.cyan('   -> Postman Name: ')} \t ${terminalColor.green(data?.collection?.name || this.postmanSyncService?.collectionName)}`
       )
       console.log(
-        chalk`{cyan    -> Postman UID: } \t {green ${
-          data?.collection?.uid || this.postmanSyncService.postmanUid
-        }}`
+        `${terminalColor.cyan('   -> Postman UID: ')} \t ${terminalColor.green(data?.collection?.uid || this.postmanSyncService.postmanUid)}`
       )
     }
 
     if (status === 'fail') {
       console.log(
-        chalk`{red    -> Postman Name: } \t${
-          portmanCollection?.info?.name || this.postmanSyncService?.collectionName
-        }`
+        `${terminalColor.red('   -> Postman Name: ')} \t${portmanCollection?.info?.name || this.postmanSyncService?.collectionName}`
       )
       console.log(
-        chalk`{red    -> Postman UID: } \t${
-          data?.collection?.uid || this.postmanSyncService.postmanUid
-        }`
+        `${terminalColor.red('   -> Postman UID: ')} \t${data?.collection?.uid || this.postmanSyncService.postmanUid}`
       )
 
       console.log(data?.error)
       console.log(`\n`)
-      console.log(chalk.red(consoleLine))
+      console.log(terminalColor.red(consoleLine))
       process.exit(1)
     }
   }
@@ -920,17 +928,19 @@ export class Portman {
 
     if (uniqueOperationIds.length > 0 || uniqueOperations.length > 0) {
       console.log(
-        chalk.yellow(`WARNING: The following targets are missing from the OpenAPI specification.`)
+        terminalColor.yellow(
+          'WARNING: The following targets are missing from the OpenAPI specification.'
+        )
       )
       if (uniqueOperationIds.length > 0) {
         const idsList = uniqueOperationIds.join(', ')
-        console.log(chalk.yellow(`operationId:\t\t${idsList}`))
+        console.log(terminalColor.yellow(`operationId:\t\t${idsList}`))
       }
       if (uniqueOperations.length > 0) {
         const opsList = uniqueOperations.join(', ')
-        console.log(chalk.yellow(`openApiOperation:\t${opsList}`))
+        console.log(terminalColor.yellow(`openApiOperation:\t${opsList}`))
       }
-      console.log(chalk.yellow(consoleLine))
+      console.log(terminalColor.yellow(consoleLine))
     }
   }
 }

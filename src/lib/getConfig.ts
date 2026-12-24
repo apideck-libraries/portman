@@ -1,4 +1,4 @@
-import chalk from 'chalk'
+import * as terminalColor from '../utils/terminalColors'
 import * as Either from 'fp-ts/lib/Either'
 import fs from 'fs-extra'
 import path from 'path'
@@ -17,7 +17,7 @@ export const getConfig = async (
   }
 
   if (Object.entries(config).length === 0) {
-    console.log(chalk.red(`Portman config file not provided.`))
+    console.log(terminalColor.red(`Portman config file not provided.`))
   }
 
   // Dereference config

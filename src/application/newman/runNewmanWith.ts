@@ -1,4 +1,4 @@
-import chalk from 'chalk'
+import * as terminalColor from '../../utils/terminalColors'
 import newman, { NewmanRunOptions } from 'newman'
 import path from 'path'
 import { changeCase } from 'openapi-format'
@@ -58,29 +58,29 @@ export const runNewmanWith = async (
           try {
             const { jsonReport, ...context } = reportOptions
             writeJsonReport(jsonReport, buildJsonReport(summary, context, err))
-            console.log(chalk.green(`JSON report written to ${jsonReport}`))
+            console.log(terminalColor.green(`JSON report written to ${jsonReport}`))
           } catch (reportError) {
-            console.error(chalk.red(`Unable to write JSON report: ${reportError?.message}`))
+            console.error(terminalColor.red(`Unable to write JSON report: ${reportError?.message}`))
           }
         }
 
         if (hasError || hasFailures) {
-          console.error(chalk.red('Collection run encountered failures.'))
+          console.error(terminalColor.red('Collection run encountered failures.'))
           if (err) {
-            console.error(chalk.red(err.message))
+            console.error(terminalColor.red(err.message))
           }
           if (summary?.error) {
-            console.error(chalk.red(summary.error.message))
+            console.error(terminalColor.red(summary.error.message))
           }
           if (hasFailures) {
             console.error(
-              chalk.red(`Failed assertions: ${assertionFailures}; Failures: ${runFailures}`)
+              terminalColor.red(`Failed assertions: ${assertionFailures}; Failures: ${runFailures}`)
             )
           }
           // Reject instead of exiting; caller decides process exit code
           reject(err || summary?.error || new Error('Newman run failed with test failures'))
         } else {
-          console.log(chalk.green('Collection run completed.'))
+          console.log(terminalColor.green('Collection run completed.'))
           resolve()
         }
       })
