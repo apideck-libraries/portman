@@ -1,6 +1,7 @@
 import type { NativeRequestResult, NativeRunReport, NativeRunOptions } from './nativeRunner'
 
 type WriteLine = (line: string) => void
+type SummaryTable = Record<string, { Total: number; Passed: number; Failed: number }>
 
 /** CLI reporting is opt-in so library execution remains quiet. */
 export function nativeCliReporter(
@@ -34,30 +35,23 @@ function label(request: NativeRequestResult): string {
   return '[' + request.method + '] ' + request.name
 }
 
-export function printNativeSummary(report: NativeRunReport, write: WriteLine = console.log): void {
+export function printNativeSummary(
+  report: NativeRunReport,
+  write: WriteLine = console.log,
+  table: (rows: SummaryTable) => void = console.table
+): void {
   const { summary, requests } = report
   const responses = requests.filter(request => request.status !== undefined)
   const elapsed = responses.reduce((total, request) => total + request.elapsedMs, 0)
-  const rows = [
-    ['Requests', summary.requests, summary.passed, summary.failed],
-    [
-      'Assertions',
-      summary.assertions,
-      summary.assertions - summary.failedAssertions,
-      summary.failedAssertions
-    ]
-  ]
   write('\nPortman native run: ' + report.collection)
-  write('  ' + ' '.repeat(12) + 'Total'.padStart(7) + 'Passed'.padStart(8) + 'Failed'.padStart(8))
-  for (const [name, total, passed, failed] of rows) {
-    write(
-      '  ' +
-        String(name).padEnd(12) +
-        String(total).padStart(7) +
-        String(passed).padStart(8) +
-        String(failed).padStart(8)
-    )
-  }
+  table({
+    Requests: { Total: summary.requests, Passed: summary.passed, Failed: summary.failed },
+    Assertions: {
+      Total: summary.assertions,
+      Passed: summary.assertions - summary.failedAssertions,
+      Failed: summary.failedAssertions
+    }
+  })
   write('  Total response time: ' + elapsed + ' ms')
   write(
     '  Average response time: ' +

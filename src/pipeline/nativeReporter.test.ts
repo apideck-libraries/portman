@@ -69,8 +69,12 @@ it('reports requests as they complete and summarizes named failures', async () =
     'Expected status 404, received 200'
   )
   const summary: string[] = []
-  printNativeSummary(report, line => summary.push(line))
-  expect(summary.join('\n')).toContain('Assertions')
+  const table = jest.fn()
+  printNativeSummary(report, line => summary.push(line), table)
+  expect(table).toHaveBeenCalledWith({
+    Requests: { Total: 3, Passed: 1, Failed: 2 },
+    Assertions: { Total: 2, Passed: 1, Failed: 1 }
+  })
   expect(summary.join('\n')).toContain(report.requests[1].assertions[0].name)
   expect(summary.join('\n')).toContain('Expected status 404, received 200')
   expect(summary.join('\n')).toContain('HTTP request failed')
@@ -112,7 +116,8 @@ it('summarizes response times without counting requests that received no respons
         }
       ]
     },
-    line => lines.push(line)
+    line => lines.push(line),
+    () => undefined
   )
   expect(lines).toContain('  Total response time: 60 ms')
   expect(lines).toContain('  Average response time: 30.0 ms')
