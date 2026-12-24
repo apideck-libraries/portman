@@ -1,4 +1,10 @@
 import chalk from 'chalk'
+import {
+  checkTls,
+  formatTlsResult,
+  resolveTlsTarget,
+  TlsCheckResult
+} from './application/tls/checkTls'
 import * as Either from 'fp-ts/lib/Either'
 import fs from 'fs-extra'
 import { NewmanRunOptions } from 'newman'
@@ -69,6 +75,7 @@ export class Portman {
     this.injectIntegrationTests()
     this.moveContractTestsToFolder()
     this.writePortmanCollectionToFile()
+    await this.checkTlsSuite()
     await this.runNewmanSuite()
     await this.syncCollectionToPostman()
 
@@ -115,7 +122,8 @@ export class Portman {
         bundleContractTests,
         runNewman,
         newmanIterationData,
-        syncPostman
+        syncPostman,
+        jsonReport
       }
     } = this
 
@@ -146,6 +154,7 @@ export class Portman {
     bundleContractTests &&
       console.log(chalk`{cyan  Bundle Tests: } \t{green ${bundleContractTests}}`)
     console.log(chalk`{cyan  Run Newman: } \t\t{green ${!!runNewman}}`)
+    runNewman && jsonReport && console.log(chalk`{cyan  JSON Report: } \t\t{green ${jsonReport}}`)
     console.log(
       chalk`{cyan  Newman Iteration Data: }{green ${
         newmanIterationData ? newmanIterationData : false
@@ -563,11 +572,39 @@ export class Portman {
     }
   }
 
+  async checkTlsSuite(): Promise<void> {
+    // --- Portman - Post-quantum TLS check of the base URL
+    if (!this.options.checkTls) return
+    const { consoleLine } = this
+    const target = resolveTlsTarget(this.options.baseUrl, this.oasParser?.oas)
+    const result: TlsCheckResult =
+      'skipped' in target ? { status: 'skipped', reason: target.skipped } : await checkTls(target)
+
+    const color =
+      result.status === 'ready'
+        ? chalk.green
+        : result.status === 'unknown' || result.status === 'skipped'
+          ? chalk.yellow
+          : chalk.red
+    console.log(chalk.green(consoleLine))
+    console.log(chalk`{cyan  Post-quantum TLS: } ${color(formatTlsResult(result))}`)
+    console.log(chalk.green(consoleLine))
+  }
+
   async runNewmanSuite(): Promise<void> {
     // --- Portman - Execute Newman tests
     const {
       consoleLine,
-      options: { runNewman, baseUrl, newmanIterationData, newmanRunOptions = {} }
+      options: {
+        runNewman,
+        baseUrl,
+        newmanIterationData,
+        newmanRunOptions = {},
+        jsonReport,
+        oaLocal,
+        oaUrl,
+        localPostman
+      }
     } = this
 
     if (runNewman) {
@@ -584,7 +621,14 @@ export class Portman {
           this.collectionFile,
           newmanEnvFile,
           newmanIterationData,
-          newmanRunOptions as Partial<NewmanRunOptions>
+          newmanRunOptions as Partial<NewmanRunOptions>,
+          {
+            jsonReport,
+            spec: oaLocal || oaUrl || localPostman,
+            baseUrl,
+            operationIdMap: this.oasParser?.operationIdMap,
+            separatorSymbol: this.config?.globals?.separatorSymbol
+          }
         )
       } catch (error) {
         console.log(`\n`)

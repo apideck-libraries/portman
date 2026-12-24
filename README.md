@@ -120,8 +120,10 @@ Options:
  --output, -o               Write the Postman collection to an output file                                   [string]
  --oaOutput                 Write the (filtered) OpenAPI file to an output file                              [string]
  --runNewman, -n            Run Newman on newly created collection                                           [boolean]
+ --checkTls                 Test the base URL for post-quantum TLS key exchange (X25519MLKEM768)            [boolean]
  --newmanRunOptions         JSON stringified object to pass options for configuring Newman                   [string]
  --newmanOptionsFile        Path/URL to Newman options file to pass options for configuring Newman           [string]
+ --jsonReport               Write a machine-readable JSON report of the Newman run to this file path          [string]
  --newmanIterationData, -d  Iteration data to run Newman with newly created collection                       [string]
  --localPostman             Use local Postman collection, skips OpenAPI conversion                           [string]
  --syncPostman              Upload generated collection to Postman (default: false)                          [boolean]
@@ -177,6 +179,8 @@ portman --init
 ```
 
 The `init` option will help you to configure the cliConfig options and put the default config, env file in place to kick-start the usage of Portman.
+
+The `init` option is interactive and needs a terminal (TTY). In non-interactive environments (CI, scripts, AI agents) `portman --init` exits with code 1; configure Portman with `--cliOptionsFile` or CLI flags instead.
 
 ###### Pass in the remotely hosted spec
 
@@ -300,6 +304,95 @@ portman -u https://specs.apideck.com/crm.yml -c ./tmp/crm/portman-config.json --
 ```
 
 For more details, review the [cli-options example](https://github.com/apideck-libraries/portman/tree/main/examples/cli-options).
+
+###### Check the base URL for post-quantum TLS
+
+Use `--checkTls` to test if the API server accepts post-quantum key exchange. Portman takes the `--baseUrl`, or else
+the first `servers` URL of the spec (with the default values of its variables), and opens a TLS 1.3 handshake that
+offers one hybrid group at a time: `X25519MLKEM768`, `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`.
+
+```
+portman -l ./tmp/specs/crm.yml --checkTls
+```
+
+```
+ Post-quantum TLS:  ready (api.example.com): TLSv1.3, X25519MLKEM768
+ Post-quantum TLS:  not ready (api.example.com): TLS 1.3 with classical key exchange only (X25519). Turn on X25519MLKEM768
+ Post-quantum TLS:  not ready (api.example.com): TLSv1.2 (prime256v1). Post-quantum key exchange needs TLS 1.3
+```
+
+Why: traffic that is sent today with classical key exchange can be recorded now and decrypted later, when an attack
+becomes practical. In December 2026 the NSA advised organisations to move to post-quantum cryptography immediately
+([CNN, 3 December 2026](https://edition.cnn.com/2026/12/03/business/encryption-threat-post-quantum-computing-intl)).
+
+- The check is informational. It does not change the exit code.
+- A timeout gives `unknown`, never `not ready`.
+- The check needs a Node build with OpenSSL 3.5 or later (Node 22.20+ or 24.5+). An older build gives `unknown`.
+- The check connects directly and does not use `HTTPS_PROXY`. On a network that allows outbound traffic only through a
+  proxy, the result is probably `unknown`.
+- It tests the key exchange of the host that the client reaches. Behind a CDN, that is the CDN, not the origin server.
+  It does not test certificates or signatures.
+- It skips `http` URLs, relative server URLs and base URLs that are Postman variables. Set `--baseUrl` for those.
+
+###### Write a JSON report of the Newman run
+
+Use `--jsonReport <path>` together with `--runNewman` to write a machine-readable report of the Newman run. The report is
+meant for CI tooling and AI coding agents: every failure is mapped back to the OpenAPI operation and Portman test type, so
+there is no need to parse the Newman CLI output.
+
+```
+portman -l ./tmp/specs/crm.yml -b http://localhost:3050 --runNewman --jsonReport ./tmp/newman/report.json
+```
+
+The option can also be set in the [CLI options file](#pass-all-cli-options-as-jsonyaml-file) as `"jsonReport": "./tmp/newman/report.json"`.
+
+The report is written on success and on failure, before Portman exits. The exit code does not change: a run with
+failures still exits with code `1`. The report is only written to a file; stdout is shared with the Newman CLI reporter.
+
+Example report:
+
+```json
+{
+  "version": 1,
+  "portmanVersion": "1.35.2",
+  "spec": "./tmp/specs/crm.yml",
+  "baseUrl": "http://localhost:3050",
+  "startedAt": "2026-10-31T17:11:29.860Z",
+  "finishedAt": "2026-10-31T17:11:29.969Z",
+  "summary": { "requests": 2, "assertions": 8, "failedAssertions": 1, "failures": 1, "passed": false },
+  "runError": null,
+  "failures": [
+    {
+      "request": "Get lead",
+      "method": "GET",
+      "url": "http://localhost:3050/crm/leads/123",
+      "openApiOperation": "GET::/crm/leads/{id}",
+      "openApiOperationId": "leadsOne",
+      "variation": false,
+      "failureType": "assertion",
+      "assertion": "[GET]::/crm/leads/:id - Schema is valid",
+      "testType": "schemaValidation",
+      "message": "expected data to satisfy schema but found following errors: \ndata.name should be string",
+      "response": { "status": 200, "responseTime": 3, "body": "{\"id\":\"123\",\"name\":42}", "bodyTruncated": false }
+    }
+  ]
+}
+```
+
+| Field                            | Description                                                                                                                                                                            |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                        | Report format version. It is only increased for breaking changes; new fields can be added without a version change.                                                                    |
+| `summary.passed`                 | `true` when there are no failures and no run error.                                                                                                                                    |
+| `runError`                       | Error that stopped the Newman run, if any.                                                                                                                                             |
+| `failures[].failureType`         | `assertion`, `requestError` (e.g. connection refused), `scriptError` or `other`.                                                                                                       |
+| `failures[].openApiOperation`    | The OpenAPI operation as `METHOD::/path`, the same notation used for `openApiOperation` targeting in the Portman config.                                                               |
+| `failures[].openApiOperationId`  | The OpenAPI `operationId`, when the spec defines one.                                                                                                                                  |
+| `failures[].testType`            | For assertions: `schemaValidation`, `statusSuccess`, `statusCode`, `contentType`, `jsonBody`, `headersPresent`, `responseTime`, `content`, `variation` or `unknown` (custom tests).  |
+| `failures[].variation`           | `true` when the request is part of the Portman variation tests.                                                                                                                        |
+| `failures[].response.body`       | Response body, truncated to 4096 characters (`bodyTruncated` indicates truncation).                                                                                                    |
+
+TIP: Newman stops at the first failure by default (`abortOnFailure`). To collect all failures in the report, pass
+`--newmanRunOptions '{"abortOnFailure": false}'`.
 
 NOTE: Newman is set to ignore redirects to allow for testing redirect response codes. If you are running collections within Postman UI, you'll need to ensure Postman is set to the same, or your redirect tests will fail.
 
@@ -860,6 +953,20 @@ The goal of Portman is to drive API automation by 'porting' a static OpenAPI doc
 Portman is a valuable tool in any OpenAPI workflow, for local development or as part of a CI/CD automation pipeline.
 
 Credits for this package for the hard work of [Nick Lloyd](https://github.com/nicklloyd) and [Tim Haselaars](https://github.com/thim81).
+
+# Related projects
+
+Open-source tools from the Portman maintainers that fit around it:
+
+- [openapi-format](https://github.com/thim81/openapi-format): format, sort and filter OpenAPI documents. Portman uses it for its filtering options.
+- [postman-to-k6](https://github.com/apideck-libraries/postman-to-k6): convert the Postman collection Portman generates into a k6 load test. See the [postman-to-k6 example](./examples/postman-to-k6).
+- [Inspectr](https://github.com/inspectr-hq/inspectr): inspect API requests, MCP server calls and webhook events while you debug.
+
+For AI coding agents:
+
+- **Docs MCP server:** `https://getportman.com/mcp` gives agents the Portman docs, config templates and comparisons (`claude mcp add --transport http portman-docs https://getportman.com/mcp`).
+- **Agent skill:** `npx skills add apideck/api-skills --skill apideck-portman`.
+- **Config schema:** `https://getportman.com/schema/portman-config.json` for editor and agent validation.
 
 # Future ideas
 
