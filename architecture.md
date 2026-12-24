@@ -63,6 +63,19 @@ See [the input converter](src/pipeline/input/openapi.ts), [the model](src/pipeli
 
 Enrichment applies configuration to a copy of the base collection. It can overwrite request values, add contract and content checks, generate variations and integration requests, and define variable assignments. Keeping assertions as structured data lets each output plugin choose how to represent them. Repeated enrichment starts from the base collection.
 
+The [enrichment coordinator](src/pipeline/core/enrich.ts) preserves the order of these stages. Feature implementations live under `src/pipeline/core/`.
+
+```text
+overwrites/     Request headers, query and path parameters, base URL, body and security
+tests/          Contract and content assertions
+variables/      Variable assignments
+variations/     Variation generation and expansion
+integrations/   Integration flow generation
+globals/        Collection settings, replacements and ordering
+```
+
+For example, [overwriteRequestBaseUrl](src/pipeline/core/overwrites/overwriteRequestBaseUrl.ts) handles base URL changes, and [applyOverwrites](src/pipeline/core/overwrites/applyOverwrites.ts) coordinates the individual request updates.
+
 See [the enrichment engine](src/pipeline/core/enrich.ts) and [the assertion renderer](src/pipeline/generators/render.ts).
 
 ## Export and compatibility
