@@ -14,6 +14,6 @@ An empty OpenAPI security alternative, such as `security: [{}, {bearer: []}]`, p
 
 ## Focused regression tests
 
-`src/pipeline/regressions.test.ts` covers overwrite defaults and templates, bearer variables, public authentication, folder ordering, wildcard checks, read-only request fields, descriptions, unmatched contract responses and stable request IDs. `src/__tests__/CliPipelineOptions.test.ts` exercises options files and explicit CLI overrides.
+`src/pipeline/tests/regressions.test.ts` covers overwrite defaults and templates, bearer variables, public authentication, folder ordering, wildcard checks, read-only request fields, descriptions, unmatched contract responses and stable request IDs. `src/__tests__/CliPipelineOptions.test.ts` exercises options files and explicit CLI overrides.
 
 Run the comparisons with `npx jest --ci --runInBand src/__tests__/ExamplesPipelineParity.test.ts`.

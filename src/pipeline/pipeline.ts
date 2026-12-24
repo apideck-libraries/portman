@@ -10,14 +10,14 @@ import {
   OperationReference,
   OutputPlugin,
   PortmanCollection
-} from './model'
-import { enrichCollection } from './enrich'
-import { BrunoOpenApiConverter, validateOpenCollection } from './openapi'
-import { OpenCollectionPlugin, PostmanPlugin } from './plugins'
-import { BrunoPlugin } from './bruno'
-import { HttpPlugin } from './http'
-import { repairMediaTypes } from './mediaTypes'
-import type { CompatibilityIssue } from './model'
+} from './core/model'
+import { enrichCollection } from './core/enrich'
+import { BrunoOpenApiConverter, validateOpenCollection } from './input/openapi'
+import { OpenCollectionPlugin, PostmanPlugin } from './generators/plugins'
+import { BrunoPlugin } from './generators/bruno'
+import { HttpPlugin } from './generators/http'
+import { repairMediaTypes } from './input/mediaTypes'
+import type { CompatibilityIssue } from './core/model'
 
 export class CollectionPipeline {
   private document?: OpenApiDocument

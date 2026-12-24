@@ -46,9 +46,13 @@ import {
   PortmanCollection
 } from './pipeline'
 import type { OpenCollection } from '@opencollection/types'
-import { writeOpenCollection } from './pipeline/plugins'
-import { writeBrunoCollection, BrunoArtifact } from './pipeline/bruno'
-import { nativeCliReporter, printNativeBanner, printNativeSummary } from './pipeline/nativeReporter'
+import { writeOpenCollection } from './pipeline/generators/plugins'
+import { writeBrunoCollection, BrunoArtifact } from './pipeline/generators/bruno'
+import {
+  nativeCliReporter,
+  printNativeBanner,
+  printNativeSummary
+} from './pipeline/execution/nativeReporter'
 
 export class Portman {
   config: PortmanConfig

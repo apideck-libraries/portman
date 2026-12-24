@@ -31,13 +31,31 @@ flowchart TD
 
 The diagram shows the OpenCollection pipeline. The CLI currently defaults to the legacy pipeline, which generates and modifies Postman collections directly. Select `--pipeline opencollection` to use the flow above. Postman is still the default export format.
 
+## Code layout
+
+The OpenCollection pipeline lives under `src/pipeline`.
+
+```text
+src/pipeline/
+  input/       OpenAPI conversion, request details and example generation
+  core/        Portman models, enrichment, identities and shared utilities
+  generators/  Postman, OpenCollection, Bruno and .http output plugins
+  execution/   Native HTTP runner, assertions and CLI reporting
+  adapters/    Boundaries for external execution and publishing
+  tests/       Pipeline, parity and regression tests
+  pipeline.ts  Stage orchestration and plugin registration
+  index.ts     Public pipeline exports
+```
+
+The generator layer renders the core model for each output format. The execution layer can also run the model directly. The root pipeline entry point continues to export the public interfaces and classes.
+
 ## Inputs and conversion
 
 OpenAPI supplies the contract, including operations, schemas, authentication and servers. `BrunoOpenApiConverter` uses Bruno's converters to create an OpenCollection request model, then restores or normalizes details needed by Portman. Bruno-specific models stay inside the converter and output adapter.
 
 An existing OpenCollection can also be loaded directly. It is validated against the OpenCollection schema. Optional source references associate its requests with OpenAPI operations. Contract, variation and integration tests require an OpenAPI document. Requests without source references can still be enriched where the configuration does not require the contract.
 
-See [the input converter](src/pipeline/openapi.ts), [the model](src/pipeline/model.ts) and [the pipeline](src/pipeline/pipeline.ts).
+See [the input converter](src/pipeline/input/openapi.ts), [the model](src/pipeline/core/model.ts) and [the pipeline](src/pipeline/pipeline.ts).
 
 ## Internal model and enrichment
 
@@ -45,7 +63,7 @@ See [the input converter](src/pipeline/openapi.ts), [the model](src/pipeline/mod
 
 Enrichment applies configuration to a copy of the base collection. It can overwrite request values, add contract and content checks, generate variations and integration requests, and define variable assignments. Keeping assertions as structured data lets each output plugin choose how to represent them. Repeated enrichment starts from the base collection.
 
-See [the enrichment engine](src/pipeline/enrich.ts) and [the assertion renderer](src/pipeline/render.ts).
+See [the enrichment engine](src/pipeline/core/enrich.ts) and [the assertion renderer](src/pipeline/generators/render.ts).
 
 ## Export and compatibility
 
@@ -53,7 +71,7 @@ Output plugins consume the enriched model and return data plus a conversion repo
 
 Strict compatibility is the default. Unsupported assertions produce errors unless `--compatibility warn` is selected, in which case omitted assertions are recorded in the conversion report. Other unsupported capabilities can still be errors. Custom scripts may be runtime-specific and are reported accordingly.
 
-See [the output plugins](src/pipeline/plugins.ts), [the Bruno adapter](src/pipeline/bruno.ts) and [the HTTP adapter](src/pipeline/http.ts).
+See [the output plugins](src/pipeline/generators/plugins.ts), [the Bruno adapter](src/pipeline/generators/bruno.ts) and [the HTTP adapter](src/pipeline/generators/http.ts).
 
 ## Execution and reporting
 
@@ -61,7 +79,7 @@ The native runner executes the enriched model directly using HTTP requests. It e
 
 The native runner rejects unsupported runtime scripts, authentication and request settings. An HTTP status alone does not fail a request unless an assertion checks it. Newman is no longer bundled. Export a Postman collection and run Newman separately. Bruno execution also happens outside Portman. Postman synchronization is an optional publishing step.
 
-See [the native runner](src/pipeline/nativeRunner.ts), [the native assertions](src/pipeline/nativeAssertions.ts) and [the CLI reporter](src/pipeline/nativeReporter.ts).
+See [the native runner](src/pipeline/execution/nativeRunner.ts), [the native assertions](src/pipeline/execution/nativeAssertions.ts) and [the CLI reporter](src/pipeline/execution/nativeReporter.ts).
 
 ## Library entry points
 
