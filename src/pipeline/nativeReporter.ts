@@ -94,7 +94,7 @@ export function printNativeSummary(
   ])
   if (failures.length) {
     write('\nFailures')
-    failures.forEach((failure, index) => write('\n  ' + (index + 1) + '. ' + failure))
+    failures.forEach((failure, index) => write('  ' + (index + 1) + '. ' + failure))
   }
   write('')
 }

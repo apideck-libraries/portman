@@ -136,7 +136,9 @@ it('reports requests as they complete and summarizes named failures', async () =
   expect(summary.join('\n')).toContain(report.requests[1].assertions[0].name)
   expect(summary.join('\n')).toContain('Expected status 404, received 200')
   expect(summary.join('\n')).toContain('HTTP request failed')
-  expect(summary.filter(line => /^\n {2}\d+\./.test(line))).toHaveLength(2)
+  const failureLines = summary.filter(line => /^ {2}\d+\./.test(line))
+  expect(failureLines).toHaveLength(2)
+  expect(summary.indexOf(failureLines[1])).toBe(summary.indexOf(failureLines[0]) + 1)
   expect(summary[summary.length - 1]).toBe('')
 })
 
