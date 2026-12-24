@@ -1,6 +1,6 @@
 import * as terminalColor from '../utils/terminalColors'
 import * as Either from 'fp-ts/lib/Either'
-import ora from 'ora'
+import { startProgress } from '../utils/progress'
 import { CollectionDefinition } from 'postman-collection'
 
 type RequestConfig = {
@@ -93,13 +93,10 @@ export class PostmanApiService {
 
   private async request<T = unknown>(
     config: RequestConfig,
-    spinner?: {
-      onRequest?: () => void
+    progress?: {
       onResponse?: (statusCode: number) => void
     }
   ): Promise<RequestResult> {
-    spinner?.onRequest?.()
-
     let response: Response
     try {
       response = await fetch(config.url, {
@@ -111,7 +108,7 @@ export class PostmanApiService {
       throw this.normalizeNetworkError(error)
     }
 
-    spinner?.onResponse?.(response.status)
+    progress?.onResponse?.(response.status)
 
     const data = await this.parseResponseData(response)
 
@@ -248,13 +245,7 @@ export class PostmanApiService {
       body: data
     } as RequestConfig
 
-    const spinner = ora({
-      prefixText: ' ',
-      text: 'Creating collection in Postman ...\n'
-    })
-
-    // Start Spinner
-    spinner.start()
+    const progress = startProgress('Creating collection in Postman...')
     let responseStatusCode: number | string | undefined
 
     try {
@@ -263,11 +254,7 @@ export class PostmanApiService {
 
       try {
         response = await this.request(config, {
-          onRequest: () => {
-            spinner.text = `Executing Request. Waiting on response...\n`
-          },
           onResponse: statusCode => {
-            spinner.text = `Response Received: ${statusCode}\n`
             responseStatusCode = statusCode
           }
         })
@@ -280,12 +267,12 @@ export class PostmanApiService {
       const respData = response?.data
 
       if (typeof responseStatusCode === 'number' && responseStatusCode < 300) {
-        spinner.succeed('Upload to Postman Success')
+        progress.succeed('Upload to Postman Success')
         return JSON.stringify({ status: 'success', data: respData }, null, 2)
       } else {
         const errorData =
           error?.response?.data || error?.response || error?.toJSON?.() || error?.toString()
-        spinner.fail(
+        progress.fail(
           terminalColor.red(`Upload to Postman Failed with status: ${responseStatusCode}`)
         )
         return JSON.stringify(
@@ -296,8 +283,7 @@ export class PostmanApiService {
       }
     } catch (error) {
       const err = error as RequestError
-      spinner.fail(terminalColor.red(`Upload to Postman Failed: ${responseStatusCode}`))
-      spinner.clear()
+      progress.fail(terminalColor.red(`Upload to Postman Failed: ${responseStatusCode}`))
       return JSON.stringify(
         {
           status: 'fail',
@@ -328,13 +314,7 @@ export class PostmanApiService {
       body: data
     } as RequestConfig
 
-    const spinner = ora({
-      prefixText: ' ',
-      text: 'Updating collection in Postman ...\n'
-    })
-
-    // Start Spinner
-    spinner.start()
+    const progress = startProgress('Updating collection in Postman...')
     let responseStatusCode: number | string | undefined
     let responseStatusMessage: string | undefined
 
@@ -344,11 +324,7 @@ export class PostmanApiService {
 
       try {
         response = await this.request(config, {
-          onRequest: () => {
-            spinner.text = `Executing Request. Waiting on response...\n`
-          },
           onResponse: statusCode => {
-            spinner.text = `Response Received: ${statusCode}\n`
             responseStatusCode = statusCode
           }
         })
@@ -363,9 +339,9 @@ export class PostmanApiService {
       const respData = response?.data ?? {}
 
       if (typeof responseStatusCode === 'number' && responseStatusCode < 300) {
-        spinner.succeed(`Upload to Postman Succeeded`)
+        progress.succeed(`Upload to Postman Succeeded`)
       } else {
-        spinner.succeed(
+        progress.succeed(
           `Upload to Postman completed with status: ${responseStatusCode} - ${responseStatusMessage} \n\n Please review your collection within Postman as they can respond with a 5xx but still import your collection`
         )
       }
@@ -379,12 +355,11 @@ export class PostmanApiService {
       )
     } catch (error) {
       const err = error as RequestError
-      spinner.fail(
+      progress.fail(
         terminalColor.red(
           `Upload to Postman Failed: ${responseStatusCode} - ${responseStatusMessage}`
         )
       )
-      spinner.clear()
       return JSON.stringify(
         {
           status: 'fail',
@@ -406,13 +381,7 @@ export class PostmanApiService {
       }
     } as RequestConfig
 
-    const spinner = ora({
-      prefixText: ' ',
-      text: 'Deleting collection in Postman ...\n'
-    })
-
-    // Start Spinner
-    spinner.start()
+    const progress = startProgress('Deleting collection in Postman...')
     let responseStatusCode: number | string | undefined
 
     try {
@@ -421,11 +390,7 @@ export class PostmanApiService {
 
       try {
         response = await this.request(config, {
-          onRequest: () => {
-            spinner.text = `Executing Request. Waiting on response...\n`
-          },
           onResponse: statusCode => {
-            spinner.text = `Response Received: ${statusCode}\n`
             responseStatusCode = statusCode
           }
         })
@@ -441,15 +406,14 @@ export class PostmanApiService {
         (typeof responseStatusCode === 'number' && responseStatusCode < 300) ||
         responseStatusCode === 404
       ) {
-        spinner.succeed(`Delete from Postman Completed`)
+        progress.succeed(`Delete from Postman Completed`)
         return JSON.stringify(
           { status: 'success', data: { ...((respData as Record<string, unknown>) || {}) } },
           null,
           2
         )
       } else {
-        spinner.fail(`Delete from Postman Failed: ${responseStatusCode}`)
-        spinner.clear()
+        progress.fail(`Delete from Postman Failed: ${responseStatusCode}`)
         return JSON.stringify(
           {
             status: 'fail',
@@ -461,8 +425,7 @@ export class PostmanApiService {
       }
     } catch (error) {
       const err = error as RequestError
-      spinner.fail(terminalColor.red(`Delete from Postman Failed: ${responseStatusCode}`))
-      spinner.clear()
+      progress.fail(terminalColor.red(`Delete from Postman Failed: ${responseStatusCode}`))
       return JSON.stringify(
         {
           status: 'fail',

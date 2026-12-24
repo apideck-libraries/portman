@@ -63,7 +63,6 @@
     "openapi-format": "^1.34.0",
     "openapi-to-postmanv2": "^6.0.1",
     "openapi-types": "9.1.0",
-    "ora": "^5.4.1",
     "postman-collection": "^5.3.1",
     "prompts": "^2.4.2",
     "tslib": "^2.6.2",

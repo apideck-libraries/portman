@@ -1,19 +1,7 @@
 import * as Either from 'fp-ts/lib/Either'
 import { CollectionDefinition } from 'postman-collection'
-import ora from 'ora'
 import { PostmanApiService } from './PostmanApiService'
 
-jest.mock('ora')
-
-type SpinnerMock = {
-  start: jest.Mock
-  succeed: jest.Mock
-  fail: jest.Mock
-  clear: jest.Mock
-  text: string
-}
-
-const mockedOra = ora as jest.MockedFunction<typeof ora>
 const mockFetch = jest.fn()
 
 const collection: CollectionDefinition = {
@@ -22,14 +10,6 @@ const collection: CollectionDefinition = {
     version: '1.0.0'
   }
 }
-
-const createSpinnerMock = (): SpinnerMock => ({
-  start: jest.fn(),
-  succeed: jest.fn(),
-  fail: jest.fn(),
-  clear: jest.fn(),
-  text: ''
-})
 
 const createFetchResponse = ({
   ok,
@@ -49,6 +29,7 @@ const createFetchResponse = ({
 })
 
 describe('PostmanApiService regression behavior', () => {
+  afterEach(() => jest.restoreAllMocks())
   beforeEach(() => {
     jest.clearAllMocks()
     process.env.POSTMAN_API_KEY = 'test-api-key'
@@ -77,8 +58,8 @@ describe('PostmanApiService regression behavior', () => {
   })
 
   it('returns fail envelope for createCollection when Postman responds non-2xx', async () => {
-    const spinner = createSpinnerMock()
-    mockedOra.mockReturnValue(spinner as never)
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined)
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined)
 
     mockFetch.mockResolvedValue(
       createFetchResponse({
@@ -95,13 +76,13 @@ describe('PostmanApiService regression behavior', () => {
 
     expect(parsed.status).toBe('fail')
     expect(parsed.data).toEqual({ error: { message: 'Server error' } })
-    expect(spinner.fail).toHaveBeenCalledWith(expect.stringContaining('status: 500'))
-    expect(spinner.text).toContain('Response Received: 500')
+    expect(log).toHaveBeenCalledWith('Creating collection in Postman...')
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('status: 500'))
   })
 
   it('returns fail envelope for createCollection network failures', async () => {
-    const spinner = createSpinnerMock()
-    mockedOra.mockReturnValue(spinner as never)
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined)
+    jest.spyOn(console, 'log').mockImplementation(() => undefined)
 
     const networkError = new Error('socket hang up')
     ;(networkError as Error & { code?: string }).code = 'ECONNRESET'
@@ -114,7 +95,7 @@ describe('PostmanApiService regression behavior', () => {
 
     expect(parsed.status).toBe('fail')
     expect(parsed.data).toBe('Error: socket hang up')
-    expect(spinner.fail).toHaveBeenCalledWith(expect.stringContaining('ECONNRESET'))
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('ECONNRESET'))
   })
 
   it('handles malformed JSON responses safely by falling back to non-object behavior', async () => {
