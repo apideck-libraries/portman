@@ -9,9 +9,9 @@ export function addVariables(
   op: PortmanOperation,
   variables: CollectionVariableConfig[],
   casing?: string,
-  document?: OpenApiDocument
-): void {
-  let fixedIndex = 0
+  document?: OpenApiDocument,
+  fixedIndex = 0
+): number {
   for (const variable of variables) {
     assignVarFromRequestBody(op, variable, fixedIndex, casing, document)
     assignVarFromResponseBody(op, variable, fixedIndex, casing, document)
@@ -19,4 +19,5 @@ export function addVariables(
     if (variable.value !== undefined) fixedIndex++
     assignVarFromValue(op, variable, fixedIndex, casing, document)
   }
+  return fixedIndex
 }

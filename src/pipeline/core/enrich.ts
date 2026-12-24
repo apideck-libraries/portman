@@ -78,9 +78,17 @@ export function enrichCollection(
           overwrite: setting.overwrite
         })
     }
-  for (const setting of config.assignVariables || [])
+  for (const setting of config.assignVariables || []) {
+    let fixedIndex = 0
     for (const op of select(setting))
-      addVariables(op, setting.collectionVariables || [], config.globals?.variableCasing, document)
+      fixedIndex = addVariables(
+        op,
+        setting.collectionVariables || [],
+        config.globals?.variableCasing,
+        document,
+        fixedIndex
+      )
+  }
   for (const setting of config.operationPreRequestScripts || [])
     for (const op of select(setting)) {
       for (const code of setting.scripts || [])
