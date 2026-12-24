@@ -1,7 +1,7 @@
 import http from 'http'
 import os from 'os'
 import path from 'path'
-import fs from 'fs-extra'
+import fs from '../utils/filesystem'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
 import YAML from 'yaml'

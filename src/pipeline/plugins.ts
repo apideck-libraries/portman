@@ -1,5 +1,5 @@
 import { postmanJsonTemplate, rawJsonTemplate } from './jsonTemplates'
-import fs from 'fs-extra'
+import fs from '../utils/filesystem'
 import path from 'path'
 import { STATUS_CODES } from 'http'
 import YAML from 'yaml'

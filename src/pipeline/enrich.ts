@@ -1,5 +1,5 @@
 import _ from 'lodash'
-import fs from 'fs-extra'
+import fs from '../utils/filesystem'
 import type {
   PortmanConfig,
   ContractTestConfig,

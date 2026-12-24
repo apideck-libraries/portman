@@ -6,7 +6,7 @@ import {
   TlsCheckResult
 } from './application/tls/checkTls'
 import * as Either from 'fp-ts/lib/Either'
-import fs from 'fs-extra'
+import fs from './utils/filesystem'
 import { config as loadDotenv } from 'dotenv'
 import path from 'path'
 import { Collection, CollectionDefinition, Item, ItemGroup, Version } from 'postman-collection'

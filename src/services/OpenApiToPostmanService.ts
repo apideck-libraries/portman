@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from '../utils/filesystem'
 import oaConverter from 'openapi-to-postmanv2'
 import { OpenAPIV3 } from 'openapi-types'
 import { startProgress } from '../utils/progress'

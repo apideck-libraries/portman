@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from './filesystem'
 import prompts from 'prompts'
 
 type InitConfigOptions = {

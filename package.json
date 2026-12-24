@@ -56,7 +56,6 @@
     "dot-object": "^2.1.5",
     "dotenv": "^10.0.0",
     "fp-ts": "^2.16.11",
-    "fs-extra": "^10.1.0",
     "lodash": "^4.18.1",
     "neotraverse": "^0.6.18",
     "openapi-format": "^1.34.0",
@@ -69,7 +68,6 @@
     "yargs": "^17.7.2"
   },
   "devDependencies": {
-    "@types/fs-extra": "^9.0.13",
     "@types/jest": "^30.0.0",
     "@types/postman-collection": "^3.5.10",
     "@types/uuid": "^8.3.4",

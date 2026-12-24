@@ -1,5 +1,5 @@
 import * as Option from 'fp-ts/lib/Option'
-import fs from 'fs-extra'
+import fs from '../utils/filesystem'
 
 export const clearTmpDirectory = async (): Promise<Option.Option<string>> => {
   try {

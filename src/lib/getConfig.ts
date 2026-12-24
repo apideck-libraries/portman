@@ -1,6 +1,6 @@
 import * as terminalColor from '../utils/terminalColors'
 import * as Either from 'fp-ts/lib/Either'
-import fs from 'fs-extra'
+import fs from '../utils/filesystem'
 import path from 'path'
 import { PortmanConfig } from '../types'
 import { parsePortmanConfig } from '../utils/PortmanConfig.parse'

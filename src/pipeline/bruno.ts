@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from '../utils/filesystem'
 import path from 'path'
 import type { OpenCollection } from '@opencollection/types'
 import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from './model'

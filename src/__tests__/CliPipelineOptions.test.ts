@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from '../utils/filesystem'
 import os from 'os'
 import path from 'path'
 import { execFile } from 'child_process'
