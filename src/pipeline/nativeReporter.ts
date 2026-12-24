@@ -18,7 +18,7 @@ export function nativeCliReporter(
       )
       if (request.error) write('  [ERROR] ' + request.error)
       for (const assertion of request.assertions) {
-        write('  ' + (assertion.passed ? '[PASS] ' : '[FAIL] ') + assertion.name)
+        write('  ' + (assertion.passed ? '✅ [PASS] ' : '❌ [FAIL] ') + assertion.name)
         if (!assertion.passed) write('    ' + (assertion.error || 'Assertion failed'))
       }
     }
