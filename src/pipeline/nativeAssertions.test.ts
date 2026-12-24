@@ -81,3 +81,25 @@ it('fails unsupported checks and invalid schemas without executing custom code',
     ).passed
   ).toBe(true)
 })
+
+it('reports readable schema and missing header failures', () => {
+  const response = { status: 200, elapsedMs: 20, headers: {}, body: {}, text: '{}' }
+  expect(
+    evaluateAssertion(
+      { type: 'json-schema', name: 'schema', schema: { type: 'object', required: ['service'] } },
+      response
+    )
+  ).toEqual({ name: 'schema', passed: false, error: "must have required property 'service'" })
+  expect(
+    evaluateAssertion(
+      { type: 'header', name: 'location', header: 'Operation-Location', check: { exists: true } },
+      response
+    )
+  ).toEqual({ name: 'location', passed: false, error: 'Header Operation-Location is missing' })
+  expect(
+    evaluateAssertion(
+      { type: 'header', name: 'absent', header: 'Operation-Location', check: { exists: false } },
+      response
+    )
+  ).toEqual({ name: 'absent', passed: true })
+})

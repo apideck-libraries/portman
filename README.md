@@ -38,7 +38,7 @@ Use `--format http --output ./tmp/requests.http` for portable HTTP requests. The
 
 Use `portman -l api.yaml --pipeline opencollection --runPortman --portmanReport ./tmp/native-report.json` to run the enriched requests with Portman. The CLI still writes the selected output format. Failed assertions or request errors produce a nonzero exit code after the report is written. Select an environment with `--portmanEnvironment` and set the default request timeout with `--portmanTimeout` in milliseconds.
 
-During execution, the CLI prints each request, its status and time, and the results of its checks. The summary includes request and assertion counts, total request time, and named failures with their reasons.
+During execution, the CLI prints each request, its status and time, and the results of its checks. Failure reasons appear below the failed checks and in the JSON report. The summary includes request and assertion counts, total and average response time, and named failures. Timing excludes requests that received no response. The runner continues after failures and returns a nonzero exit code when any request fails.
 
 Library callers can run `const report = await portman.execute({ environment: 'Environment 1', timeoutMs: 30000 })` after enrichment. The report contains request outcomes, assertion results and a summary. It excludes request headers, bodies and response bodies.
 

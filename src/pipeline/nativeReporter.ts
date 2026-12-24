@@ -18,12 +18,8 @@ export function nativeCliReporter(
       )
       if (request.error) write('  [ERROR] ' + request.error)
       for (const assertion of request.assertions) {
-        write(
-          '  ' +
-            (assertion.passed ? '[PASS] ' : '[FAIL] ') +
-            assertion.name +
-            (assertion.error ? ' | ' + assertion.error : '')
-        )
+        write('  ' + (assertion.passed ? '[PASS] ' : '[FAIL] ') + assertion.name)
+        if (!assertion.passed) write('    ' + (assertion.error || 'Assertion failed'))
       }
     }
   }
@@ -35,7 +31,8 @@ function label(request: NativeRequestResult): string {
 
 export function printNativeSummary(report: NativeRunReport, write: WriteLine = console.log): void {
   const { summary, requests } = report
-  const elapsed = requests.reduce((total, request) => total + request.elapsedMs, 0)
+  const responses = requests.filter(request => request.status !== undefined)
+  const elapsed = responses.reduce((total, request) => total + request.elapsedMs, 0)
   const rows = [
     ['Requests', summary.requests, summary.passed, summary.failed],
     [
@@ -56,7 +53,11 @@ export function printNativeSummary(report: NativeRunReport, write: WriteLine = c
         String(failed).padStart(8)
     )
   }
-  write('  Request time: ' + elapsed + ' ms')
+  write('  Total response time: ' + elapsed + ' ms')
+  write(
+    '  Average response time: ' +
+      (responses.length ? (elapsed / responses.length).toFixed(1) + ' ms' : 'N/A')
+  )
   const failures = requests.flatMap(request => [
     ...(request.error ? [label(request) + ' | ' + request.error] : []),
     ...request.assertions

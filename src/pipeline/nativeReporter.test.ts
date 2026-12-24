@@ -36,6 +36,7 @@ it('reports requests as they complete and summarizes named failures', async () =
   expect(lines.join('\n')).toContain('[PASS]')
   expect(lines.join('\n')).toContain('[FAIL]')
   expect(lines.join('\n')).toContain('Expected status 404, received 200')
+  expect(lines).toContain('    Expected status 404, received 200')
   expect(lines.join('\n')).toContain('[ERROR] HTTP request failed')
   expect(report.summary).toMatchObject({
     requests: 3,
@@ -44,12 +45,57 @@ it('reports requests as they complete and summarizes named failures', async () =
     assertions: 2,
     failedAssertions: 1
   })
+  expect(JSON.parse(JSON.stringify(report)).requests[1].assertions[0].error).toBe(
+    'Expected status 404, received 200'
+  )
   const summary: string[] = []
   printNativeSummary(report, line => summary.push(line))
   expect(summary.join('\n')).toContain('Assertions')
   expect(summary.join('\n')).toContain(report.requests[1].assertions[0].name)
   expect(summary.join('\n')).toContain('Expected status 404, received 200')
   expect(summary.join('\n')).toContain('HTTP request failed')
+})
+
+it('summarizes response times without counting requests that received no response', () => {
+  const lines: string[] = []
+  printNativeSummary(
+    {
+      collection: 'Timing',
+      summary: { requests: 3, passed: 2, failed: 1, assertions: 0, failedAssertions: 0 },
+      requests: [
+        {
+          requestId: '1',
+          name: 'one',
+          method: 'GET',
+          outcome: 'passed',
+          status: 200,
+          elapsedMs: 20,
+          assertions: []
+        },
+        {
+          requestId: '2',
+          name: 'two',
+          method: 'GET',
+          outcome: 'passed',
+          status: 200,
+          elapsedMs: 40,
+          assertions: []
+        },
+        {
+          requestId: '3',
+          name: 'offline',
+          method: 'GET',
+          outcome: 'error',
+          elapsedMs: 100,
+          assertions: [],
+          error: 'HTTP request failed'
+        }
+      ]
+    },
+    line => lines.push(line)
+  )
+  expect(lines).toContain('  Total response time: 60 ms')
+  expect(lines).toContain('  Average response time: 30.0 ms')
 })
 
 it('keeps library execution quiet unless reporting is requested', async () => {

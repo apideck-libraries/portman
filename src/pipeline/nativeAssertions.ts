@@ -112,6 +112,7 @@ export function evaluateAssertion(
         const key = Object.keys(response.headers).find(header => header.toLowerCase() === name)
         if (assertion.whenPresent && key === undefined)
           return { name: assertion.name, passed: true, skipped: true }
+        if (key === undefined) failure = 'Header ' + assertion.header + ' is missing'
         passed = checkValue(
           key === undefined ? undefined : response.headers[key],
           assertion.check,
@@ -146,10 +147,12 @@ export function evaluateAssertion(
         failure = 'Response does not match the JSON schema'
         const validate = compileSchema(assertion.schema, assertion.unknownFormats)
         passed = response.body !== undefined && Boolean(validate(response.body))
-        if (!passed && validate.errors?.length) {
+        if (response.body === undefined) failure = 'Response is not valid JSON'
+        else if (!passed && validate.errors?.length) {
           const error = validate.errors[0]
-          failure +=
-            ' at ' + (error.instancePath || '/') + ': ' + (error.message || 'validation failed')
+          failure =
+            (error.instancePath ? error.instancePath + ': ' : '') +
+            (error.message || 'Schema validation failed')
         }
         break
       }
