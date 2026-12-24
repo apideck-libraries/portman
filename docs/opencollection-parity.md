@@ -17,3 +17,22 @@ An empty OpenAPI security alternative, such as `security: [{}, {bearer: []}]`, p
 `src/pipeline/tests/regressions.test.ts` covers overwrite defaults and templates, bearer variables, public authentication, folder ordering, wildcard checks, read-only request fields, descriptions, unmatched contract responses and stable request IDs. `src/__tests__/CliPipelineOptions.test.ts` exercises options files and explicit CLI overrides.
 
 Run the comparisons with `npx jest --ci --runInBand src/__tests__/ExamplesPipelineParity.test.ts`.
+
+## OpenCollection snapshots
+
+`src/pipeline/tests/normalizedSnapshots.test.ts` snapshots the enriched model
+for every example used by the parity suite. It records folder paths, request
+data, structured assertions and assignments, and script metadata. Focused
+snapshots also record Postman exports for authentication, overwrites,
+assignments, checks and flows. Generated collection IDs are excluded.
+
+The legacy example snapshots remain separate. Runtime behavior is checked by
+the parity suites, since generated scripts can legitimately differ.
+
+Run the new snapshots with
+
+```sh
+npx jest --ci --runInBand --no-coverage src/pipeline/tests/normalizedSnapshots.test.ts
+```
+
+Review snapshot changes before updating them with `--updateSnapshot`.
