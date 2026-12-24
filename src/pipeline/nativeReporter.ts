@@ -24,8 +24,15 @@ export function nativeCliReporter(
   write: WriteLine = console.log,
   color = Boolean(process.stdout.isTTY && process.env.NO_COLOR === undefined)
 ): Pick<NativeRunOptions, 'onRequestStart' | 'onRequestComplete'> {
+  let previousFolder: string | undefined
   return {
     onRequestComplete: request => {
+      const path = request.folderPath || []
+      const folder = JSON.stringify(path)
+      if (folder !== previousFolder) {
+        write('\n=== ' + (path.length ? 'Folder: ' + path.join(' / ') : 'Collection root') + ' ===')
+        previousFolder = folder
+      }
       write(
         '\n' +
           label(request) +

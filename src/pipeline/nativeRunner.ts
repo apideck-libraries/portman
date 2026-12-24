@@ -17,6 +17,7 @@ export interface NativeRequestResult {
   requestId: string
   name: string
   method: string
+  folderPath?: string[]
   outcome: 'passed' | 'failed' | 'error'
   elapsedMs: number
   status?: number
@@ -313,7 +314,8 @@ export async function executePortmanCollection(
     items: any[] = [],
     parent: number[] = [],
     defaults: any = collection.collection.request || {},
-    blocked = ''
+    blocked = '',
+    folderPath: string[] = []
   ): Promise<void> => {
     for (let index = 0; index < items.length; index++) {
       const item = items[index]
@@ -333,7 +335,8 @@ export async function executePortmanCollection(
             variables: [...(defaults.variables || []), ...(folder.variables || [])],
             settings: folder.settings || defaults.settings
           },
-          folderBlocked
+          folderBlocked,
+          [...folderPath, item.info?.name || 'Folder']
         )
         continue
       }
@@ -343,6 +346,7 @@ export async function executePortmanCollection(
         requestId: op.requestId,
         name: item.info?.name || op.requestId,
         method: item.http?.method || '',
+        ...(folderPath.length ? { folderPath: [...folderPath] } : {}),
         outcome: 'error',
         elapsedMs: 0,
         assertions: []
@@ -419,7 +423,11 @@ export async function executePortmanCollection(
           error instanceof ExecutionError ? error.message : 'Native request execution failed'
         result.elapsedMs = Date.now() - started
       }
-      options.onRequestComplete?.({ ...result, assertions: result.assertions.map(a => ({ ...a })) })
+      options.onRequestComplete?.({
+        ...result,
+        ...(result.folderPath ? { folderPath: [...result.folderPath] } : {}),
+        assertions: result.assertions.map(a => ({ ...a }))
+      })
     }
   }
   await visit(collection.collection.items, [], { ...collection.collection.request, variables: [] })

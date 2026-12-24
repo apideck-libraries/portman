@@ -10,6 +10,54 @@ it('prints a plain ASCII Portman banner', () => {
   expect(lines.slice(1)).toEqual(['\n' + '='.repeat(60), 'Test suite results', '='.repeat(60)])
 })
 
+it('groups requests by their folder path without repeating the same heading', async () => {
+  const portman = new Portman()
+  portman.loadOpenApi({
+    openapi: '3.0.3',
+    info: { title: 'Folders', version: '1' },
+    servers: [{ url: 'https://example.invalid' }],
+    paths: {
+      '/one': { get: { tags: ['Users'], responses: { '200': { description: 'OK' } } } },
+      '/two': { get: { tags: ['Users'], responses: { '200': { description: 'OK' } } } },
+      '/three': { get: { tags: ['Billing'], responses: { '200': { description: 'OK' } } } }
+    }
+  })
+  portman.convert({ folderStrategy: 'Tags' })
+  portman.enrich({})
+  const lines: string[] = []
+  const report = await portman.execute({
+    ...nativeCliReporter(line => lines.push(line), false),
+    fetch: (async () => new Response('{}')) as typeof fetch
+  })
+  expect(report.requests.map(request => request.folderPath)).toEqual([
+    ['Users'],
+    ['Users'],
+    ['Billing']
+  ])
+  expect(lines.filter(line => line.includes('=== Folder:'))).toEqual([
+    '\n=== Folder: Users ===',
+    '\n=== Folder: Billing ==='
+  ])
+})
+
+it('shows nested folder paths and returns to the collection root', () => {
+  const lines: string[] = []
+  const reporter = nativeCliReporter(line => lines.push(line), false)
+  const request = {
+    requestId: '1',
+    name: 'Request',
+    method: 'GET',
+    outcome: 'passed' as const,
+    status: 200,
+    elapsedMs: 1,
+    assertions: []
+  }
+  reporter.onRequestComplete?.({ ...request, folderPath: ['Users', 'Admin'] })
+  reporter.onRequestComplete?.(request)
+  expect(lines).toContain('\n=== Folder: Users / Admin ===')
+  expect(lines).toContain('\n=== Collection root ===')
+})
+
 it('colors check labels with basic ANSI codes when enabled', () => {
   const lines: string[] = []
   const reporter = nativeCliReporter(line => lines.push(line), true)
