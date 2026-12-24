@@ -2,6 +2,7 @@ import * as Either from 'fp-ts/lib/Either'
 import fs from 'fs-extra'
 import { CollectionDefinition } from 'postman-collection'
 import { PostmanApiService } from './PostmanApiService'
+import { defaultPostmanCacheFile } from '../lib/portmanTmpDir'
 import { PostmanSyncService } from './PostmanSyncService'
 const workspacesJson = JSON.parse(
   fs.readFileSync('__tests__/fixtures/api_workspaces.json').toString()
@@ -287,6 +288,26 @@ describe('PostmanSyncService', () => {
 
         expect(createCollectionSpy).toHaveBeenCalled()
       })
+    })
+  })
+
+  describe('cacheFile path', () => {
+    it('defaults to .portman/cache.json in the project directory', () => {
+      const defaultService = new PostmanSyncService({
+        portmanCollection: knownCollection
+      })
+
+      expect(defaultService.cacheFile).toEqual(defaultPostmanCacheFile())
+    })
+
+    it('uses a custom cacheFile when provided', () => {
+      const customCacheFile = `${process.cwd()}/tmp/custom-portman-cache.json`
+      const customService = new PostmanSyncService({
+        portmanCollection: knownCollection,
+        cacheFile: customCacheFile
+      })
+
+      expect(customService.cacheFile).toEqual(customCacheFile)
     })
   })
 })

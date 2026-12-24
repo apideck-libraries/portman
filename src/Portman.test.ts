@@ -1,6 +1,8 @@
 import fs from 'fs-extra'
+import os from 'os'
 import path from 'path'
 import { v4 as uuidv4 } from 'uuid'
+import { defaultPostmanCacheFile } from './lib/portmanTmpDir'
 import { Portman } from './Portman'
 import { omitKeys } from './utils'
 import { Collection, Version } from 'postman-collection'
@@ -71,6 +73,82 @@ describe('Portman', () => {
       const result = finalCollection.item[0].item[0].event[0].script.exec // Convert V2
       expect(result).toMatchSnapshot()
     }
+  }, 30000)
+})
+
+describe('Portman working directories and Postman cache', () => {
+  const basePortmanOptions = {
+    oaLocal: './__tests__/fixtures/crm-run.yml',
+    postmanConfigFile: './__tests__/fixtures/postman-config.run.json',
+    postmanConfigPath: './__tests__/fixtures/postman-config.run.json',
+    portmanConfigFile: './__tests__/fixtures/portman.kitchensink.json',
+    portmanConfigPath: './__tests__/fixtures/portman.kitchensink.json',
+    envFile: './__tests__/fixtures/.crm.env',
+    baseUrl: 'http://localhost:3050',
+    syncPostman: false,
+    includeTests: true,
+    runNewman: false
+  }
+
+  beforeEach(async () => {
+    jest.spyOn(global.console, 'log').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('keeps per-run working artifacts under os.tmpdir()', async () => {
+    const outputFile = `./tmp/converted/crmApi.${uuidv4()}.json`
+    const portman = new Portman({
+      ...basePortmanOptions,
+      output: outputFile
+    })
+
+    await portman.before()
+
+    expect(portman.portmanTmpRoot.startsWith(os.tmpdir())).toBe(true)
+    expect(await fs.pathExists(path.join(portman.portmanTmpRoot, 'working'))).toBe(true)
+    expect(await fs.pathExists(path.join(portman.portmanTmpRoot, 'converted'))).toBe(true)
+    expect(await fs.pathExists(path.join(portman.portmanTmpRoot, 'newman'))).toBe(true)
+  })
+
+  it('does not remove .portman/cache.json during after() cleanup', async () => {
+    const outputFile = `./tmp/converted/crmApi.${uuidv4()}.json`
+    const cachePath = defaultPostmanCacheFile()
+    await fs.ensureDir(path.dirname(cachePath))
+    await fs.writeJSON(cachePath, { survivesCleanup: true })
+
+    const portman = new Portman({
+      ...basePortmanOptions,
+      output: outputFile
+    })
+
+    await portman.before()
+    portman.collectionFile = outputFile
+    portman.testSuite = {
+      track: { openApiOperationIds: [], openApiOperations: [] }
+    } as unknown as Portman['testSuite']
+
+    await portman.after()
+
+    expect(await fs.pathExists(cachePath)).toBe(true)
+    expect((await fs.readJSON(cachePath)).survivesCleanup).toBe(true)
+  })
+
+  it('writes explicit --output paths outside the per-run temp directory', async () => {
+    const outputFile = `./tmp/converted/crmApi.${uuidv4()}.json`
+
+    const portman = new Portman({
+      ...basePortmanOptions,
+      output: outputFile
+    })
+
+    await portman.run()
+
+    const outputFilePath = path.resolve(outputFile)
+    expect(await fs.pathExists(outputFilePath)).toBe(true)
+    expect(outputFilePath.startsWith(os.tmpdir())).toBe(false)
   }, 30000)
 })
 

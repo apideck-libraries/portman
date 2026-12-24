@@ -250,7 +250,7 @@ portman -l ./tmp/specs/crm.yml --syncPostman --postmanFastSync
 ```
 
 Portman caches a set of Postman API data to facilitate faster lookups and uploads, preventing unnecessary connecting to the Postman API.
-In case you need to reset the cache you simply remove the `.portman.cache.json` file or set the `--postmanRefreshCache` option when running the Postman sync.
+In case you need to reset the cache you simply remove the `.portman/cache.json` file or set the `--postmanRefreshCache` option when running the Postman sync.
 
 ```
 portman -l ./tmp/specs/crm.yml --syncPostman --postmanRefreshCache
