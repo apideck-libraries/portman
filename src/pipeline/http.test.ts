@@ -74,3 +74,29 @@ it('renders request bodies, authentication and special path parameter names', ()
   expect(text).toContain('{"id":42}')
   expect(text).not.toContain('ignored=')
 })
+
+it('preserves variables and encodes malformed braces in query values', () => {
+  const portman = new Portman()
+  const malformed = 'prefix' + '{'.repeat(20000)
+  portman.loadOpenCollection({
+    opencollection: '1.0.0',
+    info: { name: 'Braces' },
+    items: [
+      {
+        info: { name: 'Get', type: 'http' },
+        http: {
+          method: 'GET',
+          url: 'https://api.example.com/items',
+          params: [
+            { name: 'valid', type: 'query', value: 'before {{term}} after' },
+            { name: 'invalid', type: 'query', value: malformed }
+          ]
+        }
+      }
+    ]
+  })
+  portman.enrich({})
+  const output = portman.export({ format: 'http' }).data as string
+  expect(output).toContain('valid=before%20{{term}}%20after')
+  expect(output).toContain('invalid=' + encodeURIComponent(malformed))
+})

@@ -6,7 +6,7 @@ import { aliasRequestServers } from './servers'
 
 function encode(value: string): string {
   return value
-    .split(/(\{\{[^}]+\}\})/g)
+    .split(/(\{\{[^{}]+\}\})/g)
     .map(part => (part.startsWith('{{') ? part : encodeURIComponent(part)))
     .join('')
 }
