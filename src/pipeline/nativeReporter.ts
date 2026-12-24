@@ -4,7 +4,8 @@ type WriteLine = (line: string) => void
 
 /** CLI reporting is opt-in so library execution remains quiet. */
 export function nativeCliReporter(
-  write: WriteLine = console.log
+  write: WriteLine = console.log,
+  color = Boolean(process.stdout.isTTY && process.env.NO_COLOR === undefined)
 ): Pick<NativeRunOptions, 'onRequestStart' | 'onRequestComplete'> {
   return {
     onRequestStart: request => write('\n[' + request.method + '] ' + request.name),
@@ -18,7 +19,11 @@ export function nativeCliReporter(
       )
       if (request.error) write('  [ERROR] ' + request.error)
       for (const assertion of request.assertions) {
-        write('  ' + (assertion.passed ? '✓ [PASS] ' : '✗ [FAIL] ') + assertion.name)
+        const label = assertion.passed ? '✓ [PASS]' : '✗ [FAIL]'
+        const marker = color
+          ? '\x1b[' + (assertion.passed ? '32' : '31') + 'm' + label + '\x1b[0m'
+          : label
+        write('  ' + marker + ' ' + assertion.name)
         if (!assertion.passed) write('    ' + (assertion.error || 'Assertion failed'))
       }
     }

@@ -1,6 +1,26 @@
 import { Portman } from '../Portman'
 import { nativeCliReporter, printNativeSummary } from './nativeReporter'
 
+it('colors check labels with basic ANSI codes when enabled', () => {
+  const lines: string[] = []
+  const reporter = nativeCliReporter(line => lines.push(line), true)
+  reporter.onRequestComplete?.({
+    requestId: '1',
+    name: 'Request',
+    method: 'GET',
+    outcome: 'failed',
+    status: 200,
+    elapsedMs: 10,
+    assertions: [
+      { name: 'success', passed: true },
+      { name: 'failure', passed: false, error: 'Missing header' }
+    ]
+  })
+  expect(lines).toContain('  \x1b[32m✓ [PASS]\x1b[0m success')
+  expect(lines).toContain('  \x1b[31m✗ [FAIL]\x1b[0m failure')
+  expect(lines).toContain('    Missing header')
+})
+
 it('reports requests as they complete and summarizes named failures', async () => {
   const portman = new Portman()
   portman.loadOpenApi({
