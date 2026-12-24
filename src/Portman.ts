@@ -46,7 +46,7 @@ import {
   PortmanCollection
 } from './pipeline'
 import type { OpenCollection } from '@opencollection/types'
-import { writeOpenCollection } from './pipeline/generators/plugins'
+import { writeOpenCollection } from './pipeline/generators/opencollection'
 import { writeBrunoCollection, BrunoArtifact } from './pipeline/generators/bruno'
 import {
   nativeCliReporter,

@@ -4,7 +4,7 @@ import { Portman } from '../../Portman'
 import { requestAt } from '../core/model'
 import type { OpenApiDocument } from '../core/model'
 import { evaluateAssertion } from '../execution/nativeAssertions'
-import { renderAssertion } from '../generators/render'
+import { renderAssertion } from '../generators/shared/render'
 import { fuzzCases } from '../core/fuzz'
 
 const spec: OpenApiDocument = {

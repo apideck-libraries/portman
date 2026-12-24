@@ -1,5 +1,5 @@
 import { Portman } from '../../Portman'
-import { CompatibilityError } from '../generators/render'
+import { CompatibilityError } from '../generators/shared/render'
 
 function portmanWithRequest(): Portman {
   const portman = new Portman()

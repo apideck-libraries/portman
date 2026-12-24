@@ -1,8 +1,8 @@
-import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from '../core/model'
-import { finish, newReport, unsupported } from './render'
-import { rawJsonTemplate } from '../core/jsonTemplates'
-import { orderedReplacements, replaceText } from '../core/replacements'
-import { aliasRequestServers } from '../core/servers'
+import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from '../../core/model'
+import { finish, newReport, unsupported } from '../shared/render'
+import { rawJsonTemplate } from '../../core/jsonTemplates'
+import { orderedReplacements, replaceText } from '../../core/replacements'
+import { aliasRequestServers } from '../../core/servers'
 
 function encode(value: string): string {
   return value

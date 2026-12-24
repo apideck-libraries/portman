@@ -1,8 +1,6 @@
-import fs from '../../utils/filesystem'
-import path from 'path'
 import type { OpenCollection } from '@opencollection/types'
-import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from '../core/model'
-import { OpenCollectionPlugin } from './plugins'
+import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from '../../core/model'
+import { OpenCollectionPlugin } from '../opencollection'
 
 export interface BrunoArtifact {
   files: Record<string, string>
@@ -108,17 +106,5 @@ export class BrunoPlugin implements OutputPlugin {
     }
     visit(converted.items)
     return { data: { files } satisfies BrunoArtifact, report: rendered.report }
-  }
-}
-
-export function writeBrunoCollection(artifact: BrunoArtifact, destination: string): void {
-  if (fs.existsSync(destination) && fs.readdirSync(destination).length)
-    throw new Error('Bruno output directory must be empty: ' + destination)
-  for (const file of Object.keys(artifact.files)) {
-    if (path.isAbsolute(file) || path.win32.isAbsolute(file) || file.split(/[\\/]/).includes('..'))
-      throw new Error('Invalid Bruno artifact path: ' + file)
-  }
-  for (const [file, content] of Object.entries(artifact.files)) {
-    fs.outputFileSync(path.join(destination, file), content)
   }
 }

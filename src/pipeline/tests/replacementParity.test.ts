@@ -4,7 +4,7 @@ import path from 'path'
 import { Collection } from 'postman-collection'
 import { Portman } from '../../Portman'
 import { evaluateAssertion } from '../execution/nativeAssertions'
-import { renderAssertion } from '../generators/render'
+import { renderAssertion } from '../generators/shared/render'
 
 const spec = {
   openapi: '3.0.3',

@@ -47,6 +47,17 @@ src/pipeline/
   index.ts     Public pipeline exports
 ```
 
+Each output format has its own directory.
+
+```text
+generators/
+  postman/        Postman collection generation, requests and authentication
+  opencollection/ OpenCollection generation and file writing
+  bruno/          Bruno collection generation and file writing
+  http/           Portable .http generation
+  shared/         Assertion rendering, compatibility reports and replacements
+```
+
 The generator layer renders the core model for each output format. The execution layer can also run the model directly. The root pipeline entry point continues to export the public interfaces and classes.
 
 ## Inputs and conversion
@@ -76,7 +87,7 @@ globals/        Collection settings, replacements and ordering
 
 For example, [overwriteRequestBaseUrl](src/pipeline/core/overwrites/overwriteRequestBaseUrl.ts) handles base URL changes, and [applyOverwrites](src/pipeline/core/overwrites/applyOverwrites.ts) coordinates the individual request updates.
 
-See [the enrichment engine](src/pipeline/core/enrich.ts) and [the assertion renderer](src/pipeline/generators/render.ts).
+See [the enrichment engine](src/pipeline/core/enrich.ts) and [the assertion renderer](src/pipeline/generators/shared/render.ts).
 
 ## Export and compatibility
 
@@ -84,7 +95,7 @@ Output plugins consume the enriched model and return data plus a conversion repo
 
 Strict compatibility is the default. Unsupported assertions produce errors unless `--compatibility warn` is selected, in which case omitted assertions are recorded in the conversion report. Other unsupported capabilities can still be errors. Custom scripts may be runtime-specific and are reported accordingly.
 
-See [the output plugins](src/pipeline/generators/plugins.ts), [the Bruno adapter](src/pipeline/generators/bruno.ts) and [the HTTP adapter](src/pipeline/generators/http.ts).
+See [the Postman plugin](src/pipeline/generators/postman/plugin.ts), [the OpenCollection plugin](src/pipeline/generators/opencollection/plugin.ts), [the Bruno plugin](src/pipeline/generators/bruno/plugin.ts) and [the HTTP plugin](src/pipeline/generators/http/plugin.ts). Each format includes colocated tests.
 
 ## Execution and reporting
 

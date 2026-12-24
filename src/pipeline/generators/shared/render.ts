@@ -1,5 +1,5 @@
-import { normalizeJsonSchema } from '../core/schema'
-export { normalizeJsonSchema } from '../core/schema'
+import { normalizeJsonSchema } from '../../core/schema'
+export { normalizeJsonSchema } from '../../core/schema'
 import Ajv from 'ajv'
 import Ajv2020 from 'ajv/dist/2020'
 import standaloneCode from 'ajv/dist/standalone'
@@ -15,7 +15,7 @@ import {
   RuntimeScript,
   ValueCheck,
   VariableAssignment
-} from '../core/model'
+} from '../../core/model'
 
 export class CompatibilityError extends Error {
   constructor(public report: ConversionReport) {
