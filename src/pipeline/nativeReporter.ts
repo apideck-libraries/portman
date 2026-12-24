@@ -68,6 +68,7 @@ export function printNativeSummary(
   const responses = requests.filter(request => request.status !== undefined)
   const elapsed = responses.reduce((total, request) => total + request.elapsedMs, 0)
   section('Portman native run: ' + report.collection, write)
+  write('')
   table({
     Requests: { Total: summary.requests, Passed: summary.passed, Failed: summary.failed },
     Assertions: {
@@ -76,6 +77,7 @@ export function printNativeSummary(
       Failed: summary.failedAssertions
     }
   })
+  write('')
   write('  Total response time: ' + elapsed + ' ms')
   write(
     '  Average response time: ' +
@@ -92,6 +94,7 @@ export function printNativeSummary(
   ])
   if (failures.length) {
     write('\nFailures')
-    failures.forEach((failure, index) => write('  ' + (index + 1) + '. ' + failure))
+    failures.forEach((failure, index) => write('\n  ' + (index + 1) + '. ' + failure))
   }
+  write('')
 }
