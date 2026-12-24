@@ -348,7 +348,11 @@ export async function executePortmanCollection(
         assertions: []
       }
       requests.push(result)
-      options.onRequestStart?.({ requestId: result.requestId, name: result.name, method: result.method })
+      options.onRequestStart?.({
+        requestId: result.requestId,
+        name: result.name,
+        method: result.method
+      })
       const started = Date.now()
       try {
         if (

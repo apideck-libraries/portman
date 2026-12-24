@@ -98,7 +98,12 @@ export function evaluateAssertion(
             : response.status === assertion.code
         break
       case 'time':
-        failure = 'Expected response time below ' + assertion.maxMs + ' ms, received ' + response.elapsedMs + ' ms'
+        failure =
+          'Expected response time below ' +
+          assertion.maxMs +
+          ' ms, received ' +
+          response.elapsedMs +
+          ' ms'
         passed = response.elapsedMs < assertion.maxMs
         break
       case 'header': {
@@ -143,7 +148,8 @@ export function evaluateAssertion(
         passed = response.body !== undefined && Boolean(validate(response.body))
         if (!passed && validate.errors?.length) {
           const error = validate.errors[0]
-          failure += ' at ' + (error.instancePath || '/') + ': ' + (error.message || 'validation failed')
+          failure +=
+            ' at ' + (error.instancePath || '/') + ': ' + (error.message || 'validation failed')
         }
         break
       }

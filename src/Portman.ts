@@ -52,6 +52,7 @@ import {
 import type { OpenCollection } from '@opencollection/types'
 import { writeOpenCollection } from './pipeline/plugins'
 import { writeBrunoCollection, BrunoArtifact } from './pipeline/bruno'
+import { nativeCliReporter, printNativeSummary } from './pipeline/nativeReporter'
 
 export class Portman {
   config: PortmanConfig
@@ -208,23 +209,12 @@ export class Portman {
       if (this.options.runPortman) {
         const report = await this.execute({
           environment: this.options.portmanEnvironment,
-          timeoutMs: this.options.portmanTimeout
+          timeoutMs: this.options.portmanTimeout,
+          ...nativeCliReporter()
         })
         if (this.options.portmanReport)
           await fs.outputJson(this.options.portmanReport, report, { spaces: 2 })
-        console.log(
-          'Portman native run: ' +
-            report.summary.passed +
-            ' passed, ' +
-            report.summary.failed +
-            ' failed'
-        )
-        for (const request of report.requests) {
-          if (request.outcome !== 'passed')
-            console.error(
-              'Portman ' + request.requestId + ': ' + (request.error || 'Assertion failed')
-            )
-        }
+        printNativeSummary(report)
         if (report.summary.failed)
           nativeFailure = new Error(
             'Portman native run failed for ' + report.summary.failed + ' request(s)'

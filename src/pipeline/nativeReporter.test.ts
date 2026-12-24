@@ -1,0 +1,73 @@
+import { Portman } from '../Portman'
+import { nativeCliReporter, printNativeSummary } from './nativeReporter'
+
+it('reports requests as they complete and summarizes named failures', async () => {
+  const portman = new Portman()
+  portman.loadOpenApi({
+    openapi: '3.0.3',
+    info: { title: 'Reporting', version: '1' },
+    servers: [{ url: 'https://example.invalid' }],
+    paths: {
+      '/first': { get: { operationId: 'first', responses: { '200': { description: 'OK' } } } },
+      '/second': { get: { operationId: 'second', responses: { '200': { description: 'OK' } } } },
+      '/offline': { get: { operationId: 'offline', responses: { '200': { description: 'OK' } } } }
+    }
+  })
+  portman.convert()
+  const collection = portman.enrich({
+    tests: {
+      contractTests: [
+        { openApiOperationId: 'first', statusSuccess: { enabled: true } },
+        { openApiOperationId: 'second', statusCode: { enabled: true, code: 404 } }
+      ]
+    }
+  })
+  const lines: string[] = []
+  const write = (line: string) => lines.push(line)
+  const report = await portman.execute({
+    ...nativeCliReporter(write),
+    fetch: (async url => {
+      if (String(url).includes('/offline')) throw new Error('network')
+      return new Response('{}', { status: 200 })
+    }) as typeof fetch
+  })
+  expect(collection.metadata.name).toBe('Reporting')
+  expect(lines.join('\n')).toContain('[GET]')
+  expect(lines.join('\n')).toContain('[PASS]')
+  expect(lines.join('\n')).toContain('[FAIL]')
+  expect(lines.join('\n')).toContain('Expected status 404, received 200')
+  expect(lines.join('\n')).toContain('[ERROR] HTTP request failed')
+  expect(report.summary).toMatchObject({
+    requests: 3,
+    passed: 1,
+    failed: 2,
+    assertions: 2,
+    failedAssertions: 1
+  })
+  const summary: string[] = []
+  printNativeSummary(report, line => summary.push(line))
+  expect(summary.join('\n')).toContain('Assertions')
+  expect(summary.join('\n')).toContain(report.requests[1].assertions[0].name)
+  expect(summary.join('\n')).toContain('Expected status 404, received 200')
+  expect(summary.join('\n')).toContain('HTTP request failed')
+})
+
+it('keeps library execution quiet unless reporting is requested', async () => {
+  const log = jest.spyOn(console, 'log').mockImplementation(() => undefined)
+  try {
+    const portman = new Portman()
+    portman.loadOpenApi({
+      openapi: '3.0.3',
+      info: { title: 'Quiet', version: '1' },
+      servers: [{ url: 'https://example.invalid' }],
+      paths: { '/ping': { get: { responses: { '200': { description: 'OK' } } } } }
+    })
+    portman.convert()
+    portman.enrich({})
+    log.mockClear()
+    await portman.execute({ fetch: (async () => new Response('{}')) as typeof fetch })
+    expect(log).not.toHaveBeenCalled()
+  } finally {
+    log.mockRestore()
+  }
+})
