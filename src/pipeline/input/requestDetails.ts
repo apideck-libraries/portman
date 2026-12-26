@@ -16,6 +16,9 @@ export function completeRequest(
   const pathItem = doc.paths?.[path] || {}
   const operation = operationFor(doc, { path, method }) || {}
   const http = item.http!
+  // Bruno emits this setting even when the OpenAPI document has no redirect
+  // policy. Leave it unset so the native runner's options control redirects.
+  if (item.settings) delete item.settings.followRedirects
   // The converter may synthesize a description from the operation summary.
   // Preserve only the description actually supplied by the contract.
   delete item.docs
@@ -79,6 +82,23 @@ export function completeRequest(
     .filter(Boolean)
   const effective = new Map<string, any>()
   for (const parameter of parameters) effective.set(parameter.in + ':' + parameter.name, parameter)
+  // A path-level parameter can be overridden by an operation-level one.
+  // Upstream may retain both entries. Preserve repeated array values, which
+  // are valid for exploded query parameters.
+  const seenQuery = new Set<string>()
+  if (http.params)
+    http.params = http.params
+      .slice()
+      .reverse()
+      .filter(entry => {
+        if (entry.type !== 'query') return true
+        const definition = effective.get('query:' + entry.name)
+        if ((definition?.schema || definition)?.type === 'array') return true
+        if (seenQuery.has(entry.name)) return false
+        seenQuery.add(entry.name)
+        return true
+      })
+      .reverse()
   for (const parameter of effective.values()) {
     if (!parameter?.name) continue
     const description = (parameter.required ? '(Required) ' : '') + (parameter.description || '')
