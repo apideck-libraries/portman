@@ -1,4 +1,4 @@
-import type { OpenApiDocument, OperationReference } from './model'
+import type { OpenApiDocument, OperationReference } from '../core/model'
 
 // Local JSON Pointer references are resolved one step at a time. Callers own
 // reference chaining and cycle detection.

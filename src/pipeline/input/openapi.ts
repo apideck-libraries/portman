@@ -1,6 +1,6 @@
 import { validateOpenCollection } from '../core/openCollectionValidation'
 export { validateOpenCollection } from '../core/openCollectionValidation'
-import { operationFor } from '../core/openapiReferences'
+import { operationFor } from '../utils/openapiReferences'
 import type { OpenCollection } from '@opencollection/types'
 import { completeRequest } from './requestDetails'
 import { completeResponseExamples } from './responseExamples'

@@ -1,6 +1,6 @@
 import type { ValidateFunction } from 'ajv'
 import { isEqual } from 'lodash'
-import { valuesAtPath } from '../core/valuePaths'
+import { valuesAtPath } from '../utils/valuePaths'
 import type { PortmanAssertion, ValueCheck } from '../core/model'
 import { createSchemaValidator } from '../core/schemaValidator'
 

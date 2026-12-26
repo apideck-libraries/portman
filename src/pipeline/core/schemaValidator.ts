@@ -1,7 +1,7 @@
 import Ajv from 'ajv'
 import Ajv2020 from 'ajv/dist/2020'
 import addFormats from 'ajv-formats'
-import { normalizeJsonSchema } from './schema'
+import { normalizeJsonSchema } from '../utils/schema'
 
 // Use the same dialect, formats and validation options for generated and
 // native checks. Standalone generation additionally needs source code.

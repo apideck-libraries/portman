@@ -1,4 +1,4 @@
-import { operationFor } from '../openapiReferences'
+import { operationFor } from '../../utils/openapiReferences'
 import type { PortmanConfig, VariationConfig } from '../../../types'
 import { matchWildcard } from '../../../utils'
 import { clone, requestAt, stableId } from '../model'

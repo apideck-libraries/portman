@@ -1,5 +1,5 @@
 import { get } from 'lodash'
-import { rawJsonTemplate } from '../core/jsonTemplates'
+import { rawJsonTemplate } from '../utils/jsonTemplates'
 import { orderedReplacements, replaceValues } from '../core/replacements'
 import { clone, PortmanCollection, PortmanOperation, VariableAssignment } from '../core/model'
 import { AssertionResult, evaluateAssertion, NativeResponse } from './nativeAssertions'
@@ -9,7 +9,7 @@ import {
   effectiveAuth,
   selectedBody,
   variableValueString
-} from '../core/requestParts'
+} from '../utils/requestParts'
 
 export interface NativeRunOptions {
   environment?: string

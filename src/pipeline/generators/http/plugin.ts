@@ -5,9 +5,9 @@ import {
   effectiveAuth,
   selectedBody,
   variableValueString
-} from '../../core/requestParts'
+} from '../../utils/requestParts'
 import { finish, newReport, unsupported } from '../shared/render'
-import { rawJsonTemplate } from '../../core/jsonTemplates'
+import { rawJsonTemplate } from '../../utils/jsonTemplates'
 import { orderedReplacements, replaceText } from '../../core/replacements'
 import { aliasRequestServers } from '../../core/servers'
 

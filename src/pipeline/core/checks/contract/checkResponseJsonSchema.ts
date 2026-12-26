@@ -1,4 +1,4 @@
-import { resolveRef } from '../../openapiReferences'
+import { resolveRef } from '../../../utils/openapiReferences'
 import type { ContractTestConfig } from '../../../../types'
 import { clone } from '../../model'
 import type { PortmanOperation } from '../../model'

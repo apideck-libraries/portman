@@ -1,7 +1,7 @@
-import { resolveRef } from './openapiReferences'
+import { resolveRef } from '../utils/openapiReferences'
 import type { OverwriteRequestConfig, VariationConfig } from '../../types'
 import { get } from 'lodash'
-import { parseJsonTemplate } from './jsonTemplates'
+import { parseJsonTemplate } from '../utils/jsonTemplates'
 
 type Target = 'requestBody' | 'requestQueryParams' | 'requestHeaders'
 type Rule =

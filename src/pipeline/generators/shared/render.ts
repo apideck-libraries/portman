@@ -1,4 +1,4 @@
-export { normalizeJsonSchema } from '../../core/schema'
+export { normalizeJsonSchema } from '../../utils/schema'
 import standaloneCode from 'ajv/dist/standalone'
 import { createSchemaValidator } from '../../core/schemaValidator'
 import fs from 'fs'

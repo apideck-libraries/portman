@@ -1,4 +1,4 @@
-import { operationFor } from '../openapiReferences'
+import { operationFor } from '../../utils/openapiReferences'
 import type { OpenApiDocument, PortmanOperation } from '../model'
 import { hasTpl, parseTpl, matchWildcard } from '../../../utils'
 

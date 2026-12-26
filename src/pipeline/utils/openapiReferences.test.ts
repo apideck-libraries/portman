@@ -1,5 +1,5 @@
 import { operationFor, resolveRef } from './openapiReferences'
-import type { OpenApiDocument } from './model'
+import type { OpenApiDocument } from '../core/model'
 
 const document = {
   openapi: '3.0.3',

@@ -1,4 +1,4 @@
-import { operationFor } from './openapiReferences'
+import { operationFor } from '../utils/openapiReferences'
 import type { PortmanConfig } from '../../types'
 import { clone, requestAt } from './model'
 import type { OpenApiDocument, PortmanCollection } from './model'

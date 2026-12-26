@@ -1,6 +1,6 @@
-import { operationFor, resolveRef } from '../core/openapiReferences'
-import { requestValue, orderRequiredFirst } from '../core/requestSchema'
-import { parseJsonTemplate } from '../core/jsonTemplates'
+import { operationFor, resolveRef } from '../utils/openapiReferences'
+import { requestValue, orderRequiredFirst } from '../utils/requestSchema'
+import { parseJsonTemplate } from '../utils/jsonTemplates'
 import { expandGeneratedArrays } from './schemaExamples'
 import type { HttpRequest } from '../core/openCollectionTypes'
 

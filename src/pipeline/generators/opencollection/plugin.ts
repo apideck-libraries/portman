@@ -1,4 +1,4 @@
-import { rawJsonTemplate } from '../../core/jsonTemplates'
+import { rawJsonTemplate } from '../../utils/jsonTemplates'
 import { writeOpenCollection } from './write'
 import type { OpenCollection } from '@opencollection/types'
 import type { OutputArtifact } from '../../core/model'

@@ -1,5 +1,5 @@
 import { authToPostman, postmanDescription } from './auth'
-import { postmanJsonTemplate } from '../../core/jsonTemplates'
+import { postmanJsonTemplate } from '../../utils/jsonTemplates'
 import { STATUS_CODES } from 'http'
 import { Url } from 'postman-collection'
 

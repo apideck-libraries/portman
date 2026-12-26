@@ -1,4 +1,4 @@
-import { resolveRef } from '../core/openapiReferences'
+import { resolveRef } from '../utils/openapiReferences'
 // Generate schema-based values without depending on the Postman converter.
 export function schemaExample(
   schemaInput: unknown,

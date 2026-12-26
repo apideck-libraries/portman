@@ -1,4 +1,4 @@
-import { operationFor } from '../openapiReferences'
+import { operationFor } from '../../utils/openapiReferences'
 import type { CollectionVariableConfig } from '../../../types'
 import { hasTpl, parseTpl } from '../../../utils'
 import type { OpenApiDocument, PortmanOperation, VariableAssignment } from '../model'

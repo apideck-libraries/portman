@@ -1,4 +1,4 @@
-import { resolveRef } from '../core/openapiReferences'
+import { resolveRef } from '../utils/openapiReferences'
 import { fullFormats, FormatName } from 'ajv-formats/dist/formats'
 
 // Populate missing primitive examples in the converter's private input copy.

@@ -1,4 +1,4 @@
-import type { Auth, HttpDetails } from './openCollectionTypes'
+import type { Auth, HttpDetails } from '../core/openCollectionTypes'
 
 export function effectiveAuth(
   auth: Auth | undefined,

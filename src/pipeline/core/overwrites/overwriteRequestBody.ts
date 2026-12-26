@@ -2,7 +2,7 @@ import _ from 'lodash'
 import type { OverwriteRequestConfig } from '../../../types'
 import type { HttpDetails } from '../openCollectionTypes'
 import type { PortmanCollection, PortmanOperation } from '../model'
-import { parseJsonTemplate } from '../jsonTemplates'
+import { parseJsonTemplate } from '../../utils/jsonTemplates'
 import { updateEntries } from './overwriteValues'
 
 export function overwriteRequestBody(

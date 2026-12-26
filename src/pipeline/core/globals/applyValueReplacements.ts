@@ -1,7 +1,7 @@
 import type { PortmanConfig } from '../../../types'
 import { requestAt } from '../model'
 import type { PortmanCollection, PortmanOperation } from '../model'
-import { parseJsonTemplate, rawJsonTemplate } from '../jsonTemplates'
+import { parseJsonTemplate, rawJsonTemplate } from '../../utils/jsonTemplates'
 
 export function applyValueReplacements(
   result: PortmanCollection,
