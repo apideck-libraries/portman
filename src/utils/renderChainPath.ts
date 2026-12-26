@@ -17,11 +17,10 @@ export const renderChainPath = (path: string, legacyMode = false): string => {
   const safePath = renderBracketPath(path)
 
   // Transform safe path to optional chained path
-  // eslint-disable-next-line no-useless-escape
   return safePath
-    .replace(/\./g, '?.')
-    .replace(/\[+/g, '?.[')
-    .replace(/\?\.\?\.+\//g, '?.')
+    .replace(/\.(?=[^?.])/g, '?.')
+    .replace(/\[/g, '?.[')
+    .replace(/\?\.\?\.+/g, '?.')
 }
 
 export const detectUnsafeCharacters = (segment: string): boolean => {
