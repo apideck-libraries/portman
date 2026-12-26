@@ -8,7 +8,7 @@ import {
 } from '../../utils/requestParts'
 import { finish, newReport, unsupported } from '../shared/render'
 import { rawJsonTemplate } from '../../utils/jsonTemplates'
-import { replacePathParameter } from '../../utils/pathParameters'
+import { replacePathParameter, sourcePathTemplate } from '../../utils/pathParameters'
 import { orderedReplacements, replaceText } from '../../core/replacements'
 import { aliasRequestServers } from '../../core/servers'
 
@@ -151,7 +151,7 @@ export class HttpPlugin implements OutputPlugin {
           issue('request-settings', 'Request settings cannot be represented in portable .http', id)
         // Resolve path parameters, query values, headers and authentication
         // into the request line and headers understood by .http clients.
-        let url: string = http.url || ''
+        let url: string = sourcePathTemplate(http.url || '', op.source?.path)
         const query: { key: string; value: string; disabled?: boolean }[] = []
         for (const param of http.params || []) {
           if (param.type === 'query') {

@@ -243,11 +243,14 @@ function renderRequest(
       if (index >= 0) headers[index] = header
       else headers.push(header)
     }
-    request = toPostmanRequest({
-      ...item.http,
-      headers,
-      auth: !item.http.auth || item.http.auth === 'inherit' ? defaults.auth : item.http.auth
-    })
+    request = toPostmanRequest(
+      {
+        ...item.http,
+        headers,
+        auth: !item.http.auth || item.http.auth === 'inherit' ? defaults.auth : item.http.auth
+      },
+      op.source?.path
+    )
     if (op.runtimeAuth) request.auth = runtimeAuthToPostman(op.runtimeAuth, request.auth)
     if (op.disableAuth) request.auth = { type: 'noauth' }
   } catch (error) {

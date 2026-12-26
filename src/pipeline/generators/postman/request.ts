@@ -2,12 +2,25 @@ import { authToPostman, postmanDescription } from './auth'
 import { postmanJsonTemplate } from '../../utils/jsonTemplates'
 import { STATUS_CODES } from 'http'
 import { Url } from 'postman-collection'
+import { sourcePathTemplate } from '../../utils/pathParameters'
 
-export function toPostmanRequest(input: unknown): any {
+export function toPostmanRequest(input: unknown, sourcePath?: string): any {
   const http = input as any
-  const url: any = new Url(http.url || '').toJSON()
+  const template = sourcePathTemplate(http.url || '', sourcePath)
+  // Postman's :name syntax only works for a complete path segment.
+  const postmanUrl = template.replace(
+    /(?<!\{)\{([^{}]+)\}(?!\})/g,
+    (_: string, name: string, offset: number) => {
+      const wholeSegment =
+        template[offset - 1] === '/' &&
+        (offset + name.length + 2 === template.length || template[offset + name.length + 2] === '/')
+      return wholeSegment ? ':' + name : '{{' + name + '}}'
+    }
+  )
+  const url: any = new Url(postmanUrl).toJSON()
   const consumed = { query: new Set<number>(), variable: new Set<number>() }
   for (const param of http.params || []) {
+    if (param.type === 'path' && postmanUrl.includes('{{' + param.name + '}}')) continue
     const target: 'variable' | 'query' = param.type === 'path' ? 'variable' : 'query'
     url[target] ||= []
     const index = url[target].findIndex(
