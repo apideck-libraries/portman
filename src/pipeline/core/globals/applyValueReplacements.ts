@@ -19,14 +19,36 @@ export function applyValueReplacements(
     }
     return result
   }
-  const replaceEntries = (entries: any[] = []) => {
+  const replaceEntries = (entries: any[] = [], typed = false) => {
     for (const entry of entries) {
-      if (Object.prototype.hasOwnProperty.call(keyValues, entry.name))
-        entry.value = keyValues[entry.name]
-      else entry.value = replaceValue(entry.value)
+      const value = Object.prototype.hasOwnProperty.call(keyValues, entry.name)
+        ? keyValues[entry.name]
+        : replaceValue(entry.value)
+      if (value === entry.value || value === undefined) continue
+      // HTTP fields are strings. Collection variables support typed values.
+      entry.value =
+        typeof value === 'string'
+          ? value
+          : typed
+            ? {
+                type:
+                  value === null
+                    ? 'null'
+                    : typeof value === 'number'
+                      ? 'number'
+                      : typeof value === 'boolean'
+                        ? 'boolean'
+                        : 'object',
+                data: JSON.stringify(value)
+              }
+            : value == null
+              ? ''
+              : typeof value === 'object'
+                ? JSON.stringify(value)
+                : String(value)
     }
   }
-  const replaceAuth = (auth: any): void => {
+  const replaceAuth = (auth: any, runtime = false): void => {
     if (!auth || typeof auth !== 'object') return
     const fields = new Set([
       'token',
@@ -49,14 +71,20 @@ export function applyValueReplacements(
       'state'
     ])
     for (const [key, value] of Object.entries(auth)) {
-      if (value && typeof value === 'object') replaceAuth(value)
+      if (value && typeof value === 'object') replaceAuth(value, runtime)
       else if (fields.has(key) && typeof value === 'string') {
         const variable = /^\{\{([^{}]+)\}\}$/.exec(value)?.[1]
         const alias = key === 'token' ? 'bearerToken' : key
         const target = [variable, key, alias].find(
           name => name && Object.prototype.hasOwnProperty.call(keyValues, name)
         )
-        auth[key] = target ? keyValues[target] : replaceValue(value)
+        const replacement = target ? keyValues[target] : replaceValue(value)
+        auth[key] =
+          runtime || typeof replacement === 'string'
+            ? replacement
+            : replacement == null
+              ? ''
+              : String(replacement)
       }
     }
   }
@@ -80,19 +108,19 @@ export function applyValueReplacements(
         // Keep dynamic or nonstandard JSON examples intact if parsing fails.
       }
     } else if (['text', 'xml', 'sparql', 'html'].includes(body.type))
-      body.data = replaceValue(body.data)
+      body.data = String(replaceValue(body.data) ?? '')
   }
-  replaceEntries(result.collection.request?.variables as any[])
+  replaceEntries(result.collection.request?.variables as any[], true)
   for (const environment of result.collection.config?.environments || [])
-    replaceEntries(environment.variables)
+    replaceEntries(environment.variables, true)
   replaceAuth(result.collection.request?.auth)
-  replaceAuth(result.metadata.runtimeAuth?.parameters)
+  replaceAuth(result.metadata.runtimeAuth?.parameters, true)
   for (const op of operations) {
     const http = requestAt(result.collection, op.itemPath).http!
     replaceEntries(http.headers)
     replaceEntries(http.params)
     replaceAuth(http.auth)
-    replaceAuth(op.runtimeAuth?.parameters)
+    replaceAuth(op.runtimeAuth?.parameters, true)
     for (const variable of (requestAt(result.collection, op.itemPath).runtime?.variables ||
       []) as any[])
       variable.value = replaceValue(variable.value)

@@ -50,14 +50,6 @@ export class OpenCollectionPlugin implements OutputPlugin {
           message: 'Request authentication requires Postman-specific settings'
         })
       }
-      if (op.disableAuth && collection.request?.auth) {
-        report.issues.push({
-          severity: 'error',
-          capability: 'authentication',
-          requestId: op.requestId,
-          message: 'Cannot disable inherited authentication in OpenCollection'
-        })
-      }
       // Bruno's declarative assertion reporter uses the expression as its title.
       // Render generated checks as named tests to preserve Portman's report titles.
       const scripts = renderScripts(op, 'bruno', options, report)
@@ -66,6 +58,30 @@ export class OpenCollectionPlugin implements OutputPlugin {
         item.runtime.scripts ||= []
         item.runtime.scripts.push(...scripts.map(s => ({ type: s.phase, code: s.code })))
       }
+    }
+    if (Object.values(input.operations).some(op => op.disableAuth)) {
+      // OpenCollection has no explicit no-auth value. Move inherited auth
+      // onto the requests that need it so disabled requests cannot inherit it.
+      const byPath = new Map(Object.values(input.operations).map(op => [op.itemPath.join('/'), op]))
+      const rootAuth = collection.request?.auth
+      if (collection.request) delete collection.request.auth
+      const visit = (items: any[] = [], parent: number[] = [], inherited?: any): void => {
+        items.forEach((item, index) => {
+          const location = [...parent, index]
+          if (item.items) {
+            const auth = item.request?.auth
+            const effective = auth && auth !== 'inherit' ? auth : inherited
+            if (item.request) delete item.request.auth
+            visit(item.items, location, effective)
+          } else if (item.http) {
+            const op = byPath.get(location.join('/'))
+            const auth = item.http.auth
+            if (op?.disableAuth) delete item.http.auth
+            else if ((!auth || auth === 'inherit') && inherited) item.http.auth = clone(inherited)
+          }
+        })
+      }
+      visit(collection.items, [], rootAuth)
     }
     // Collection scripts need the same runtime compatibility checks as
     // request scripts. Unsupported features are recorded in the report.
