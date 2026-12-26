@@ -1,10 +1,8 @@
-import Ajv, { ValidateFunction } from 'ajv'
-import Ajv2020 from 'ajv/dist/2020'
-import addFormats from 'ajv-formats'
+import type { ValidateFunction } from 'ajv'
 import { isEqual } from 'lodash'
 import { valuesAtPath } from '../core/valuePaths'
 import type { PortmanAssertion, ValueCheck } from '../core/model'
-import { normalizeJsonSchema } from '../core/schema'
+import { createSchemaValidator } from '../core/schemaValidator'
 
 export interface NativeResponse {
   status: number
@@ -58,26 +56,7 @@ function checkValue(value: any, input: ValueCheck, variables: Record<string, str
 }
 
 function compileSchema(schema: unknown, unknownFormats: string[] = []): ValidateFunction {
-  const normalized: any = normalizeJsonSchema(schema)
-  const modern =
-    normalized?.$schema?.includes('2020-12') ||
-    /"(prefixItems|unevaluatedProperties|unevaluatedItems|dependentSchemas)"/.test(
-      JSON.stringify(normalized)
-    )
-  const Validator = modern ? Ajv2020 : Ajv
-  const ajv = new Validator({
-    allErrors: true,
-    strict: false,
-    logger: {
-      log: () => {},
-      error: () => {},
-      warn: message => {
-        throw new Error(String(message))
-      }
-    }
-  })
-  addFormats(ajv, { keywords: false })
-  for (const format of unknownFormats) if (!ajv.formats[format]) ajv.addFormat(format, true)
+  const { ajv, normalized } = createSchemaValidator(schema, unknownFormats)
   return ajv.compile(normalized)
 }
 

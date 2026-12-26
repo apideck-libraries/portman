@@ -1,9 +1,6 @@
-import { normalizeJsonSchema } from '../../core/schema'
 export { normalizeJsonSchema } from '../../core/schema'
-import Ajv from 'ajv'
-import Ajv2020 from 'ajv/dist/2020'
 import standaloneCode from 'ajv/dist/standalone'
-import addFormats from 'ajv-formats'
+import { createSchemaValidator } from '../../core/schemaValidator'
 import fs from 'fs'
 import { toPath } from 'lodash'
 import {
@@ -60,25 +57,7 @@ const json = (value: unknown) => JSON.stringify(value) ?? 'undefined'
 
 // Compile schema checks to self contained JavaScript so runtimes do not need an Ajv installation.
 function schemaValidator(schema: unknown, unknownFormats: string[] = []): string {
-  const normalized: any = normalizeJsonSchema(schema)
-  const modern =
-    normalized?.$schema?.includes('2020-12') ||
-    /"(prefixItems|unevaluatedProperties|unevaluatedItems|dependentSchemas)"/.test(json(normalized))
-  const Validator = modern ? Ajv2020 : Ajv
-  const ajv = new Validator({
-    allErrors: true,
-    strict: false,
-    code: { source: true },
-    logger: {
-      log: () => {},
-      error: () => {},
-      warn: message => {
-        throw new Error(String(message))
-      }
-    }
-  })
-  addFormats(ajv, { keywords: false })
-  for (const format of unknownFormats) if (!ajv.formats[format]) ajv.addFormat(format, true)
+  const { ajv, normalized } = createSchemaValidator(schema, unknownFormats, true)
   let code = standaloneCode(ajv, ajv.compile(normalized))
     .replace(/require\("ajv\/dist\/runtime\/ucs2length"\)\.default/g, '(s => Array.from(s).length)')
     .replace(/require\("ajv\/dist\/runtime\/equal"\)\.default/g, '__equal')
