@@ -37,15 +37,16 @@ export function enrichCollection(
     operations.map(op => [op.requestId, op.assertions.length])
   )
   const select = (s: Selector) => selectOperations(result, operations, s)
-  for (const setting of config.overwrites || [])
-    for (const op of select(setting))
-      applyOverwrites(result, op, setting, document, config.globals?.variableCasing)
   if (includeTests) {
-    for (const setting of tests?.contractTests || [])
-      for (const op of select(setting)) {
+    for (const setting of tests?.contractTests || []) {
+      const selected = select(setting)
+      const multiple = selected.length > 1 || !!setting.openApiOperation?.includes('*')
+      for (const op of selected) {
         const source = op.source
         const operation = operationFor(document, source)
-        if (setting.openApiOperation?.includes('*') && !responseFor(operation, setting, document)) {
+        const response = responseFor(operation, setting, document)
+        const requestedMedia = setting.openApiResponse?.split('::')[1]?.trim()
+        if (multiple && (!response || (requestedMedia && !response.contentType))) {
           ;(result.metadata.issues ||= []).push({
             severity: 'warning',
             capability: 'contract-response',
@@ -57,6 +58,7 @@ export function enrichCollection(
         applyMediaPreferences(result, op, setting, document)
         contractAssertions(op, setting, document)
       }
+    }
     for (const setting of tests?.contentTests || [])
       for (const op of select(setting)) {
         applyMediaPreferences(result, op, setting, document)
@@ -91,14 +93,20 @@ export function enrichCollection(
     for (const op of select(setting)) {
       addPreRequestScripts(op, setting.scripts || [])
     }
+  // Global value substitutions establish defaults. Explicit request
+  // overwrites must remain the final values on the base requests.
   applyGlobals(result, operations, config)
+  for (const setting of config.overwrites || [])
+    for (const op of select(setting))
+      applyOverwrites(result, op, setting, document, config.globals?.variableCasing)
+  let integrationRoot: object | undefined
   if (includeTests) {
     const expandVariation = createVariationBuilder(result, config, document)
     generateVariations(result, config, select, expandVariation)
-    generateIntegrations(result, operations, config, expandVariation)
+    integrationRoot = generateIntegrations(result, operations, config, expandVariation)
   }
   const globals = config.globals
-  orderCollection(result, globals)
+  orderCollection(result, globals, integrationRoot)
   const separator = globals?.separatorSymbol ?? '::'
   for (const op of Object.values(result.operations)) {
     const http = requestAt(result.collection, op.itemPath).http!

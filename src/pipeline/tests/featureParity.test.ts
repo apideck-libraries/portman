@@ -101,7 +101,7 @@ it('preserves disabled form fields when overwriting their values', () => {
   }
 })
 
-it('preserves control fields when replacing user values', () => {
+it('preserves explicit overwrites and control fields after global replacements', () => {
   const portman = create({
     globals: { valueReplacements: { in: 'replacement' } },
     overwrites: [
@@ -109,8 +109,9 @@ it('preserves control fields when replacing user values', () => {
     ]
   })
   expect(operation(portman, 'next').http.headers).toEqual(
-    expect.arrayContaining([expect.objectContaining({ name: 'X-Test', value: 'replacement' })])
+    expect.arrayContaining([expect.objectContaining({ name: 'X-Test', value: 'inside' })])
   )
+  expect(operation(portman, 'next').http.method).toBe('GET')
   expect(() => portman.export({ format: 'postman' })).not.toThrow()
 })
 

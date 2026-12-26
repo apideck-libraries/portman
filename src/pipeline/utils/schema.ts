@@ -5,6 +5,10 @@ export function normalizeJsonSchema(value: unknown): unknown {
 function normalizeSchema(value: any): any {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value
   const schema = { ...value }
+  // OpenAPI 3.0 nullable only modifies an explicitly declared type.
+  // Ajv rejects the keyword without type, while the schema remains
+  // unconstrained with respect to null when no type is specified.
+  if ('nullable' in schema && schema.type === undefined) delete schema.nullable
   for (const [exclusive, inclusive] of [
     ['exclusiveMinimum', 'minimum'],
     ['exclusiveMaximum', 'maximum']

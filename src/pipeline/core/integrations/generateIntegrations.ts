@@ -7,7 +7,7 @@ export function generateIntegrations(
   operations: PortmanOperation[],
   config: PortmanConfig,
   expandVariation: ReturnType<typeof createVariationBuilder>
-): void {
+): object | undefined {
   const tests = config.tests
   let integrationRoot: any
   let integrationRootIndex = -1
@@ -26,4 +26,5 @@ export function generateIntegrations(
         expandVariation(base, variation, folder, [integrationRootIndex, index], operation, true)
     }
   }
+  return integrationRoot
 }

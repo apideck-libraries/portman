@@ -5,7 +5,8 @@ import type { PortmanCollection } from '../model'
 
 export function orderCollection(
   result: PortmanCollection,
-  globals: PortmanConfig['globals']
+  globals: PortmanConfig['globals'],
+  preserveSequenceWithin?: object
 ): void {
   if (globals?.orderOfOperations?.length || globals?.orderOfFolders?.length) {
     const identities = new Map(
@@ -34,7 +35,9 @@ export function orderCollection(
         if (globals?.orderOfFolders?.length && !!a.items !== !!b.items) return a.items ? -1 : 1
         return rank(a) - rank(b)
       })
-      for (const item of items) if (item.items) sort(item.items)
+      // Integration requests form an ordered flow. Sorting inside it can
+      // run a dependent read before the request that creates its variables.
+      for (const item of items) if (item.items && item !== preserveSequenceWithin) sort(item.items)
     }
     sort(result.collection.items)
     const update = (items: any[] = [], parent: number[] = []): void =>

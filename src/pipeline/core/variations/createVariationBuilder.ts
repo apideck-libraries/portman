@@ -95,18 +95,21 @@ export function createVariationBuilder(
       openApiRequest: variation.openApiRequest || defaults.openApiRequest,
       openApiResponse: variation.openApiResponse || defaults.openApiResponse
     }
+    // Select media before applying overwrites, since selecting a request
+    // example can replace the entire body.
     applyMediaPreferences(result, op, preferences, document)
+    const contractTests = (variation.tests?.contractTests || []).map(test => ({
+      ...preferences,
+      ...test
+    }))
+    for (const test of contractTests) applyMediaPreferences(result, op, test, document)
     for (const overwrite of Array.isArray(variation.overwrites)
       ? variation.overwrites
       : variation.overwrites
         ? [variation.overwrites]
         : [])
       applyOverwrites(result, op, overwrite, document, config.globals?.variableCasing)
-    for (const test of variation.tests?.contractTests || []) {
-      const effective = { ...preferences, ...test }
-      applyMediaPreferences(result, op, effective, document)
-      contractAssertions(op, effective, document)
-    }
+    for (const test of contractTests) contractAssertions(op, test, document)
     const contentTests = [variation.tests || {}, ...(variation.tests?.contentTests || [])]
     applyContentChecks(op, contentTests)
     for (const setting of variation.assignVariables || [])
