@@ -89,6 +89,10 @@ require('dotenv').config()
       describe: 'Default native request timeout in milliseconds',
       type: 'number'
     })
+    .option('portmanFollowRedirects', {
+      describe: 'Follow redirects during native execution (default: true)',
+      type: 'boolean'
+    })
     .option('d', {
       alias: 'newmanIterationData',
       describe: 'Iteration data to run Newman with newly created collection',

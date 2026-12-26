@@ -11,6 +11,7 @@ export interface PortmanOptions {
   portmanReport?: string
   portmanEnvironment?: string
   portmanTimeout?: number
+  portmanFollowRedirects?: boolean
 
   url?: string
   local?: string

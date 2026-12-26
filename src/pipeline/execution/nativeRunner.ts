@@ -16,6 +16,7 @@ export interface NativeRunOptions {
   environment?: string
   variables?: Record<string, string>
   timeoutMs?: number
+  followRedirects?: boolean
   fetch?: typeof fetch
   onRequestStart?: (request: Pick<NativeRequestResult, 'requestId' | 'name' | 'method'>) => void
   onRequestComplete?: (request: NativeRequestResult) => void
@@ -79,7 +80,8 @@ function requestSpec(
   item: any,
   op: PortmanOperation,
   defaults: any,
-  variables: Record<string, string>
+  variables: Record<string, string>,
+  followRedirects = true
 ): {
   url: URL
   init: RequestInit
@@ -182,7 +184,8 @@ function requestSpec(
     body: requestBody,
     timeoutMs:
       typeof settings.timeout === 'number' && settings.timeout > 0 ? settings.timeout : undefined,
-    followRedirects: settings.followRedirects !== false,
+    followRedirects:
+      typeof settings.followRedirects === 'boolean' ? settings.followRedirects : followRedirects,
     maxRedirects: typeof settings.maxRedirects === 'number' ? settings.maxRedirects : 5
   }
 }
@@ -332,7 +335,7 @@ async function runNativeRequest(
       )
     )
       throw new ExecutionError('Unsupported OpenCollection assertion')
-    const spec = requestSpec(item, op, defaults, variables)
+    const spec = requestSpec(item, op, defaults, variables, options.followRedirects)
     const response = await sendRequest(
       spec,
       options.fetch || fetch,

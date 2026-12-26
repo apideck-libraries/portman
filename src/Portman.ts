@@ -219,6 +219,7 @@ export class Portman {
         const report = await this.execute({
           environment: this.options.portmanEnvironment,
           timeoutMs: this.options.portmanTimeout,
+          followRedirects: this.options.portmanFollowRedirects,
           ...nativeCliReporter()
         })
         if (this.options.portmanReport)
