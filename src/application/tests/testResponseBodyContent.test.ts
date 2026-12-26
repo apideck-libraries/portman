@@ -405,6 +405,48 @@ describe('testResponseBodyContent', () => {
     expect(pmTest.script.exec).toMatchSnapshot()
   })
 
+  it('should handle property keys with spaces or colons correctly (e.g., hydra:totalItems, first name)', async () => {
+    const contentTests = [
+      {
+        key: 'hydra:totalItems',
+        value: 10
+      },
+      {
+        key: 'first name',
+        value: 'John'
+      }
+    ]
+    pmOperation = testResponseBodyContent(contentTests, pmOperation)
+    const pmTest = pmOperation.getTests()
+    expect(pmTest.script.exec).toEqual([
+      '// Set response object as internal variable\n',
+      'let jsonData = {};\n',
+      'try {jsonData = pm.response.json();}catch(e){}\n',
+      '// Set property value as variable\n',
+      'const _resHydraTotalItems = jsonData?.["hydra:totalItems"];\n',
+      '// Response body should have "hydra:totalItems"\n',
+      'pm.test("[GET]::/leads - Content check if \'hydra:totalItems\' exists", function() {\n',
+      '   pm.expect(_resHydraTotalItems !== undefined).to.be.true;\n',
+      '});\n',
+      '// Response body should have value 10 for "hydra:totalItems"\n',
+      'if (_resHydraTotalItems !== undefined) {\n',
+      'pm.test("[GET]::/leads - Content check if value for \'hydra:totalItems\' matches \'10\'", function() {\n',
+      '  pm.expect(_resHydraTotalItems).to.eql(10);\n',
+      '})};\n',
+      '// Set property value as variable\n',
+      'const _resFirstName = jsonData?.["first name"];\n',
+      '// Response body should have "first name"\n',
+      'pm.test("[GET]::/leads - Content check if \'first name\' exists", function() {\n',
+      '   pm.expect(_resFirstName !== undefined).to.be.true;\n',
+      '});\n',
+      '// Response body should have value \'John\' for \'first name\'\n',
+      'if (_resFirstName !== undefined) {\n',
+      'pm.test("[GET]::/leads - Content check if value for \'first name\' matches \'John\'", function() {\n',
+      '  pm.expect(_resFirstName).to.eql("John");\n',
+      '})};\n'
+    ])
+  })
+
   it('should add content test for root array property check & result oneOf value', async () => {
     const contentTests = [
       {
@@ -412,7 +454,7 @@ describe('testResponseBodyContent', () => {
         oneOf: ['Spacex', 'Tesla']
       }
     ]
-    pmArrayOperation = testResponseBodyContent(contentTests, pmOperation)
+    pmArrayOperation = testResponseBodyContent(contentTests, pmArrayOperation)
     const pmTest = pmArrayOperation.getTests()
     expect(pmTest.script.exec).toMatchSnapshot()
   })
@@ -548,7 +590,7 @@ describe('testResponseBodyContent', () => {
         value: 'Spacex'
       }
     ]
-    pmArrayOperation = testResponseBodyContent(contentTests, pmOperation)
+    pmArrayOperation = testResponseBodyContent(contentTests, pmArrayOperation)
     const pmTest = pmArrayOperation.getTests()
     expect(pmTest.script.exec).toMatchSnapshot()
   })
@@ -560,7 +602,7 @@ describe('testResponseBodyContent', () => {
         value: 'first_name'
       }
     ]
-    pmArrayOperation = testResponseBodyContent(contentTests, pmOperation)
+    pmArrayOperation = testResponseBodyContent(contentTests, pmArrayOperation)
     const pmTest = pmArrayOperation.getTests()
     expect(pmTest.script.exec).toMatchSnapshot()
   })
