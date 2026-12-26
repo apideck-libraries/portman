@@ -22,6 +22,7 @@ import { getByPath, getJsonContentType, getRequestBodyExamples } from '../utils'
 import { QueryParam } from 'postman-collection'
 import { PostmanDynamicVarGenerator } from '../services/PostmanDynamicVarGenerator'
 import { changeCase } from 'openapi-format'
+import { getUnsupportedMethods } from '../utils/methods'
 
 export type FuzzerOptions = {
   testSuite: TestSuite
@@ -277,6 +278,65 @@ export class Fuzzer {
             )
           }
         })
+      })
+    })
+  }
+
+  public injectFuzzRequestMethodsVariations(
+    pmOperation: PostmanMappedOperation,
+    oaOperation: OasMappedOperation | null,
+    variation: VariationConfig,
+    variationMeta: VariationTestConfig | IntegrationTest | null,
+    deduplicationKey: string
+  ): void {
+    const methodFuzzing = (variation.fuzzing || [])
+      .flatMap(fuzz => fuzz.requestMethods || [])
+      .map(config => config.unsupportedMethods)
+      .filter((config): config is NonNullable<typeof config> => config?.enabled === true)
+
+    if (methodFuzzing.length === 0 || !oaOperation) return
+    const path = pmOperation.pathRef.split('::')[1]
+    if (
+      !this.variationWriter.claimRequestMethodsPath(
+        JSON.stringify(variationMeta || {}),
+        deduplicationKey,
+        path
+      )
+    ) {
+      return
+    }
+
+    const supportedMethods = this.testSuite.oasParser.getSupportedMethods(path)
+    const generatedMethods = new Set<string>()
+
+    methodFuzzing.forEach(config => {
+      const methods = getUnsupportedMethods(supportedMethods, config.methods, config.excludeMethods)
+
+      methods.forEach(method => {
+        if (generatedMethods.has(method)) return
+        generatedMethods.add(method)
+
+        const variationName = `${pmOperation.item.name}[${variation.name}][${method}]`
+        const operationVariation = pmOperation.clone({
+          newId: changeCase(variationName, 'camelCase'),
+          name: variationName
+        })
+        operationVariation.item.request.method = method
+        operationVariation.method = method
+        operationVariation.pathRef = operationVariation.normalizedPathRef(method)
+
+        this.testSuite.registerOperationTestType(
+          operationVariation,
+          PortmanTestTypes.variation,
+          false
+        )
+        this.variationWriter.injectVariations(
+          operationVariation,
+          oaOperation,
+          JSON.parse(JSON.stringify(variation)),
+          variationMeta
+        )
+        this.fuzzVariations.push(operationVariation)
       })
     })
   }

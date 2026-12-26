@@ -21,6 +21,7 @@ export class OpenApiParser {
   public oas: OpenAPIV3.Document
   public mappedOperations: OasMappedOperation[]
   public operationIdMap: Record<string, OasMappedOperation>
+  public supportedMethodsByPath: Record<string, string[]>
 
   async convert(options: OpenApiParserConfig): Promise<OpenAPIV3.Document> {
     const inputFile = path.resolve(options.inputFile)
@@ -49,6 +50,15 @@ export class OpenApiParser {
     })) as OpenAPIV3.Document
 
     this.oas = oasDoc
+    this.supportedMethodsByPath = Object.entries(oasDoc.paths || {}).reduce(
+      (methodsByPath, [path, pathItem]) => {
+        methodsByPath[path] = Object.keys(pathItem || {})
+          .filter(method => METHODS.includes(method.toUpperCase()))
+          .map(method => method.toUpperCase())
+        return methodsByPath
+      },
+      {} as Record<string, string[]>
+    )
     this.pathsToOperations()
     this.mapOperationIds()
     return oasDoc
@@ -119,5 +129,9 @@ export class OpenApiParser {
         targetMethod.includes(mappedOperation.method) && matchPath(targetPath, mappedOperation.path)
       )
     })
+  }
+
+  public getSupportedMethods(path: string): string[] {
+    return this.supportedMethodsByPath?.[path] || []
   }
 }

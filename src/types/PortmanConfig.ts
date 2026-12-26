@@ -337,10 +337,19 @@ export type fuzzRequestHeader = {
   maxLengthFields?: fuzzingOptions
 }
 
+export type fuzzRequestMethod = {
+  unsupportedMethods?: {
+    enabled: boolean
+    methods?: string[]
+    excludeMethods?: string[]
+  }
+}
+
 export type fuzzingConfig = {
   requestBody?: fuzzRequestBody[]
   requestQueryParams?: fuzzRequestQueryParam[]
   requestHeaders?: fuzzRequestHeader[]
+  requestMethods?: fuzzRequestMethod[]
 }
 
 /**

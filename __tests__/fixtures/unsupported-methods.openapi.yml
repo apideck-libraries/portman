@@ -1,0 +1,16 @@
+openapi: 3.0.3
+info:
+  title: Unsupported methods fixture
+  version: 1.0.0
+paths:
+  /customers:
+    get:
+      operationId: listCustomers
+      responses:
+        '200':
+          description: OK
+    post:
+      operationId: createCustomer
+      responses:
+        '200':
+          description: OK
