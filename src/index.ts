@@ -90,7 +90,7 @@ require('dotenv').config()
       type: 'number'
     })
     .option('portmanFollowRedirects', {
-      describe: 'Follow redirects during native execution (default: true)',
+      describe: 'Follow redirects during native execution (default: false)',
       type: 'boolean'
     })
     .option('d', {

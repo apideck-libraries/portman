@@ -81,7 +81,7 @@ function requestSpec(
   op: PortmanOperation,
   defaults: any,
   variables: Record<string, string>,
-  followRedirects = true
+  followRedirects = false
 ): {
   url: URL
   init: RequestInit

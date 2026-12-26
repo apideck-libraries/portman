@@ -129,6 +129,39 @@ it('honors native redirect settings and can test a 302 response', async () => {
   expect(report.requests[0].assertions[0].passed).toBe(true)
 })
 
+it('returns cross-origin redirects without following them by default', async () => {
+  const { collection, op } = enrichmentFixture()
+  op.assertions = [{ type: 'status', name: 'Redirect', code: 302 }]
+  const { executePortmanCollection } = await import('../execution/nativeRunner')
+  const fetcher = jest.fn(
+    async () => new Response(null, { status: 302, headers: { location: 'https://other.invalid/' } })
+  )
+  const report = await executePortmanCollection(collection, {
+    variables: { baseUrl: 'https://example.invalid' },
+    fetch: fetcher as typeof fetch
+  })
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  expect(report.requests[0].status).toBe(302)
+  expect(report.requests[0].assertions[0].passed).toBe(true)
+})
+
+it('follows same-origin redirects when explicitly enabled', async () => {
+  const { collection, op } = enrichmentFixture()
+  op.assertions = [{ type: 'status', name: 'OK', code: 200 }]
+  const { executePortmanCollection } = await import('../execution/nativeRunner')
+  const fetcher = jest
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: '/next' } }))
+    .mockResolvedValueOnce(new Response(null, { status: 200 }))
+  const report = await executePortmanCollection(collection, {
+    variables: { baseUrl: 'https://example.invalid' },
+    followRedirects: true,
+    fetch: fetcher as typeof fetch
+  })
+  expect(fetcher).toHaveBeenCalledTimes(2)
+  expect(report.requests[0].assertions[0].passed).toBe(true)
+})
+
 it('allows a native redirect default overridden by request settings', async () => {
   const { collection, op } = enrichmentFixture()
   const item = collection.collection.items![0] as any

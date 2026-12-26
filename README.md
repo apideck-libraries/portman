@@ -38,7 +38,7 @@ Use `--format http --output ./tmp/requests.http` for portable HTTP requests. The
 
 ### Native execution and reporting
 
-Use `portman -l api.yaml --pipeline opencollection --runPortman --portmanReport ./tmp/native-report.json` to run the enriched requests with Portman. The CLI still writes the selected output format. Failed assertions or request errors produce a nonzero exit code after the report is written. Select an environment with `--portmanEnvironment` and set the default request timeout with `--portmanTimeout` in milliseconds. Redirects are followed by default. Use `--no-portmanFollowRedirects` to test redirect responses directly. Explicit request settings take precedence.
+Use `portman -l api.yaml --pipeline opencollection --runPortman --portmanReport ./tmp/native-report.json` to run the enriched requests with Portman. The CLI still writes the selected output format. Failed assertions or request errors produce a nonzero exit code after the report is written. Select an environment with `--portmanEnvironment` and set the default request timeout with `--portmanTimeout` in milliseconds. Native runs return redirect responses directly by default. Use `--portmanFollowRedirects` to follow same-origin redirects. Explicit request settings take precedence.
 
 During execution, the CLI groups requests under their collection folder paths and prints each request, its status and time, and the results of its checks. Failure reasons appear below the failed checks and in the JSON report. The summary includes request and assertion counts, total and average response time, and named failures. Timing excludes requests that received no response. The runner continues after failures and returns a nonzero exit code when any request fails.
 
