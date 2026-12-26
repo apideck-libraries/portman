@@ -44,9 +44,8 @@ it('adds enabled contract assertions and marks the operation', () => {
   expect(op.hasContractTests).toBe(true)
 })
 
-it('reports a missing requested response', () => {
+it('skips assertions for a missing requested response', () => {
   const { op } = enrichmentFixture()
-  expect(() => contractAssertions(op, { openApiResponse: '404' }, fixtureDocument)).toThrow(
-    'No matching OpenAPI response'
-  )
+  contractAssertions(op, { openApiResponse: '404', statusCode: { enabled: true } }, fixtureDocument)
+  expect(op.assertions).toEqual([])
 })

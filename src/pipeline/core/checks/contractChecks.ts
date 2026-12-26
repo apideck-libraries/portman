@@ -22,13 +22,15 @@ export function responseFor(
 ): ResponseSelection | undefined {
   const responses = operation?.responses || {}
   const [code, media] = (setting.openApiResponse || '').split('::').map(part => part.trim())
-  const entry = Object.entries(responses).find(([key]) =>
-    code
-      ? code === 'default'
-        ? key === code
-        : matchWildcard(key.toLowerCase(), code.toLowerCase())
-      : /^2(?:\d\d|XX)$/i.test(key)
-  )
+  const entries = Object.entries(responses)
+  const entry =
+    entries.find(([key]) =>
+      code
+        ? code === 'default'
+          ? key === code
+          : matchWildcard(key.toLowerCase(), code.toLowerCase())
+        : /^2(?:\d\d|XX)$/i.test(key)
+    ) || (!code ? entries.find(([key]) => /^3\d\d$/.test(key) || key === 'default') : undefined)
   if (!entry) return undefined
   const response: any = entry[1]
   if (response.$ref)
@@ -55,6 +57,20 @@ export function responseFor(
   }
 }
 
+export function warnContractSelection(
+  result: PortmanCollection,
+  op: PortmanOperation,
+  message: string,
+  capability = 'contract-selection'
+): void {
+  ;(result.metadata.issues ||= []).push({
+    severity: 'warning',
+    capability,
+    requestId: op.requestId,
+    message
+  })
+}
+
 export function applyMediaPreferences(
   result: PortmanCollection,
   op: PortmanOperation,
@@ -76,42 +92,50 @@ export function applyMediaPreferences(
     const media = Object.keys(content || {}).find(key =>
       matchWildcard(key, setting.openApiRequest!)
     )
-    if (!media)
-      throw new Error(
+    if (!media) {
+      warnContractSelection(
+        result,
+        op,
         'Requested OpenAPI request content type was not found: ' + setting.openApiRequest
       )
-    setHeader('Content-Type', media)
-    const example = getRequestBodyExample(operation.requestBody, media)
-    if (example !== undefined) {
-      let data = example
-      if (media.includes('json')) {
-        try {
-          data = JSON.stringify(
-            requestValue(JSON.parse(example), content[media]?.schema, document),
-            null,
-            2
-          )
-        } catch {
-          /* Preserve non-JSON examples as supplied. */
+    } else {
+      setHeader('Content-Type', media)
+      const example = getRequestBodyExample(operation.requestBody, media)
+      if (example !== undefined) {
+        let data = example
+        if (media.includes('json')) {
+          try {
+            data = JSON.stringify(
+              requestValue(JSON.parse(example), content[media]?.schema, document),
+              null,
+              2
+            )
+          } catch {
+            /* Preserve non-JSON examples as supplied. */
+          }
         }
+        const body = {
+          type: media.includes('json')
+            ? ('json' as const)
+            : media.includes('xml')
+              ? ('xml' as const)
+              : ('text' as const),
+          data
+        }
+        http.body = body
       }
-      const body = {
-        type: media.includes('json')
-          ? ('json' as const)
-          : media.includes('xml')
-            ? ('xml' as const)
-            : ('text' as const),
-        data
-      }
-      http.body = body
     }
   }
   const media = setting.openApiResponse?.split('::')[1]?.trim()
   if (media) {
     const selected = responseFor(operation, setting as ContractTestConfig, document)
     if (!selected?.contentType)
-      throw new Error('Requested OpenAPI response content type was not found: ' + media)
-    setHeader('Accept', selected.contentType)
+      warnContractSelection(
+        result,
+        op,
+        'Requested OpenAPI response content type was not found: ' + media
+      )
+    else setHeader('Accept', selected.contentType)
   }
 }
 
@@ -127,26 +151,10 @@ export function contractAssertions(
   const source = op.source
   const schema = operationFor(document, source)
   const selected = responseFor(schema, setting, document)
-  if (!selected) {
-    if (
-      setting.openApiResponse ||
-      [
-        setting.statusSuccess,
-        setting.statusCode,
-        setting.responseTime,
-        setting.contentType,
-        setting.jsonBody,
-        setting.schemaValidation,
-        setting.headersPresent
-      ].some(option => option?.enabled)
-    ) {
-      throw new Error(
-        'No matching OpenAPI response for contract tests: ' + source.method + ' ' + source.path
-      )
-    }
-    return
-  }
-  checkResponseStatusSuccess(op, setting)
+  if (!selected) return
+  // An inferred redirect or default response cannot imply a successful status.
+  if (setting.openApiResponse || (selected.code >= 200 && selected.code < 300))
+    checkResponseStatusSuccess(op, setting)
   checkResponseStatusCode(op, setting, selected.code)
   checkResponseTime(op, setting)
   if (selected.contentType) {

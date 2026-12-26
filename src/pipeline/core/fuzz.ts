@@ -18,7 +18,8 @@ export function fuzzCases(
   operationInput: unknown,
   pathItemInput: unknown,
   requestInput?: unknown,
-  document?: unknown
+  document?: unknown,
+  warn: (message: string) => void = () => undefined
 ): Case[] {
   const operation = operationInput as any
   const pathItem = pathItemInput as any
@@ -70,8 +71,6 @@ export function fuzzCases(
           if (typeof schema.maximum === 'number')
             emit('maximumNumberFields', key, schema.maximum + 1)
           if (settings.minLengthFields?.enabled && typeof schema.minLength === 'number') {
-            if (schema.minLength > 100001)
-              throw new Error('Fuzz minimum length exceeds 100000 characters')
             if (!templated && current !== undefined) {
               const length = Math.max(0, schema.minLength - 1)
               const value = Array.isArray(current)
@@ -83,10 +82,18 @@ export function fuzzCases(
             }
           }
           if (settings.maxLengthFields?.enabled && typeof schema.maxLength === 'number') {
-            if (schema.maxLength > 100000)
-              throw new Error('Fuzz maximum length exceeds 100000 characters')
             if (!templated && current !== undefined) {
               const length = schema.maxLength + 1
+              // Bound allocations per case. Skip only this case when a schema
+              // would generate an exceptionally large payload.
+              if (
+                !Number.isSafeInteger(length) ||
+                length > 10_000_000 ||
+                (Array.isArray(current) && length > 1_000_000)
+              ) {
+                warn('Fuzz maximum length is too large to generate for ' + key + ': ' + length)
+                return
+              }
               const value = Array.isArray(current)
                 ? [...current, ...Array(length).fill(current[0])]
                 : typeof current === 'number'

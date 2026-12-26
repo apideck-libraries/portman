@@ -5,7 +5,12 @@ import { clone, requestAt, stableId } from '../model'
 import type { OpenApiDocument, PortmanCollection, PortmanOperation } from '../model'
 import { fuzzCases } from '../fuzz'
 import { applyOverwrites } from '../overwrites'
-import { applyMediaPreferences, contractAssertions } from '../checks/contractChecks'
+import {
+  applyMediaPreferences,
+  contractAssertions,
+  responseFor,
+  warnContractSelection
+} from '../checks/contractChecks'
 import { applyContentChecks } from '../checks/applyContentChecks'
 import { addVariables } from '../variables/assignVariables'
 import { addPreRequestScripts, readScript } from '../scripts'
@@ -43,7 +48,14 @@ export function createVariationBuilder(
         operation,
         pathItem,
         requestAt(result.collection, base.itemPath).http,
-        document
+        document,
+        message =>
+          (result.metadata.issues ||= []).push({
+            severity: 'warning',
+            capability: 'fuzz-size',
+            requestId: base.requestId,
+            message
+          })
       )) {
         const overwrites = Array.isArray(variation.overwrites)
           ? variation.overwrites
@@ -144,6 +156,12 @@ export function createVariationBuilder(
     const operation = operationFor(document, source)
     const request = variation.openApiRequest || defaults.openApiRequest
     const response = variation.openApiResponse || defaults.openApiResponse
+    // Like the legacy writer, omit variations targeting a response absent
+    // from the operation instead of failing the entire collection.
+    if (response && !responseFor(operation, { openApiResponse: response }, document)) {
+      warnContractSelection(result, base, 'No matching OpenAPI response for variation: ' + response)
+      return
+    }
     const requestMatches = request?.includes('*')
       ? Object.keys(operation?.requestBody?.content || {}).filter(type =>
           matchWildcard(type, request)

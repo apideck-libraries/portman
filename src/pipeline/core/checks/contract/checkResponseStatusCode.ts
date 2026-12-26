@@ -8,14 +8,7 @@ export function checkResponseStatusCode(
   responseCode: number
 ): void {
   const code = setting.statusCode?.code || responseCode
-  if (setting.statusCode?.enabled && !Number.isFinite(code)) {
-    throw new Error(
-      'A numeric status code is required for contract tests: ' +
-        op.source?.method +
-        ' ' +
-        op.source?.path
-    )
-  }
+  // A default response has no numeric status code to assert.
   if (Number.isFinite(code))
     addContractCheck(op, setting.statusCode, {
       type: 'status',

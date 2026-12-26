@@ -5,7 +5,12 @@ import type { OpenApiDocument, PortmanCollection } from './model'
 import { selectOperations } from './selectOperations'
 import type { Selector } from './selectors'
 import { applyOverwrites } from './overwrites'
-import { applyMediaPreferences, contractAssertions, responseFor } from './checks/contractChecks'
+import {
+  applyMediaPreferences,
+  contractAssertions,
+  responseFor,
+  warnContractSelection
+} from './checks/contractChecks'
 import { applyContentChecks } from './checks/applyContentChecks'
 import { addVariables } from './variables/assignVariables'
 import { addPreRequestScripts, readScript } from './scripts'
@@ -40,19 +45,18 @@ export function enrichCollection(
   if (includeTests) {
     for (const setting of tests?.contractTests || []) {
       const selected = select(setting)
-      const multiple = selected.length > 1 || !!setting.openApiOperation?.includes('*')
       for (const op of selected) {
         const source = op.source
         const operation = operationFor(document, source)
         const response = responseFor(operation, setting, document)
         const requestedMedia = setting.openApiResponse?.split('::')[1]?.trim()
-        if (multiple && (!response || (requestedMedia && !response.contentType))) {
-          ;(result.metadata.issues ||= []).push({
-            severity: 'warning',
-            capability: 'contract-response',
-            requestId: op.requestId,
-            message: 'No matching OpenAPI response for ' + source?.method + ' ' + source?.path
-          })
+        if (!response || (requestedMedia && !response.contentType)) {
+          warnContractSelection(
+            result,
+            op,
+            'No matching OpenAPI response for ' + source?.method + ' ' + source?.path,
+            'contract-response'
+          )
           continue
         }
         applyMediaPreferences(result, op, setting, document)
