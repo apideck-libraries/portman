@@ -15,14 +15,38 @@ import { replaceOutput } from '../shared/outputReplacements'
 import { toPostmanRequest, toPostmanResponse } from './request'
 import { postmanDescription, authToPostman, runtimeAuthToPostman } from './auth'
 
+/**
+ * Translate a Portman collection into a Postman v2.1 collection.
+ *
+ * An output plugin receives the enriched Portman model and returns both the
+ * format-specific data and a conversion report. The artifact describes how
+ * the caller can save that data. Execution and publishing happen separately.
+ * To add a format, implement OutputPlugin.export, translate the collection
+ * and its operations, and return { data, report }. Use newReport, unsupported
+ * and finish from shared/render to apply the compatibility policy. Provide
+ * an artifact when the format can be written to disk.
+ *
+ * Register the implementation with registerOutputPlugin(format, plugin)
+ * on the pipeline or Portman instance. See HttpPlugin for a text example
+ * and BrunoPlugin for a directory example.
+ */
 export class PostmanPlugin implements OutputPlugin {
+  // The pipeline uses this writer and extension when saving an export.
   readonly artifact = jsonArtifact
   export(input: PortmanCollection, options: ExportOptions): ExportResult {
+    // Start with issues recorded during conversion or enrichment so the caller
+    // receives a single compatibility report for the entire pipeline.
     const report = newReport(input)
     // Work on a copy because translating native assertions may add entries.
     const copy = clone(input)
+    // Postman uses collection variables for distinct server URLs. Create
+    // aliases in the export while keeping the Portman model unchanged.
     copy.collection = aliasRequestServers(input)
+    // itemPath connects each request in the collection tree to its Portman
+    // assertions and assignments. Names and URLs can change during enrichment.
     const byPath = new Map(Object.values(copy.operations).map(op => [op.itemPath.join('/'), op]))
+    // Walk folders recursively, carrying inherited headers and authentication
+    // to requests. Report settings that cannot be represented faithfully.
     const visit = (items: any[] = [], parent: number[] = [], defaults: any = {}): any[] =>
       items.map((item, index) => {
         const location = [...parent, index]
@@ -66,6 +90,8 @@ export class PostmanPlugin implements OutputPlugin {
         }
         return renderRequest(item, location, defaults, byPath, options, report)
       })
+    // Assemble the Postman collection envelope and merge environment values
+    // into collection variables. Request items are rendered by the tree walk.
     const collection = copy.collection
     const variables: any[] = [...(collection.request?.variables || [])]
     const firstEnv = collection.config?.environments?.[0]
@@ -123,11 +149,15 @@ export class PostmanPlugin implements OutputPlugin {
         listen: s.phase === 'before-request' ? 'prerequest' : 'test',
         script: { type: 'text/javascript', exec: s.code.split('\n') }
       }))
+    // Strict compatibility errors stop the export here. Raw output
+    // replacements are applied after translation, in the shared rule order.
     finish(report)
     return { data: replaceOutput(root, input), report }
   }
 }
 
+// Translate supported OpenCollection runtime features into Portman checks.
+// This operates on the export copy, so repeated exports do not add checks.
 function translateRuntime(
   item: any,
   op: PortmanOperation,
@@ -230,6 +260,8 @@ function renderRequest(
     return null
   }
   translateRuntime(item, op, options, report)
+  // Compile structured checks and assignments for the target runtime.
+  // Custom scripts for other runtimes are reported by renderScripts.
   const scripts = renderScripts(op, 'postman', options, report)
   const event = scripts.map(s => ({
     listen: s.phase === 'before-request' ? 'prerequest' : 'test',

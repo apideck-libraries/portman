@@ -44,12 +44,22 @@ function combineScripts(collection: OpenCollection): void {
   visit(collection.items)
 }
 
+/**
+ * Export a Bruno collection as a map of relative file paths to contents.
+ *
+ * This plugin reuses the OpenCollection export to render Portman checks for
+ * Bruno, then converts that document into Bruno's directory and .bru files.
+ * The artifact writes the resulting files to the destination.
+ */
 export class BrunoPlugin implements OutputPlugin {
+  // An empty extension indicates a directory artifact.
   readonly artifact: OutputArtifact = {
     extension: () => '',
     write: (data, destination) => writeBrunoCollection(data as BrunoArtifact, destination)
   }
   export(input: PortmanCollection, options: ExportOptions): ExportResult {
+    // Reuse the OpenCollection plugin's compatibility checks and scripts.
+    // Propagate its report so callers see any unsupported features.
     const rendered = new OpenCollectionPlugin().export(input, {
       ...options,
       format: 'opencollection'
@@ -57,11 +67,13 @@ export class BrunoPlugin implements OutputPlugin {
     const collection = rendered.data as OpenCollection
     // The converter accepts one script per phase. Preserve the order of generated and custom scripts.
     combineScripts(collection)
+    // Keep Bruno-specific models and serializers inside this adapter.
     const converted = bruno.openCollectionToBruno(collection)
     const files: Record<string, string> = {
       'bruno.json': JSON.stringify(converted.brunoConfig, null, 2) + '\n',
       'collection.bru': bruno.jsonToCollectionBru(converted.root)
     }
+    // Sanitize names and resolve collisions before creating file paths.
     for (const environment of converted.environments || []) {
       const base = safeSegment(environment.name)
       let name = base
@@ -69,6 +81,8 @@ export class BrunoPlugin implements OutputPlugin {
       while (files['environments/' + name + '.bru']) name = base + '_' + index++
       files['environments/' + name + '.bru'] = bruno.envJsonToBruV2(environment)
     }
+    // Folders become directories with folder.bru, and requests become
+    // individual .bru files. Reserve Bruno's own names within each folder.
     const visit = (items: any[] = [], prefix = ''): void => {
       const used = new Set(['folder', 'collection', 'bruno', 'environments'])
       for (const item of items) {
@@ -111,6 +125,8 @@ export class BrunoPlugin implements OutputPlugin {
       }
     }
     visit(converted.items)
+    // Return the file map without writing it, allowing callers to inspect
+    // the export or use the artifact writer separately.
     return { data: { files } satisfies BrunoArtifact, report: rendered.report }
   }
 }

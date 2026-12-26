@@ -18,11 +18,19 @@ function encode(value: string): string {
     .join('')
 }
 
-// The portable .http syntax describes requests. It has no common test or script runtime.
+/**
+ * Export requests as a portable .http text file.
+ *
+ * This format has no shared assertion or script runtime. Report unsupported
+ * enrichments rather than silently dropping them. Strict mode rejects omitted
+ * assertions, while warn mode explicitly allows them.
+ */
 export class HttpPlugin implements OutputPlugin {
+  // The artifact writes text with the .http extension.
   readonly artifact = textArtifact
   export(input: PortmanCollection, options: ExportOptions): ExportResult {
     const report = newReport(input)
+    // Preserve distinct server URLs using variables, without changing input.
     const collection = aliasRequestServers(input)
     const issue = (
       capability: string,
@@ -39,6 +47,8 @@ export class HttpPlugin implements OutputPlugin {
         undefined,
         'warning'
       )
+    // Emit collection variables and the first environment as .http
+    // declarations. Report additional environments that cannot be included.
     const variables = new Map<string, string>()
     for (const variable of collection.request?.variables || []) {
       if (!variable.disabled) variables.set(variable.name, variableValueString(variable.value))
@@ -59,6 +69,8 @@ export class HttpPlugin implements OutputPlugin {
         undefined,
         'warning'
       )
+    // Match each request's tree position to its Portman operation. Folder
+    // traversal carries inherited authentication and headers.
     const byPath = new Map(Object.values(input.operations).map(op => [op.itemPath.join('/'), op]))
     const requests: string[] = []
     const visit = (
@@ -95,6 +107,8 @@ export class HttpPlugin implements OutputPlugin {
           return
         }
         const http = item.http
+        // The text format cannot execute checks or assignments. Record each
+        // omitted assertion so callers can inspect the compatibility report.
         for (const assertion of op.assertions)
           unsupported(
             report,
@@ -134,6 +148,8 @@ export class HttpPlugin implements OutputPlugin {
           )
         )
           issue('request-settings', 'Request settings cannot be represented in portable .http', id)
+        // Resolve path parameters, query values, headers and authentication
+        // into the request line and headers understood by .http clients.
         let url: string = http.url || ''
         const query: { key: string; value: string; disabled?: boolean }[] = []
         for (const param of http.params || []) {
@@ -210,6 +226,7 @@ export class HttpPlugin implements OutputPlugin {
         }
         if (existing.some(Boolean)) url += '?' + existing.filter(Boolean).join('&')
         url += fragment
+        // Only serialize body types supported by this portable format.
         const body = selectedBody(http.body)
         let payload = ''
         if (body && ['json', 'text', 'xml', 'sparql'].includes(body.type)) {
@@ -242,6 +259,8 @@ export class HttpPlugin implements OutputPlugin {
       })
     }
     visit(collection.items)
+    // Reject incompatible exports before returning the final text. Apply
+    // replacements after rendering so they can also affect declarations.
     finish(report)
     const declarations = Array.from(variables, ([name, value]) => '@' + name + ' = ' + value)
     const data = replaceText(

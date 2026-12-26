@@ -8,7 +8,16 @@ import { finish, newReport, renderScripts } from '../shared/render'
 import { validateOpenCollection } from '../../core/openCollectionValidation'
 import { replaceOutput } from '../shared/outputReplacements'
 
+/**
+ * Export the OpenCollection request model with Portman enrichments rendered
+ * for Bruno-compatible execution. The internal Portman model also carries
+ * structured checks and metadata that are not OpenCollection fields.
+ *
+ * Return the OpenCollection document and compatibility report from export. The
+ * artifact handles the bundled YAML file or directory layout when writing.
+ */
 export class OpenCollectionPlugin implements OutputPlugin {
+  // Layout controls both the file extension and the writer.
   readonly artifact: OutputArtifact = {
     extension: options => (options.layout === 'directory' ? '' : '.yml'),
     write: (data, destination, options) =>
@@ -16,6 +25,7 @@ export class OpenCollectionPlugin implements OutputPlugin {
   }
   export(input: PortmanCollection, options: ExportOptions): ExportResult {
     const report = newReport(input)
+    // Render into a copy so another export can reuse the original model.
     const collection = clone(input.collection)
     collection.bundled = options.layout !== 'directory'
     if (input.metadata.runtimeAuth) {
@@ -25,6 +35,8 @@ export class OpenCollectionPlugin implements OutputPlugin {
         message: 'Collection authentication requires Postman-specific settings'
       })
     }
+    // Each operation points into the collection tree using itemPath.
+    // Render its structured checks and assignments into runtime scripts.
     for (const op of Object.values(input.operations)) {
       const item = requestAt(collection, op.itemPath)
       const body = item.http?.body
@@ -55,6 +67,8 @@ export class OpenCollectionPlugin implements OutputPlugin {
         item.runtime.scripts.push(...scripts.map(s => ({ type: s.phase, code: s.code })))
       }
     }
+    // Collection scripts need the same runtime compatibility checks as
+    // request scripts. Unsupported features are recorded in the report.
     for (const script of input.metadata.globalScripts || []) {
       if (script.runtime === 'bruno') {
         collection.request ||= {}
@@ -68,6 +82,8 @@ export class OpenCollectionPlugin implements OutputPlugin {
         })
       }
     }
+    // Apply output replacements before validating the final document.
+    // finish rejects reports containing errors.
     const output = replaceOutput(collection, input)
     validateOpenCollection(output)
     finish(report)
