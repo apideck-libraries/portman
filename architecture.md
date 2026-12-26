@@ -38,10 +38,10 @@ The OpenCollection pipeline lives under `src/pipeline`.
 ```text
 src/pipeline/
   input/       OpenAPI conversion, request details and example generation
-  core/        Portman models, enrichment, identities and shared utilities
+  core/        Portman models, enrichment and identities
+  utils/       Shared pipeline helpers
   generators/  Postman, OpenCollection, Bruno and .http output plugins
   execution/   Native HTTP runner, assertions and CLI reporting
-  adapters/    Boundaries for external execution and publishing
   tests/       Pipeline, parity and regression tests
   pipeline.ts  Stage orchestration and plugin registration
   index.ts     Public pipeline exports

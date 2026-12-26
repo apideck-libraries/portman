@@ -42,7 +42,6 @@ import {
   OpenApiDocument,
   OperationReference,
   OutputPlugin,
-  PostmanPublishingAdapter,
   PortmanCollection
 } from './pipeline'
 import type { OpenCollection } from '@opencollection/types'
@@ -230,13 +229,9 @@ export class Portman {
             'Portman native run failed for ' + report.summary.failed + ' request(s)'
           )
       }
-      const artifact = { format: 'postman', file: this.collectionFile }
       await this.runNewmanSuite()
       if (this.options.syncPostman) {
-        await new PostmanPublishingAdapter(async input => {
-          this.collectionFile = input.file
-          await this.syncCollectionToPostman()
-        }).publish(artifact)
+        await this.syncCollectionToPostman()
       }
     } finally {
       this.collectionFile = outputFile
