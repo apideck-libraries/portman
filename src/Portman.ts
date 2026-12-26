@@ -1,4 +1,4 @@
-import chalk from 'chalk'
+import * as terminalColor from './utils/terminalColors'
 import {
   checkTls,
   formatTlsResult,
@@ -6,20 +6,18 @@ import {
   TlsCheckResult
 } from './application/tls/checkTls'
 import * as Either from 'fp-ts/lib/Either'
-import fs from 'fs-extra'
-import { NewmanRunOptions } from 'newman'
-import emoji from 'node-emoji'
+import fs from './utils/filesystem'
+import { config as loadDotenv } from 'dotenv'
 import path from 'path'
 import { Collection, CollectionDefinition, Item, ItemGroup, Version } from 'postman-collection'
 import {
   CollectionWriter,
   IntegrationTestWriter,
   renamePostmanCollection,
-  runNewmanWith,
+  warnNewmanExternal,
   stripResponseExamples,
   TestSuite,
   VariationWriter,
-  writeNewmanEnv,
   writeRawReplacements
 } from './application'
 import { clearTmpDirectory, getConfig } from './lib'
@@ -32,6 +30,26 @@ import { validate } from './utils/PortmanConfig.validator'
 import { PortmanError } from './utils/PortmanError'
 import { changeCase } from 'openapi-format'
 import _ from 'lodash'
+import {
+  CollectionPipeline,
+  CompatibilityError,
+  ExportOptions,
+  ExportResult,
+  InputConverter,
+  executePortmanCollection,
+  NativeRunOptions,
+  NativeRunReport,
+  OpenApiDocument,
+  OperationReference,
+  OutputPlugin,
+  PortmanCollection
+} from './pipeline'
+import type { OpenCollection } from '@opencollection/types'
+import {
+  nativeCliReporter,
+  printNativeBanner,
+  printNativeSummary
+} from './pipeline/execution/nativeReporter'
 
 export class Portman {
   config: PortmanConfig
@@ -48,9 +66,177 @@ export class Portman {
 
   public collectionFile: string
 
-  constructor(options: PortmanOptions) {
+  private readonly pipeline = new CollectionPipeline()
+
+  constructor(options: PortmanOptions = {}) {
     this.options = options
     this.consoleLine = process.stdout.columns ? '='.repeat(process.stdout.columns) : '='.repeat(80)
+  }
+
+  loadOpenApi(document: OpenApiDocument): void {
+    this.pipeline.loadOpenApi(document)
+  }
+  loadOpenCollection(
+    collection: OpenCollection,
+    sources: Record<string, OperationReference> = {},
+    document?: OpenApiDocument
+  ): void {
+    this.pipeline.loadOpenCollection(collection, sources, document)
+  }
+  convert(
+    options: Record<string, unknown> = {},
+    baseUrl?: string,
+    converter?: InputConverter
+  ): PortmanCollection {
+    return this.pipeline.convert(options, baseUrl, converter)
+  }
+  enrich(config: PortmanConfig, includeTests = true): PortmanCollection {
+    return this.pipeline.enrich(config, includeTests, this.options.extraUnknownFormats)
+  }
+  getOpenApi(): OpenApiDocument | undefined {
+    return this.pipeline.getOpenApi()
+  }
+  getOpenCollection(): OpenCollection | undefined {
+    return this.pipeline.getOpenCollection()
+  }
+  getPortmanCollection(): PortmanCollection | undefined {
+    return this.pipeline.getPortmanCollection()
+  }
+  export(options: ExportOptions): ExportResult {
+    return this.pipeline.export({
+      logAssignVariables: this.options.logAssignVariables,
+      ...options
+    })
+  }
+  async execute(options: NativeRunOptions = {}): Promise<NativeRunReport> {
+    const collection = this.getPortmanCollection()
+    if (!collection) throw new Error('Enrich the collection before execution')
+    return executePortmanCollection(collection, options)
+  }
+  registerOutputPlugin(format: string, plugin: OutputPlugin): void {
+    this.pipeline.registerOutputPlugin(format, plugin)
+  }
+
+  async runOpenCollection(): Promise<void> {
+    if (!(await this.prepareOpenCollection())) return
+    const format = this.options.format || 'postman'
+    const layout = this.options.layout || 'bundled'
+    const compatibility = this.options.compatibility || 'strict'
+    const result = await this.writeOpenCollectionOutput(format, layout, compatibility)
+    const nativeFailure = await this.runOpenCollectionIntegrations(format, result, compatibility)
+    await clearTmpDirectory()
+    console.log('Collection written to: ' + this.collectionFile)
+    if (nativeFailure) throw nativeFailure
+  }
+
+  private async prepareOpenCollection(): Promise<boolean> {
+    if (this.options.localPostman) {
+      throw new Error('localPostman requires the legacy pipeline. Select --pipeline legacy.')
+    }
+    await this.before()
+    if (!this.config) return false
+    await this.parseOpenApiSpec()
+    this.loadOpenApi(this.oasParser.oas)
+    const converterConfig = this.options.postmanConfigPath
+      ? fs.readJsonSync(this.options.postmanConfigPath)
+      : {}
+    this.convert(converterConfig, this.options.baseUrl)
+    const config: PortmanConfig = JSON.parse(JSON.stringify(this.config))
+    if (this.options.envFile) {
+      loadDotenv({ path: path.resolve(this.options.envFile) })
+      const variables = ((config.globals ||= {}).collectionVariables ||= {})
+      for (const [key, value] of Object.entries(process.env)) {
+        if (key.startsWith('PORTMAN_') && value !== undefined) {
+          variables[changeCase(key.slice(8), config.globals.variableCasing || 'camelCase')] = value
+        }
+      }
+    }
+    if (this.options.baseUrl !== undefined) {
+      ;((config.globals ||= {}).collectionVariables ||= {}).baseUrl = this.options.baseUrl
+    }
+    this.enrich(config, this.options.includeTests !== false)
+    if (this.options.bundleContractTests) this.pipeline.bundleContractTests()
+    return true
+  }
+
+  private async writeOpenCollectionOutput(
+    format: string,
+    layout: 'bundled' | 'directory',
+    compatibility: 'strict' | 'warn'
+  ): Promise<ExportResult> {
+    let result: ExportResult
+    try {
+      result = this.export({ format, layout, compatibility })
+    } catch (error) {
+      if (error instanceof CompatibilityError && this.options.conversionReport) {
+        await fs.outputJson(this.options.conversionReport, error.report, { spaces: 2 })
+      }
+      throw error
+    }
+    if (this.options.conversionReport) {
+      await fs.outputJson(this.options.conversionReport, result.report, { spaces: 2 })
+    }
+    for (const issue of result.report.issues) {
+      console.warn(
+        'Portman ' +
+          issue.severity +
+          ': ' +
+          issue.message +
+          (issue.requestId ? ' [' + issue.requestId + ']' : '')
+      )
+    }
+    const name = this.getPortmanCollection()?.metadata.name || 'portman-collection'
+    const artifactWriter = this.pipeline.outputArtifact(format)
+    const exportOptions = { format, layout, compatibility }
+    const extension = artifactWriter.extension(exportOptions)
+    this.collectionFile =
+      this.options.output || './tmp/converted/' + changeCase(name, 'camelCase') + extension
+    await artifactWriter.write(result.data, this.collectionFile, exportOptions)
+    return result
+  }
+
+  private async runOpenCollectionIntegrations(
+    format: string,
+    result: ExportResult,
+    compatibility: 'strict' | 'warn'
+  ): Promise<Error | undefined> {
+    // Existing integrations consume a Postman artifact at their boundary.
+    const outputFile = this.collectionFile
+    if (this.options.syncPostman) {
+      const postman =
+        format === 'postman' ? result : this.export({ format: 'postman', compatibility })
+      this.portmanCollection = new Collection(postman.data as any).toJSON()
+      if (format !== 'postman') {
+        this.collectionFile = './tmp/working/postman-integration.json'
+        await fs.outputJson(this.collectionFile, this.portmanCollection)
+      }
+    }
+    let nativeFailure: Error | undefined
+    try {
+      await this.checkTlsSuite()
+      if (this.options.runPortman) {
+        printNativeBanner()
+        const report = await this.execute({
+          environment: this.options.portmanEnvironment,
+          timeoutMs: this.options.portmanTimeout,
+          ...nativeCliReporter()
+        })
+        if (this.options.portmanReport)
+          await fs.outputJson(this.options.portmanReport, report, { spaces: 2 })
+        printNativeSummary(report)
+        if (report.summary.failed)
+          nativeFailure = new Error(
+            'Portman native run failed for ' + report.summary.failed + ' request(s)'
+          )
+      }
+      await this.runNewmanSuite()
+      if (this.options.syncPostman) {
+        await this.syncCollectionToPostman()
+      }
+    } finally {
+      this.collectionFile = outputFile
+    }
+    return nativeFailure
   }
 
   async run(): Promise<void> {
@@ -127,57 +313,68 @@ export class Portman {
     } = this
 
     // --- Portman - Show processing output
-    console.log(chalk.red(consoleLine))
+    console.log(terminalColor.red(consoleLine))
 
-    oaUrl && console.log(chalk`{cyan  Remote Url: } \t\t{green ${oaUrl}}`)
-    oaLocal && console.log(chalk`{cyan  Local Path: } \t\t{green ${oaLocal}}`)
-    output && console.log(chalk`{cyan  Output Path: } \t\t{green ${output}}`)
-    oaOutput && console.log(chalk`{cyan  OpenAPI Output Path: } \t{green ${oaOutput}}`)
+    oaUrl && console.log(`${terminalColor.cyan(' Remote Url: ')} \t\t${terminalColor.green(oaUrl)}`)
+    oaLocal &&
+      console.log(`${terminalColor.cyan(' Local Path: ')} \t\t${terminalColor.green(oaLocal)}`)
+    output &&
+      console.log(`${terminalColor.cyan(' Output Path: ')} \t\t${terminalColor.green(output)}`)
+    oaOutput &&
+      console.log(
+        `${terminalColor.cyan(' OpenAPI Output Path: ')} \t${terminalColor.green(oaOutput)}`
+      )
 
-    cliOptionsFile && console.log(chalk`{cyan  Portman CLI Config: } \t{green ${cliOptionsFile}}`)
+    cliOptionsFile &&
+      console.log(
+        `${terminalColor.cyan(' Portman CLI Config: ')} \t${terminalColor.green(cliOptionsFile)}`
+      )
     console.log(
-      chalk`{cyan  Portman Config: } \t{green ${
-        portmanConfigFile ? portmanConfigFile : 'portman-config.default.json'
-      }}`
+      `${terminalColor.cyan(' Portman Config: ')} \t${terminalColor.green(portmanConfigFile ? portmanConfigFile : 'portman-config.default.json')}`
     )
     console.log(
-      chalk`{cyan  Postman Config: } \t{green ${
-        postmanConfigFile ? postmanConfigFile : 'postman-config.default.json'
-      }}`
+      `${terminalColor.cyan(' Postman Config: ')} \t${terminalColor.green(postmanConfigFile ? postmanConfigFile : 'postman-config.default.json')}`
     )
 
-    filterFile && console.log(chalk`{cyan  Filter Config: } \t{green ${filterFile}}`)
+    filterFile &&
+      console.log(`${terminalColor.cyan(' Filter Config: ')} \t${terminalColor.green(filterFile)}`)
 
-    console.log(chalk`{cyan  Environment: } \t\t{green ${envFile}}`)
-    console.log(chalk`{cyan  Inject Tests: } \t{green ${includeTests}}`)
+    console.log(`${terminalColor.cyan(' Environment: ')} \t\t${terminalColor.green(envFile)}`)
+    console.log(`${terminalColor.cyan(' Inject Tests: ')} \t${terminalColor.green(includeTests)}`)
     bundleContractTests &&
-      console.log(chalk`{cyan  Bundle Tests: } \t{green ${bundleContractTests}}`)
-    console.log(chalk`{cyan  Run Newman: } \t\t{green ${!!runNewman}}`)
-    runNewman && jsonReport && console.log(chalk`{cyan  JSON Report: } \t\t{green ${jsonReport}}`)
+      console.log(
+        `${terminalColor.cyan(' Bundle Tests: ')} \t${terminalColor.green(bundleContractTests)}`
+      )
+    console.log(`${terminalColor.cyan(' Run Newman: ')} \t\t${terminalColor.green(!!runNewman)}`)
+    runNewman &&
+      jsonReport &&
+      console.log(`${terminalColor.cyan(' JSON Report: ')} \t\t${terminalColor.green(jsonReport)}`)
     console.log(
-      chalk`{cyan  Newman Iteration Data: }{green ${
-        newmanIterationData ? newmanIterationData : false
-      }}`
+      `${terminalColor.cyan(' Newman Iteration Data: ')}${terminalColor.green(newmanIterationData ? newmanIterationData : false)}`
     )
-    console.log(chalk`{cyan  Upload to Postman: } \t{green ${syncPostman}}  `)
+    console.log(
+      `${terminalColor.cyan(' Upload to Postman: ')} \t${terminalColor.green(syncPostman)}  `
+    )
 
-    collectionName && console.log(chalk`{cyan  OpenAPI title: } \t{green ${collectionName}}`)
+    collectionName &&
+      console.log(
+        `${terminalColor.cyan(' OpenAPI title: ')} \t${terminalColor.green(collectionName)}`
+      )
 
-    console.log(chalk.red(consoleLine))
+    console.log(terminalColor.red(consoleLine))
 
     if (ignoreCircularRefs) {
       console.log(
-        emoji.get(':see_no_evil:'),
-        chalk.red(
-          `Ignoring circular references in OpenAPI Spec. Response validation is disabled for invalid schemas!`
+        '🙈',
+        terminalColor.red(
+          'Ignoring circular references in OpenAPI Spec. Response validation is disabled for invalid schemas!'
         ),
-        emoji.get(':see_no_evil:')
+        '🙈'
       )
-      console.log(chalk.red(consoleLine))
+      console.log(terminalColor.red(consoleLine))
     }
     await fs.ensureDir('./tmp/working/')
     await fs.ensureDir('./tmp/converted/')
-    await fs.ensureDir('./tmp/newman/')
 
     const configData = await getConfig(portmanConfigPath)
 
@@ -188,9 +385,11 @@ export class Portman {
     const config = validate(configData.right as PortmanConfig)
 
     if (Either.isLeft(config)) {
-      console.log(chalk`{red  Invalid Portman Config: } \t\t{green ${portmanConfigPath}}`)
+      console.log(
+        `${terminalColor.red(' Invalid Portman Config: ')} \t\t${terminalColor.green(portmanConfigPath)}`
+      )
       console.log(config.left)
-      console.log(chalk.red(consoleLine))
+      console.log(terminalColor.red(consoleLine))
       process.exit(1)
     } else {
       this.config = config.right
@@ -201,15 +400,15 @@ export class Portman {
     const { consoleLine, collectionFile } = this
 
     await clearTmpDirectory()
-    console.log(chalk.green(consoleLine))
+    console.log(terminalColor.green(consoleLine))
 
     console.log(
-      emoji.get(':rocket:'),
-      chalk`{cyan Collection written to:} {green ${collectionFile}}`,
-      emoji.get(':rocket:')
+      '🚀',
+      `${terminalColor.cyan('Collection written to:')} ${terminalColor.green(collectionFile)}`,
+      '🚀'
     )
 
-    console.log(chalk.green(consoleLine))
+    console.log(terminalColor.green(consoleLine))
 
     // Display warning
     this.displayMissingTargets(this.testSuite.track)
@@ -572,61 +771,19 @@ export class Portman {
 
     const color =
       result.status === 'ready'
-        ? chalk.green
+        ? terminalColor.green
         : result.status === 'unknown' || result.status === 'skipped'
-          ? chalk.yellow
-          : chalk.red
-    console.log(chalk.green(consoleLine))
-    console.log(chalk`{cyan  Post-quantum TLS: } ${color(formatTlsResult(result))}`)
-    console.log(chalk.green(consoleLine))
+          ? terminalColor.yellow
+          : terminalColor.red
+    console.log(terminalColor.green(consoleLine))
+    console.log(`${terminalColor.cyan(' Post-quantum TLS: ')} ${color(formatTlsResult(result))}`)
+    console.log(terminalColor.green(consoleLine))
   }
 
   async runNewmanSuite(): Promise<void> {
-    // --- Portman - Execute Newman tests
-    const {
-      consoleLine,
-      options: {
-        runNewman,
-        baseUrl,
-        newmanIterationData,
-        newmanRunOptions = {},
-        jsonReport,
-        oaLocal,
-        oaUrl,
-        localPostman
-      }
-    } = this
-
-    if (runNewman) {
-      const fileName = this?.portmanCollection?.info?.name || 'portman-collection'
-      const newmanEnvFile = `./tmp/newman/${fileName}-env.json`
-      writeNewmanEnv(this.portmanCollection, newmanEnvFile)
-
-      try {
-        console.log(chalk.green(consoleLine))
-        console.log(chalk`{cyan  Run Newman against: } {green ${baseUrl}}`)
-        console.log(chalk.green(consoleLine))
-
-        await runNewmanWith(
-          this.collectionFile,
-          newmanEnvFile,
-          newmanIterationData,
-          newmanRunOptions as Partial<NewmanRunOptions>,
-          {
-            jsonReport,
-            spec: oaLocal || oaUrl || localPostman,
-            baseUrl,
-            operationIdMap: this.oasParser?.operationIdMap,
-            separatorSymbol: this.config?.globals?.separatorSymbol
-          }
-        )
-      } catch (error) {
-        console.log(`\n`)
-        console.log(chalk.red(consoleLine))
-        console.log(chalk.red(`Newman run failed with: `))
-        console.log(error?.message)
-        process.exit(1)
-      }
+    if (this.options.runNewman) {
+      warnNewmanExternal()
+      if (this.options.jsonReport) console.warn('Portman warning: jsonReport was not written.')
     }
   }
 
@@ -669,11 +826,11 @@ export class Portman {
       response = await this.postmanSyncService.sync()
     } catch (error) {
       console.log(`\n`)
-      console.log(chalk.red(consoleLine))
-      console.log(chalk.red(`Postman sync failed with: `))
-      console.log(emoji.get(':cold_sweat:'), chalk.yellow(error?.message || error))
+      console.log(terminalColor.red(consoleLine))
+      console.log(terminalColor.red('Postman sync failed with: '))
+      console.log('😰', terminalColor.yellow(error?.message || error))
 
-      console.log(chalk.red(consoleLine))
+      console.log(terminalColor.red(consoleLine))
       process.exit(1)
     }
 
@@ -683,35 +840,27 @@ export class Portman {
     if (status === 'success') {
       this.postmanSyncService?.postmanWorkspaceName &&
         console.log(
-          chalk`{cyan    -> Postman Workspace: }{green ${this.postmanSyncService?.postmanWorkspaceName}}`
+          `${terminalColor.cyan('   -> Postman Workspace: ')}${terminalColor.green(this.postmanSyncService?.postmanWorkspaceName)}`
         )
       console.log(
-        chalk`{cyan    -> Postman Name: } \t {green ${
-          data?.collection?.name || this.postmanSyncService?.collectionName
-        }}`
+        `${terminalColor.cyan('   -> Postman Name: ')} \t ${terminalColor.green(data?.collection?.name || this.postmanSyncService?.collectionName)}`
       )
       console.log(
-        chalk`{cyan    -> Postman UID: } \t {green ${
-          data?.collection?.uid || this.postmanSyncService.postmanUid
-        }}`
+        `${terminalColor.cyan('   -> Postman UID: ')} \t ${terminalColor.green(data?.collection?.uid || this.postmanSyncService.postmanUid)}`
       )
     }
 
     if (status === 'fail') {
       console.log(
-        chalk`{red    -> Postman Name: } \t${
-          portmanCollection?.info?.name || this.postmanSyncService?.collectionName
-        }`
+        `${terminalColor.red('   -> Postman Name: ')} \t${portmanCollection?.info?.name || this.postmanSyncService?.collectionName}`
       )
       console.log(
-        chalk`{red    -> Postman UID: } \t${
-          data?.collection?.uid || this.postmanSyncService.postmanUid
-        }`
+        `${terminalColor.red('   -> Postman UID: ')} \t${data?.collection?.uid || this.postmanSyncService.postmanUid}`
       )
 
       console.log(data?.error)
       console.log(`\n`)
-      console.log(chalk.red(consoleLine))
+      console.log(terminalColor.red(consoleLine))
       process.exit(1)
     }
   }
@@ -732,17 +881,19 @@ export class Portman {
 
     if (uniqueOperationIds.length > 0 || uniqueOperations.length > 0) {
       console.log(
-        chalk.yellow(`WARNING: The following targets are missing from the OpenAPI specification.`)
+        terminalColor.yellow(
+          'WARNING: The following targets are missing from the OpenAPI specification.'
+        )
       )
       if (uniqueOperationIds.length > 0) {
         const idsList = uniqueOperationIds.join(', ')
-        console.log(chalk.yellow(`operationId:\t\t${idsList}`))
+        console.log(terminalColor.yellow(`operationId:\t\t${idsList}`))
       }
       if (uniqueOperations.length > 0) {
         const opsList = uniqueOperations.join(', ')
-        console.log(chalk.yellow(`openApiOperation:\t${opsList}`))
+        console.log(terminalColor.yellow(`openApiOperation:\t${opsList}`))
       }
-      console.log(chalk.yellow(consoleLine))
+      console.log(terminalColor.yellow(consoleLine))
     }
   }
 }

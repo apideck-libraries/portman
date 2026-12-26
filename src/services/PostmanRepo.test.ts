@@ -1,5 +1,5 @@
 import * as Either from 'fp-ts/lib/Either'
-import fs from 'fs-extra'
+import fs from '../utils/filesystem'
 import { PostmanApiService } from './PostmanApiService'
 import { PostmanRepo } from './PostmanRepo'
 import { omitKeys } from '../utils'

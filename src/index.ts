@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-var-requires*/
 // yarn ts-node ./src/index.ts -l ./src/specs/crm.yml
 // yarn ts-node ./src/index.ts -u https://specs.apideck.com/crm.yml
-import { NewmanRunOptions } from 'newman'
 import { PortmanOptions } from 'types'
 import yargs from 'yargs'
 import { Portman } from './Portman'
@@ -12,6 +11,26 @@ require('dotenv').config()
 ;(async () => {
   let options = yargs
     .usage('Usage: -u <url> -l <local> -b <baseUrl> -t <includeTests>')
+    .option('pipeline', {
+      describe: 'Generation pipeline',
+      choices: ['opencollection', 'legacy']
+    })
+    .option('format', {
+      describe: 'Output collection format',
+      choices: ['postman', 'opencollection', 'bruno', 'http']
+    })
+    .option('layout', {
+      describe: 'OpenCollection file layout',
+      choices: ['bundled', 'directory']
+    })
+    .option('compatibility', {
+      describe: 'Output compatibility policy',
+      choices: ['strict', 'warn']
+    })
+    .option('conversionReport', {
+      describe: 'Write the structured conversion report to a JSON file',
+      type: 'string'
+    })
     .option('u', {
       alias: 'url',
       describe: 'URL of OAS to port to Postman collection',
@@ -34,7 +53,7 @@ require('dotenv').config()
     })
     .option('n', {
       alias: 'runNewman',
-      describe: 'Run Newman on newly created collection',
+      describe: 'Deprecated. Run Newman separately against the exported collection',
       type: 'boolean'
     })
     .option('checkTls', {
@@ -43,16 +62,32 @@ require('dotenv').config()
       type: 'boolean'
     })
     .option('newmanRunOptions', {
-      describe: 'JSON stringified object to pass options for configuring Newman',
+      describe: 'Deprecated Newman options, ignored by Portman',
       type: 'string'
     })
     .option('newmanOptionsFile', {
-      describe: 'Path/URL to Newman options file to pass options for configuring Newman',
+      describe: 'Deprecated Newman options file, ignored by Portman',
       type: 'string'
     })
     .option('jsonReport', {
-      describe: 'Write a machine-readable JSON report of the Newman run to this file path',
+      describe: 'Deprecated Newman report path, ignored by Portman',
       type: 'string'
+    })
+    .option('runPortman', {
+      describe: 'Execute requests and assertions with the native Portman runner',
+      type: 'boolean'
+    })
+    .option('portmanReport', {
+      describe: 'Write the native Portman run report to this file path',
+      type: 'string'
+    })
+    .option('portmanEnvironment', {
+      describe: 'Select the OpenCollection environment for native execution',
+      type: 'string'
+    })
+    .option('portmanTimeout', {
+      describe: 'Default native request timeout in milliseconds',
+      type: 'number'
     })
     .option('d', {
       alias: 'newmanIterationData',
@@ -194,39 +229,27 @@ require('dotenv').config()
     }
   }
 
-  cliOptions.newmanOptionsFile = options?.newmanOptionsFile
-    ? options.newmanOptionsFile
-    : cliOptions.newmanOptionsFile
-  if (cliOptions.newmanOptionsFile) {
-    try {
-      const newmanOptionsFilePath = cliOptions.newmanOptionsFile
-      cliOptions.newmanRunOptions = (await oaf.parseFile(
-        newmanOptionsFilePath
-      )) as unknown as NewmanRunOptions
-    } catch (err) {
-      console.error(
-        '\x1b[31m',
-        'Newman Options error - no such file or directory "' + options.newmanOptionsFile + '"'
-      )
-      process.exit(1)
-    }
-  }
-
-  if (options.newmanRunOptions) {
-    try {
-      const newmanRunOptionsArg = JSON.parse(options.newmanRunOptions as string)
-      options.newmanRunOptions = cliOptions?.newmanRunOptions
-        ? { ...(cliOptions.newmanRunOptions as NewmanRunOptions), ...newmanRunOptionsArg }
-        : newmanRunOptionsArg
-    } catch (error) {
-      console.error('\x1b[31m', 'Portman CLI Config error - newmanRunOptions: ' + error + '"')
-      process.exit(1)
-    }
-  }
-
   // Merge CLI configuration file with CLI parameters
-  options = { ...cliOptions, ...options }
+  options = {
+    pipeline: 'legacy',
+    format: 'postman',
+    layout: 'bundled',
+    compatibility: 'strict',
+    ...cliOptions,
+    ...options
+  }
 
+  if (
+    options.portmanReport !== undefined &&
+    (!options.portmanReport || options.portmanReport === '-')
+  ) {
+    console.error('Portman CLI Config error - portmanReport requires a file path')
+    process.exit(1)
+  }
+  if (options.portmanReport && !options.runPortman) {
+    console.error('Portman CLI Config error - portmanReport requires runPortman')
+    process.exit(1)
+  }
   if (options.jsonReport !== undefined) {
     if (!options.jsonReport || options.jsonReport === '-') {
       // stdout is shared with the Newman CLI reporter, so the report is only written to a file
@@ -241,7 +264,7 @@ require('dotenv').config()
   // Load all Portman CLI options & configuration files
   const oaUrl = options?.url || ''
   const oaLocal = options?.local || ''
-  const baseUrl = options?.baseUrl || ''
+  const baseUrl = options?.baseUrl
   const includeTests = options?.includeTests ?? true
   const bundleContractTests = options?.bundleContractTests ?? false
   const runNewman = options?.runNewman
@@ -291,6 +314,19 @@ require('dotenv').config()
     await portman.uploadOnly()
   } else {
     // Run full portman conversion
-    await portman.run()
+    try {
+      if (options.pipeline === 'legacy') {
+        if (options.runPortman)
+          throw new Error('Native execution requires the OpenCollection pipeline')
+        if (options.format !== 'postman')
+          throw new Error('The legacy pipeline only supports Postman output')
+        await portman.run()
+      } else {
+        await portman.runOpenCollection()
+      }
+    } catch (error) {
+      console.error('Portman error:', (error as Error).message)
+      process.exitCode = 1
+    }
   }
 })()

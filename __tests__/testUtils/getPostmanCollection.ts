@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from '../../src/utils/filesystem'
 import path from 'path'
 import { Collection } from 'postman-collection'
 

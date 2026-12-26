@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from '../../utils/filesystem'
 import { getPostmanCollection } from '../../../__tests__/testUtils/getPostmanCollection'
 import { writeNewmanEnv } from '../../application'
 

@@ -1,6 +1,17 @@
-import { NewmanRunOptions } from 'newman'
+// Accepted for CLI compatibility. Newman execution is handled outside Portman.
+export type NewmanRunOptions = Record<string, unknown>
 
 export interface PortmanOptions {
+  pipeline?: 'opencollection' | 'legacy'
+  format?: string
+  layout?: 'bundled' | 'directory'
+  compatibility?: 'strict' | 'warn'
+  conversionReport?: string
+  runPortman?: boolean
+  portmanReport?: string
+  portmanEnvironment?: string
+  portmanTimeout?: number
+
   url?: string
   local?: string
   baseUrl?: string

@@ -1,5 +1,5 @@
 import SwaggerParser from '@apidevtools/swagger-parser'
-import fs from 'fs-extra'
+import fs from '../utils/filesystem'
 import * as Either from 'fp-ts/lib/Either'
 import { ValidationError } from '@apideck/better-ajv-errors'
 import { OpenAPIV3 } from 'openapi-types'

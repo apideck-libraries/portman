@@ -5,10 +5,10 @@ import { additionalProperties, ContractTestConfig, GlobalConfig } from 'types'
 import traverse from 'neotraverse/legacy'
 import { OpenAPIV3 } from 'openapi-types'
 import Ajv from 'ajv'
-import chalk from 'chalk'
+import * as terminalColor from '../../utils/terminalColors'
 
 export const testResponseJsonSchema = (
-  schemaValidation: ContractTestConfig,
+  schemaValidation: ContractTestConfig | { enabled: boolean; additionalProperties?: boolean },
   // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types, @typescript-eslint/no-explicit-any
   jsonSchema: any,
   pmOperation: PostmanMappedOperation,
@@ -17,7 +17,7 @@ export const testResponseJsonSchema = (
   config?: GlobalConfig
 ): PostmanMappedOperation => {
   // overwrite JSON schema validation for additionalProperties
-  if (schemaValidation.additionalProperties || schemaValidation.additionalProperties === false) {
+  if (typeof schemaValidation.additionalProperties === 'boolean') {
     jsonSchema = convertJsonSchemaAdditionalProperties(
       jsonSchema,
       schemaValidation.additionalProperties
@@ -39,7 +39,7 @@ export const testResponseJsonSchema = (
     validJsonSchema = false
     // When invalid JSON schema, show a warning during conversion
     console.log(
-      chalk.red(
+      terminalColor.red(
         `schemaValidation skipped for[${pmOperation.method.toUpperCase()}]${split}${
           pmOperation.path
         }  ` + `${e.message}`

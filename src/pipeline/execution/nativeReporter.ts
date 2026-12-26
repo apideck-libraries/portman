@@ -1,0 +1,100 @@
+import type { NativeRequestResult, NativeRunReport, NativeRunOptions } from './nativeRunner'
+
+type WriteLine = (line: string) => void
+type SummaryTable = Record<string, { Total: number; Passed: number; Failed: number }>
+const divider = '='.repeat(60)
+
+function section(title: string, write: WriteLine): void {
+  write('\n' + divider)
+  write(title)
+  write(divider)
+}
+
+export function printNativeBanner(write: WriteLine = console.log): void {
+  write(String.raw` ____   ___  ____  _____ __  __    _    _   _
+|  _ \ / _ \|  _ \|_   _|  \/  |  / \  | \ | |
+| |_) | | | | |_) | | | | |\/| | / _ \ |  \| |
+|  __/| |_| |  _ <  | | | |  | |/ ___ \| |\  |
+|_|    \___/|_| \_\ |_| |_|  |_/_/   \_\_| \_|`)
+  section('Test suite results', write)
+}
+
+/** CLI reporting is opt-in so library execution remains quiet. */
+export function nativeCliReporter(
+  write: WriteLine = console.log,
+  color = Boolean(process.stdout.isTTY && process.env.NO_COLOR === undefined)
+): Pick<NativeRunOptions, 'onRequestStart' | 'onRequestComplete'> {
+  let previousFolder: string | undefined
+  return {
+    onRequestComplete: request => {
+      const path = request.folderPath || []
+      const folder = JSON.stringify(path)
+      if (folder !== previousFolder) {
+        write('\n=== ' + (path.length ? 'Folder: ' + path.join(' / ') : 'Collection root') + ' ===')
+        previousFolder = folder
+      }
+      write(
+        '\n' +
+          label(request) +
+          ' | ' +
+          (request.status === undefined ? 'Request error' : 'HTTP ' + request.status) +
+          ' | ' +
+          request.elapsedMs +
+          ' ms'
+      )
+      if (request.error) write('  [ERROR] ' + request.error)
+      for (const assertion of request.assertions) {
+        const label = assertion.passed ? '✓ [PASS]' : '✗ [FAIL]'
+        const marker = color
+          ? '\x1b[' + (assertion.passed ? '32' : '31') + 'm' + label + '\x1b[0m'
+          : label
+        write('  ' + marker + ' ' + assertion.name)
+        if (!assertion.passed) write('    ' + (assertion.error || 'Assertion failed'))
+      }
+    }
+  }
+}
+
+function label(request: NativeRequestResult): string {
+  return '[' + request.method + '] ' + request.name
+}
+
+export function printNativeSummary(
+  report: NativeRunReport,
+  write: WriteLine = console.log,
+  table: (rows: SummaryTable) => void = console.table
+): void {
+  const { summary, requests } = report
+  const responses = requests.filter(request => request.status !== undefined)
+  const elapsed = responses.reduce((total, request) => total + request.elapsedMs, 0)
+  section('Portman run: ' + report.collection, write)
+  write('')
+  table({
+    Requests: { Total: summary.requests, Passed: summary.passed, Failed: summary.failed },
+    Assertions: {
+      Total: summary.assertions,
+      Passed: summary.assertions - summary.failedAssertions,
+      Failed: summary.failedAssertions
+    }
+  })
+  write('')
+  write('  Total response time: ' + elapsed + ' ms')
+  write(
+    '  Average response time: ' +
+      (responses.length ? (elapsed / responses.length).toFixed(1) + ' ms' : 'N/A')
+  )
+  const failures = requests.flatMap(request => [
+    ...(request.error ? [label(request) + ' | ' + request.error] : []),
+    ...request.assertions
+      .filter(assertion => !assertion.passed)
+      .map(
+        assertion =>
+          label(request) + ' | ' + assertion.name + ' | ' + (assertion.error || 'Assertion failed')
+      )
+  ])
+  if (failures.length) {
+    write('\nFailures')
+    failures.forEach((failure, index) => write('  ' + (index + 1) + '. ' + failure))
+  }
+  write('')
+}

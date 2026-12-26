@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from '../../utils/filesystem'
 import path from 'path'
 import { Item } from 'postman-collection'
 import { OasMappedOperation } from '../../oas'

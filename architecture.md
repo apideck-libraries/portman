@@ -1,0 +1,125 @@
+# Portman architecture
+
+Portman converts API contracts into requests, enriches those requests with tests and variables, and exports or executes the result. The OpenCollection pipeline keeps request definitions, Portman test intent, and runtime-specific output separate.
+
+## Flow
+
+```mermaid
+flowchart TD
+  API["OpenAPI document"] --> Converter["Input converter<br/>BrunoOpenApiConverter"]
+  Converter --> Base["Base OpenCollection"]
+  Direct["OpenCollection input"] --> Validate["Validate input"]
+  Validate --> Base
+  Base --> Enrich["Portman enrichment"]
+  Config["Portman configuration"] --> Enrich
+  API -. "Contract and operation references" .-> Enrich
+  Enrich --> Model["PortmanCollection<br/>requests, assertions, assignments and scripts"]
+  Model --> Postman["Postman plugin"]
+  Model --> OpenCollection["OpenCollection plugin"]
+  Model --> Bruno["Bruno plugin"]
+  Model --> Http[".http plugin"]
+  Postman --> PostmanFile["Postman JSON"]
+  OpenCollection --> OpenCollectionFile["OpenCollection YAML or directory"]
+  Bruno --> BrunoFiles["Bruno files"]
+  Http --> HttpFile[".http file"]
+  Model --> Native["Native HTTP runner"]
+  Native --> NativeReport["CLI summary and optional JSON report"]
+  PostmanFile -. "Optional publishing" .-> Sync["Postman sync"]
+  PostmanFile -. "Run separately" .-> Newman["Newman"]
+  BrunoFiles -. "Run separately" .-> BrunoCLI["Bruno CLI"]
+```
+
+The diagram shows the OpenCollection pipeline. The CLI currently defaults to the legacy pipeline, which generates and modifies Postman collections directly. Select `--pipeline opencollection` to use the flow above. Postman is still the default export format.
+
+## Code layout
+
+The OpenCollection pipeline lives under `src/pipeline`.
+
+```text
+src/pipeline/
+  input/       OpenAPI conversion, request details and example generation
+  core/        Portman models, enrichment and identities
+  utils/       Shared pipeline helpers
+  generators/  Postman, OpenCollection, Bruno and .http output plugins
+  execution/   Native HTTP runner, assertions and CLI reporting
+  tests/       Pipeline, parity and regression tests
+  pipeline.ts  Stage orchestration and plugin registration
+  index.ts     Public pipeline exports
+```
+
+Each output format has its own directory.
+
+```text
+generators/
+  postman/        Postman collection generation, requests and authentication
+  opencollection/ OpenCollection generation and file writing
+  bruno/          Bruno collection generation and file writing
+  http/           Portable .http generation
+  shared/         Assertion rendering, compatibility reports and replacements
+```
+
+The generator layer renders the core model for each output format. The execution layer can also run the model directly. The root pipeline entry point continues to export the public interfaces and classes.
+
+## Inputs and conversion
+
+OpenAPI supplies the contract, including operations, schemas, authentication and servers. `BrunoOpenApiConverter` uses Bruno's converters to create an OpenCollection request model, then restores or normalizes details needed by Portman. Bruno-specific models stay inside the converter and output adapter.
+
+An existing OpenCollection can also be loaded directly. It is validated against the OpenCollection schema. Optional source references associate its requests with OpenAPI operations. Contract, variation and integration tests require an OpenAPI document. Requests without source references can still be enriched where the configuration does not require the contract.
+
+See [the input converter](src/pipeline/input/openapi.ts), [the model](src/pipeline/core/model.ts) and [the pipeline](src/pipeline/pipeline.ts).
+
+## Internal model and enrichment
+
+`PortmanCollection` contains a base OpenCollection, metadata and operations keyed by request identity. Each operation can hold a source reference, structured assertions, variable assignments and runtime-specific scripts. Multiple requests can reference the same OpenAPI operation, for example when Portman creates a variation.
+
+Enrichment applies configuration to a copy of the base collection. It can overwrite request values, add contract and content checks, generate variations and integration requests, and define variable assignments. Keeping assertions as structured data lets each output plugin choose how to represent them. Repeated enrichment starts from the base collection.
+
+The [enrichment coordinator](src/pipeline/core/enrich.ts) preserves the order of these stages. Feature implementations live under `src/pipeline/core/`.
+
+```text
+overwrites/     Request headers, query and path parameters, base URL, body and security
+checks/         Contract and content assertions, with individual contract checks
+variables/      Variable assignments from request, response, header and fixed values
+variations/     Variation generation and expansion
+integrations/   Integration flow generation
+globals/        Collection settings, replacements and ordering
+```
+
+For example, [overwriteRequestBaseUrl](src/pipeline/core/overwrites/overwriteRequestBaseUrl.ts) handles base URL changes, and [applyOverwrites](src/pipeline/core/overwrites/applyOverwrites.ts) coordinates the individual request updates.
+
+See [the enrichment engine](src/pipeline/core/enrich.ts) and [the assertion renderer](src/pipeline/generators/shared/render.ts).
+
+## Export and compatibility
+
+Output plugins consume the enriched model and return data plus a conversion report. The Postman and Bruno adapters render checks for their respective runtimes. OpenCollection can be written as a bundled file or a directory. Portable `.http` files describe requests and cannot execute Portman checks or variable assignments.
+
+Strict compatibility is the default. Unsupported assertions produce errors unless `--compatibility warn` is selected, in which case omitted assertions are recorded in the conversion report. Other unsupported capabilities can still be errors. Custom scripts may be runtime-specific and are reported accordingly.
+
+See [the Postman plugin](src/pipeline/generators/postman/plugin.ts), [the OpenCollection plugin](src/pipeline/generators/opencollection/plugin.ts), [the Bruno plugin](src/pipeline/generators/bruno/plugin.ts) and [the HTTP plugin](src/pipeline/generators/http/plugin.ts). Each format includes colocated tests.
+
+## Execution and reporting
+
+The native runner executes the enriched model directly using HTTP requests. It evaluates supported structured assertions and carries assigned variables into subsequent requests. It reports each request and check during the run, then prints a summary. `--portmanReport <path>` writes the native report to JSON. Failed requests or checks make the CLI exit with a nonzero status after the run.
+
+The native runner rejects unsupported runtime scripts, authentication and request settings. An HTTP status alone does not fail a request unless an assertion checks it. Newman is no longer bundled. Export a Postman collection and run Newman separately. Bruno execution also happens outside Portman. Postman synchronization is an optional publishing step.
+
+See [the native runner](src/pipeline/execution/nativeRunner.ts), [the native assertions](src/pipeline/execution/nativeAssertions.ts) and [the CLI reporter](src/pipeline/execution/nativeReporter.ts).
+
+## Library entry points
+
+```typescript
+const portman = new Portman()
+portman.loadOpenApi(document)
+portman.convert()
+portman.enrich(config)
+
+const openApi = portman.getOpenApi()
+const openCollection = portman.getOpenCollection()
+const enriched = portman.getPortmanCollection()
+const { data, report } = portman.export({ format: 'postman' })
+const runReport = await portman.execute()
+```
+
+Use `loadOpenCollection(collection, sources?, document?)` for direct input. The getters return copies. Register another output plugin with `registerOutputPlugin` when a new format is needed.
+
+See [the Portman facade](src/Portman.ts) and [the CLI entry point](src/index.ts) for orchestration. The [migration verification notes](docs/opencollection-parity.md) describe parity tests and intentional differences.

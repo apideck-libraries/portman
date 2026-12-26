@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from './utils/filesystem'
 import path from 'path'
 import { v4 as uuidv4 } from 'uuid'
 import { Portman } from './Portman'

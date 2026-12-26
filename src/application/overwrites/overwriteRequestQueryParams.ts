@@ -134,7 +134,7 @@ export const overwriteRequestQueryParams = (dto: OverwriteRequestDTO): PostmanMa
       paramProcessed = true
 
       // Remove the overwrite value if it is linked to a duplicated query param
-      if (duplicateKeys.includes(pmQueryParam.key)) {
+      if (pmQueryParam.key !== null && duplicateKeys.includes(pmQueryParam.key)) {
         _.remove(_overwriteValues, (item: OverwriteQueryParamConfig) => item === overwriteItem)
         break
       }
