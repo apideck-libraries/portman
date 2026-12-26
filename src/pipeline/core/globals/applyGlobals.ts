@@ -14,7 +14,12 @@ export function applyGlobals(
   const globals = config.globals
   applyCollectionVariables(result, globals)
   applyCollectionSecurity(result, operations, globals)
-  applyAuthVariableCasing(result, operations, globals?.variableCasing)
+  applyAuthVariableCasing(
+    result,
+    operations,
+    globals?.variableCasing,
+    !!globals?.securityOverwrites && Object.keys(globals.securityOverwrites).length > 0
+  )
   applyValueReplacements(result, operations, globals)
   if (globals?.stripResponseExamples) {
     for (const op of operations) delete requestAt(result.collection, op.itemPath).examples

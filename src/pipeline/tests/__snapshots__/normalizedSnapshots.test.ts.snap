@@ -15612,10 +15612,7 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       ],
       "disableAuth": undefined,
       "http": {
-        "auth": {
-          "token": "{{bearerToken}}",
-          "type": "bearer",
-        },
+        "auth": "inherit",
         "headers": [
           {
             "description": "(Required) ID of the consumer which you want to get or push data from",
@@ -15684,10 +15681,7 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       ],
       "disableAuth": undefined,
       "http": {
-        "auth": {
-          "token": "{{bearerToken}}",
-          "type": "bearer",
-        },
+        "auth": "inherit",
         "body": {
           "data": "{
   "name": "Elon Musk",
@@ -15854,10 +15848,7 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       ],
       "disableAuth": undefined,
       "http": {
-        "auth": {
-          "token": "{{bearerToken}}",
-          "type": "bearer",
-        },
+        "auth": "inherit",
         "headers": [
           {
             "description": "(Required) ID of the consumer which you want to get or push data from",
@@ -15912,10 +15903,7 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       "assignments": [],
       "disableAuth": undefined,
       "http": {
-        "auth": {
-          "token": "{{bearerToken}}",
-          "type": "bearer",
-        },
+        "auth": "inherit",
         "body": {
           "data": "{
   "name": "Elon Musk",
@@ -16082,10 +16070,7 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       "assignments": [],
       "disableAuth": undefined,
       "http": {
-        "auth": {
-          "token": "{{bearerToken}}",
-          "type": "bearer",
-        },
+        "auth": "inherit",
         "headers": [
           {
             "description": "(Required) ID of the consumer which you want to get or push data from",
@@ -16146,10 +16131,7 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       ],
       "disableAuth": undefined,
       "http": {
-        "auth": {
-          "token": "{{bearerToken}}",
-          "type": "bearer",
-        },
+        "auth": "inherit",
         "headers": [
           {
             "description": "(Required) ID of the consumer which you want to get or push data from",
@@ -16232,10 +16214,7 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       ],
       "disableAuth": undefined,
       "http": {
-        "auth": {
-          "token": "{{bearerToken}}",
-          "type": "bearer",
-        },
+        "auth": "inherit",
         "body": {
           "data": "{
   "name": "Elon Musk",
@@ -16408,10 +16387,7 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       ],
       "disableAuth": undefined,
       "http": {
-        "auth": {
-          "token": "{{bearerToken}}",
-          "type": "bearer",
-        },
+        "auth": "inherit",
         "headers": [
           {
             "description": "(Required) ID of the consumer which you want to get or push data from",
@@ -16466,10 +16442,7 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       "assignments": [],
       "disableAuth": undefined,
       "http": {
-        "auth": {
-          "token": "{{bearerToken}}",
-          "type": "bearer",
-        },
+        "auth": "inherit",
         "body": {
           "data": "{
   "name": "Elon Musk",
@@ -16642,10 +16615,7 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       "assignments": [],
       "disableAuth": undefined,
       "http": {
-        "auth": {
-          "token": "{{bearerToken}}",
-          "type": "bearer",
-        },
+        "auth": "inherit",
         "headers": [
           {
             "description": "(Required) ID of the consumer which you want to get or push data from",

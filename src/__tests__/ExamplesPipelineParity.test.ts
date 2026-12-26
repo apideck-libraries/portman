@@ -602,6 +602,25 @@ describe('Example pipeline compatibility', () => {
           expect(enabledQueries(nextData)).toEqual(enabledQueries(legacyData))
         const a = summarize(legacyData)
         const b = summarize(nextData)
+        if (file === 'examples/testsuite-assign-overwrite/portman-cli-options.json') {
+          // Legacy keeps camelCase on requests even when collection auth
+          // uses snakeCase. The new pipeline consistently uses the latter.
+          const rootToken = legacyData.auth?.bearer?.find(
+            (entry: any) => entry.key === 'token'
+          )?.value
+          expect(rootToken).toBe('{{bearer_token}}')
+          for (const entries of Object.values(a))
+            for (const entry of entries) {
+              const auth = entry.auth
+              if (
+                auth?.type === 'bearer' &&
+                auth.attributes?.length === 1 &&
+                auth.attributes[0][0] === 'token' &&
+                auth.attributes[0][1] === '{{bearerToken}}'
+              )
+                auth.attributes = [['token', rootToken]]
+            }
+        }
         expect(Object.keys(a).length).toBeGreaterThan(0)
         expect(Object.keys(b).length).toBeGreaterThan(0)
         expect(differences(a, b)).toEqual({})

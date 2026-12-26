@@ -1,11 +1,12 @@
 import { changeCase } from 'openapi-format'
-import { clone, requestAt } from '../model'
+import { requestAt } from '../model'
 import type { PortmanCollection, PortmanOperation } from '../model'
 
 export function applyAuthVariableCasing(
   result: PortmanCollection,
   operations: PortmanOperation[],
-  casing?: string
+  casing?: string,
+  configuredAuth = false
 ): void {
   if (!casing) return
   const rename = (auth: any): void => {
@@ -17,16 +18,19 @@ export function applyAuthVariableCasing(
       if (match) auth[field] = '{{' + changeCase(match[1], casing as any) + '}}'
     }
   }
-  // The legacy converter writes auth on requests as well as the collection.
-  // Preserve those original request values when casing the collection default.
+  // Explicit security overwrites may refer to external variables whose names
+  // must be preserved. Converted OpenAPI auth uses generated placeholders.
   const original = result.collection.request?.auth
-  if (!original || original === 'inherit') return
-  const previous = clone(original)
-  rename(result.collection.request?.auth)
-  if (JSON.stringify(previous) === JSON.stringify(result.collection.request?.auth)) return
+  const configured = configuredAuth ? JSON.stringify(original) : undefined
+  if (!configuredAuth && operations.some(op => op.source)) rename(original)
   for (const op of operations) {
     const http = requestAt(result.collection, op.itemPath).http
-    if (http && !op.disableAuth && (!http.auth || http.auth === 'inherit'))
-      http.auth = clone(previous)
+    if (
+      http &&
+      op.source &&
+      !op.disableAuth &&
+      (!configured || JSON.stringify(http.auth) !== configured)
+    )
+      rename(http.auth)
   }
 }
