@@ -1,3 +1,4 @@
+import { resolveRef } from './openapiReferences'
 import type { OverwriteRequestConfig, VariationConfig } from '../../types'
 import { get } from 'lodash'
 import { parseJsonTemplate } from './jsonTemplates'
@@ -103,14 +104,7 @@ export function fuzzCases(
             if (!schema || typeof schema !== 'object' || seen.has(schema)) return
             seen.add(schema)
             if (schema.$ref?.startsWith('#/')) {
-              const target = schema.$ref
-                .slice(2)
-                .split('/')
-                .reduce(
-                  (value: any, part: string) =>
-                    value?.[part.replace(/~1/g, '/').replace(/~0/g, '~')],
-                  document
-                )
+              const target = resolveRef<any>(document, schema.$ref)
               visit(target, path)
               seen.delete(schema)
               return

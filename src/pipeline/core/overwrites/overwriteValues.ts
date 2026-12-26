@@ -1,3 +1,4 @@
+import { operationFor } from '../openapiReferences'
 import type { OpenApiDocument, PortmanOperation } from '../model'
 import { hasTpl, parseTpl, matchWildcard } from '../../../utils'
 
@@ -9,8 +10,7 @@ export function createValueExpander(
   const expandValue = (value: any): any => {
     if (typeof value !== 'string' || !hasTpl(value)) return value
     const source = op.source
-    const operation =
-      source && (document as any)?.paths?.[source.path]?.[source.method.toLowerCase()]
+    const operation = operationFor(document, source)
     return parseTpl({
       template: value,
       oaOperation: {

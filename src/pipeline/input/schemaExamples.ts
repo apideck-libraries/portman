@@ -1,3 +1,4 @@
+import { resolveRef } from '../core/openapiReferences'
 // Generate schema-based values without depending on the Postman converter.
 export function schemaExample(
   schemaInput: unknown,
@@ -12,13 +13,7 @@ export function schemaExample(
     if (!schema.$ref.startsWith('#/'))
       throw new Error('Resolve external schema reference first: ' + schema.$ref)
     seen.add(schema)
-    const target = schema.$ref
-      .slice(2)
-      .split('/')
-      .reduce(
-        (value: any, part: string) => value?.[part.replace(/~1/g, '/').replace(/~0/g, '~')],
-        document
-      )
+    const target = resolveRef<any>(document, schema.$ref)
     if (!target) throw new Error('Unresolved schema reference: ' + schema.$ref)
     try {
       return schemaExample(target, document, seen, excluded)
@@ -104,13 +99,7 @@ export function expandGeneratedArrays(
   const visit = (value: any, schema: any, depth: number): any => {
     if (!schema || typeof schema !== 'object' || value == null || depth > 100) return value
     if (schema.$ref?.startsWith('#/')) {
-      const target = schema.$ref
-        .slice(2)
-        .split('/')
-        .reduce(
-          (v: any, part: string) => v?.[part.replace(/~1/g, '/').replace(/~0/g, '~')],
-          document
-        )
+      const target = resolveRef<any>(document, schema.$ref)
       return visit(value, target, depth + 1)
     }
     if (

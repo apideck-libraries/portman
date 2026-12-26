@@ -1,3 +1,4 @@
+import { operationFor, resolveRef } from '../core/openapiReferences'
 import { requestValue, orderRequiredFirst } from './requestSchema'
 import { parseJsonTemplate } from '../core/jsonTemplates'
 import { expandGeneratedArrays } from './schemaExamples'
@@ -13,7 +14,7 @@ export function completeRequest(
 ): void {
   const doc = document as any
   const pathItem = doc.paths?.[path] || {}
-  const operation = pathItem[method.toLowerCase()] || {}
+  const operation = operationFor(doc, { path, method }) || {}
   const http = item.http!
   // The converter may synthesize a description from the operation summary.
   // Preserve only the description actually supplied by the contract.
@@ -55,14 +56,7 @@ export function completeRequest(
     (http.body.type === 'form-urlencoded' || http.body.type === 'multipart-form')
   ) {
     let schema = requestSchema?.schema
-    if (schema?.$ref?.startsWith('#/'))
-      schema = schema.$ref
-        .slice(2)
-        .split('/')
-        .reduce(
-          (value: any, part: string) => value?.[part.replace(/~1/g, '/').replace(/~0/g, '~')],
-          doc
-        )
+    if (schema?.$ref?.startsWith('#/')) schema = resolveRef<any>(doc, schema.$ref)
     if (schema?.properties) {
       const required = new Set(schema.required || [])
       for (const entry of http.body.data) {
@@ -78,13 +72,7 @@ export function completeRequest(
   }
   const resolveParameter = (parameter: any): any => {
     if (!parameter?.$ref?.startsWith('#/')) return parameter
-    return parameter.$ref
-      .slice(2)
-      .split('/')
-      .reduce(
-        (value: any, part: string) => value?.[part.replace(/~1/g, '/').replace(/~0/g, '~')],
-        doc
-      )
+    return resolveRef<any>(doc, parameter.$ref)
   }
   const parameters = [...(pathItem.parameters || []), ...(operation.parameters || [])]
     .map(resolveParameter)

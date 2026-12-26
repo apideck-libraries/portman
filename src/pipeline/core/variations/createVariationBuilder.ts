@@ -1,3 +1,4 @@
+import { operationFor } from '../openapiReferences'
 import type { PortmanConfig, VariationConfig } from '../../../types'
 import { matchWildcard } from '../../../utils'
 import { clone, requestAt, stableId } from '../model'
@@ -37,7 +38,7 @@ export function createVariationBuilder(
     }
     if (variation.fuzzing?.length && base.source) {
       const pathItem = (document as any)?.paths?.[base.source.path]
-      const operation = pathItem?.[base.source.method.toLowerCase()]
+      const operation = operationFor(document, base.source)
       for (const fuzz of fuzzCases(
         variation,
         operation,
@@ -139,8 +140,7 @@ export function createVariationBuilder(
     integration = false
   ) => {
     const source = base.source
-    const operation =
-      source && (document as any)?.paths?.[source.path]?.[source.method.toLowerCase()]
+    const operation = operationFor(document, source)
     const request = variation.openApiRequest || defaults.openApiRequest
     const response = variation.openApiResponse || defaults.openApiResponse
     const requestMatches = request?.includes('*')

@@ -1,3 +1,4 @@
+import { resolveRef } from '../../openapiReferences'
 import type { ContractTestConfig } from '../../../../types'
 import { clone } from '../../model'
 import type { PortmanOperation } from '../../model'
@@ -46,13 +47,7 @@ function hasUnresolvedReference(root: any): boolean {
     seen.add(value)
     if (typeof value.$ref === 'string') {
       const target = value.$ref.startsWith('#/')
-        ? value.$ref
-            .slice(2)
-            .split('/')
-            .reduce(
-              (node: any, part: string) => node?.[part.replace(/~1/g, '/').replace(/~0/g, '~')],
-              root
-            )
+        ? resolveRef<any>(root, value.$ref)
         : value.$ref === '#'
       if (!target) return true
     }

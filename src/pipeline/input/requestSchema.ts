@@ -1,3 +1,4 @@
+import { resolveRef } from '../core/openapiReferences'
 // Remove properties of the opposite direction from examples without changing the source schema.
 function sanitizeValue(
   value: any,
@@ -9,10 +10,7 @@ function sanitizeValue(
   if (!schema || typeof schema !== 'object' || value == null) return value
   if (schema.$ref?.startsWith('#/')) {
     if (seen.has(schema)) return value
-    const target = schema.$ref
-      .slice(2)
-      .split('/')
-      .reduce((v: any, p: string) => v?.[p.replace(/~1/g, '/').replace(/~0/g, '~')], document)
+    const target = resolveRef<any>(document, schema.$ref)
     return sanitizeValue(value, target, document, excluded, new Set([...seen, schema]))
   }
   for (const part of schema.allOf || [])
@@ -24,10 +22,7 @@ function sanitizeValue(
   for (const [key, property] of Object.entries(schema.properties || {}) as [string, any][]) {
     let resolved = property
     if (property?.$ref?.startsWith('#/')) {
-      resolved = property.$ref
-        .slice(2)
-        .split('/')
-        .reduce((v: any, p: string) => v?.[p.replace(/~1/g, '/').replace(/~0/g, '~')], document)
+      resolved = resolveRef<any>(document, property.$ref)
     }
     if (property?.[excluded] || resolved?.[excluded]) delete result[key]
     else if (key in result)
@@ -55,10 +50,7 @@ export function orderRequiredFirst(
   const schema = schemaInput as any
   if (!schema || depth > 100 || value == null) return value
   if (schema.$ref?.startsWith('#/')) {
-    const target = schema.$ref
-      .slice(2)
-      .split('/')
-      .reduce((v: any, part: string) => v?.[part.replace(/~1/g, '/').replace(/~0/g, '~')], document)
+    const target = resolveRef<any>(document, schema.$ref)
     return orderRequiredFirst(value, target, document, depth + 1)
   }
   if (Array.isArray(value))

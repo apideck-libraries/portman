@@ -1,3 +1,4 @@
+import { resolveRef } from '../core/openapiReferences'
 import { fullFormats, FormatName } from 'ajv-formats/dist/formats'
 
 // Populate missing primitive examples in the converter's private input copy.
@@ -162,15 +163,7 @@ export function addDeterministicExamples(input: unknown): string[] {
   const seen = new Set<object>()
   const warnings: string[] = []
   const resolve = (ref: string): any =>
-    ref.startsWith('#/')
-      ? ref
-          .slice(2)
-          .split('/')
-          .reduce(
-            (v: any, part: string) => v?.[part.replace(/~1/g, '/').replace(/~0/g, '~')],
-            document
-          )
-      : undefined
+    ref.startsWith('#/') ? resolveRef<any>(document, ref) : undefined
   const visit = (schema: any): void => {
     if (!schema || typeof schema !== 'object' || seen.has(schema)) return
     seen.add(schema)

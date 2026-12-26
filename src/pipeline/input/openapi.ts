@@ -1,3 +1,4 @@
+import { operationFor } from '../core/openapiReferences'
 import Ajv, { ValidateFunction } from 'ajv'
 import schema from '@opencollection/schema/src/opencollection.schema.json'
 import type { OpenCollection } from '@opencollection/types'
@@ -199,7 +200,7 @@ export class BrunoOpenApiConverter implements InputConverter {
     result.metadata.servers = servers
     const isPublic = (source: OperationReference): boolean => {
       const doc = document as any
-      const operation = doc.paths?.[source.path]?.[source.method.toLowerCase()]
+      const operation = operationFor(document, source)
       const security = operation?.security ?? doc.security
       return (
         !Array.isArray(security) ||
@@ -216,16 +217,14 @@ export class BrunoOpenApiConverter implements InputConverter {
       if (op.source && item.examples?.length) {
         op.savedResponses = completeResponseExamples(
           item,
-          sourceDocument.paths?.[op.source.path]?.[op.source.method.toLowerCase()],
+          operationFor(sourceDocument, op.source),
           sourceDocument,
           schemaResolution
         )
       }
       normalizeAuth(http.auth)
       if (op.source && isPublic(op.source)) {
-        const operation = (document as any).paths?.[op.source.path]?.[
-          op.source.method.toLowerCase()
-        ]
+        const operation = operationFor(document, op.source)
         if (
           (Array.isArray(operation?.security) && operation.security.length === 0) ||
           inherited ||

@@ -1,3 +1,4 @@
+import { resolveRef } from '../core/openapiReferences'
 import { STATUS_CODES } from 'http'
 import type { HttpRequest, HttpRequestExample } from '../core/openCollectionTypes'
 import { clone, SavedResponse } from '../core/model'
@@ -7,13 +8,7 @@ import { expandGeneratedArrays, schemaExample } from './schemaExamples'
 
 function resolve(value: any, document: any): any {
   for (let depth = 0; value?.$ref?.startsWith('#/') && depth < 100; depth++) {
-    value = value.$ref
-      .slice(2)
-      .split('/')
-      .reduce(
-        (target: any, part: string) => target?.[part.replace(/~1/g, '/').replace(/~0/g, '~')],
-        document
-      )
+    value = resolveRef<any>(document, value.$ref)
   }
   return value
 }

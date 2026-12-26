@@ -1,3 +1,4 @@
+import { operationFor } from './openapiReferences'
 import type { PortmanConfig } from '../../types'
 import { clone, requestAt } from './model'
 import type { OpenApiDocument, PortmanCollection } from './model'
@@ -44,8 +45,7 @@ export function enrichCollection(
     for (const setting of tests?.contractTests || [])
       for (const op of select(setting)) {
         const source = op.source
-        const operation =
-          source && (document as any)?.paths?.[source.path]?.[source.method.toLowerCase()]
+        const operation = operationFor(document, source)
         if (setting.openApiOperation?.includes('*') && !responseFor(operation, setting, document)) {
           ;(result.metadata.issues ||= []).push({
             severity: 'warning',

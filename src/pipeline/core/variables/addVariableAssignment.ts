@@ -1,3 +1,4 @@
+import { operationFor } from '../openapiReferences'
 import type { CollectionVariableConfig } from '../../../types'
 import { hasTpl, parseTpl } from '../../../utils'
 import type { OpenApiDocument, PortmanOperation, VariableAssignment } from '../model'
@@ -17,9 +18,7 @@ export function addVariableAssignment(
     path: op.source?.path,
     method: op.source?.method.toLowerCase(),
     pathRef: ref,
-    tags:
-      op.source &&
-      (document as any)?.paths?.[op.source.path]?.[op.source.method.toLowerCase()]?.tags
+    tags: op.source && operationFor(document, op.source)?.tags
   }
   const path =
     rawPath && hasTpl(rawPath)

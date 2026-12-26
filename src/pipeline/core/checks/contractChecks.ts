@@ -1,3 +1,4 @@
+import { operationFor } from '../openapiReferences'
 import type { ContractTestConfig } from '../../../types'
 import { getRequestBodyExample, matchWildcard } from '../../../utils'
 import { requestValue } from '../../input/requestSchema'
@@ -61,8 +62,7 @@ export function applyMediaPreferences(
   document?: OpenApiDocument
 ): void {
   const http = requestAt(result.collection, op.itemPath).http!
-  const operation: any =
-    op.source && (document as any)?.paths?.[op.source.path]?.[op.source.method.toLowerCase()]
+  const operation: any = operationFor(document, op.source)
   const setHeader = (name: string, value: string) => {
     http.headers ||= []
     const header = http.headers.find(h => h.name.toLowerCase() === name.toLowerCase())
@@ -125,7 +125,7 @@ export function contractAssertions(
       'An OpenAPI operation reference is required for contract tests: ' + op.requestId
     )
   const source = op.source
-  const schema = (document as any)?.paths?.[source.path]?.[source.method.toLowerCase()]
+  const schema = operationFor(document, source)
   const selected = responseFor(schema, setting, document)
   if (!selected) {
     if (
