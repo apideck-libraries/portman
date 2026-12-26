@@ -1,5 +1,5 @@
 import { changeCase } from 'openapi-format'
-import { requestAt } from '../model'
+import { clone, requestAt } from '../model'
 import type { PortmanCollection, PortmanOperation } from '../model'
 
 export function applyAuthVariableCasing(
@@ -17,6 +17,16 @@ export function applyAuthVariableCasing(
       if (match) auth[field] = '{{' + changeCase(match[1], casing as any) + '}}'
     }
   }
+  // The legacy converter writes auth on requests as well as the collection.
+  // Preserve those original request values when casing the collection default.
+  const original = result.collection.request?.auth
+  if (!original || original === 'inherit') return
+  const previous = clone(original)
   rename(result.collection.request?.auth)
-  for (const op of operations) rename(requestAt(result.collection, op.itemPath).http?.auth)
+  if (JSON.stringify(previous) === JSON.stringify(result.collection.request?.auth)) return
+  for (const op of operations) {
+    const http = requestAt(result.collection, op.itemPath).http
+    if (http && !op.disableAuth && (!http.auth || http.auth === 'inherit'))
+      http.auth = clone(previous)
+  }
 }

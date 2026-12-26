@@ -6,14 +6,16 @@ import { applyValueReplacements } from '../core/globals/applyValueReplacements'
 import { BrunoOpenApiConverter } from '../input/openapi'
 import { OpenCollectionPlugin } from '../generators/opencollection'
 
-it('applies variable casing to generated bearer references', () => {
+it('applies variable casing to collection auth while preserving explicit request auth', () => {
   const { collection, http } = enrichmentFixture()
+  collection.collection.request = { auth: { type: 'bearer', token: '{{bearerToken}}' } }
   http.auth = { type: 'bearer', token: '{{bearerToken}}' }
   const result = enrichCollection(collection, { globals: { variableCasing: 'snakeCase' } })
   expect(requestAt(result.collection, [0]).http?.auth).toEqual({
     type: 'bearer',
-    token: '{{bearer_token}}'
+    token: '{{bearerToken}}'
   })
+  expect(result.collection.request?.auth).toEqual({ type: 'bearer', token: '{{bearer_token}}' })
 })
 
 it('preserves runtime authentication and no-auth flags on variations', () => {

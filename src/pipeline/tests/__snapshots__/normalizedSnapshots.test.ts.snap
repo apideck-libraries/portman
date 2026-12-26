@@ -15585,7 +15585,7 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
 {
   "defaults": {
     "auth": {
-      "token": "{{bearerToken}}",
+      "token": "{{bearer_token}}",
       "type": "bearer",
     },
     "variables": [
@@ -15612,7 +15612,10 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       ],
       "disableAuth": undefined,
       "http": {
-        "auth": "inherit",
+        "auth": {
+          "token": "{{bearerToken}}",
+          "type": "bearer",
+        },
         "headers": [
           {
             "description": "(Required) ID of the consumer which you want to get or push data from",
@@ -15681,7 +15684,10 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       ],
       "disableAuth": undefined,
       "http": {
-        "auth": "inherit",
+        "auth": {
+          "token": "{{bearerToken}}",
+          "type": "bearer",
+        },
         "body": {
           "data": "{
   "name": "Elon Musk",
@@ -15848,7 +15854,10 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       ],
       "disableAuth": undefined,
       "http": {
-        "auth": "inherit",
+        "auth": {
+          "token": "{{bearerToken}}",
+          "type": "bearer",
+        },
         "headers": [
           {
             "description": "(Required) ID of the consumer which you want to get or push data from",
@@ -15903,7 +15912,10 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       "assignments": [],
       "disableAuth": undefined,
       "http": {
-        "auth": "inherit",
+        "auth": {
+          "token": "{{bearerToken}}",
+          "type": "bearer",
+        },
         "body": {
           "data": "{
   "name": "Elon Musk",
@@ -16070,7 +16082,10 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       "assignments": [],
       "disableAuth": undefined,
       "http": {
-        "auth": "inherit",
+        "auth": {
+          "token": "{{bearerToken}}",
+          "type": "bearer",
+        },
         "headers": [
           {
             "description": "(Required) ID of the consumer which you want to get or push data from",
@@ -16131,7 +16146,10 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       ],
       "disableAuth": undefined,
       "http": {
-        "auth": "inherit",
+        "auth": {
+          "token": "{{bearerToken}}",
+          "type": "bearer",
+        },
         "headers": [
           {
             "description": "(Required) ID of the consumer which you want to get or push data from",
@@ -16214,7 +16232,10 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       ],
       "disableAuth": undefined,
       "http": {
-        "auth": "inherit",
+        "auth": {
+          "token": "{{bearerToken}}",
+          "type": "bearer",
+        },
         "body": {
           "data": "{
   "name": "Elon Musk",
@@ -16387,7 +16408,10 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       ],
       "disableAuth": undefined,
       "http": {
-        "auth": "inherit",
+        "auth": {
+          "token": "{{bearerToken}}",
+          "type": "bearer",
+        },
         "headers": [
           {
             "description": "(Required) ID of the consumer which you want to get or push data from",
@@ -16442,7 +16466,10 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       "assignments": [],
       "disableAuth": undefined,
       "http": {
-        "auth": "inherit",
+        "auth": {
+          "token": "{{bearerToken}}",
+          "type": "bearer",
+        },
         "body": {
           "data": "{
   "name": "Elon Musk",
@@ -16615,7 +16642,10 @@ exports[`OpenCollection normalized example snapshots examples/testsuite-assign-o
       "assignments": [],
       "disableAuth": undefined,
       "http": {
-        "auth": "inherit",
+        "auth": {
+          "token": "{{bearerToken}}",
+          "type": "bearer",
+        },
         "headers": [
           {
             "description": "(Required) ID of the consumer which you want to get or push data from",
