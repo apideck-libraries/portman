@@ -1,7 +1,10 @@
 import type { NativeRequestResult, NativeRunReport, NativeRunOptions } from './nativeRunner'
 
 type WriteLine = (line: string) => void
-type SummaryTable = Record<string, { Total: number; Passed: number; Failed: number }>
+type SummaryTable = Record<
+  string,
+  { Total: number; Passed: number; Failed: number; 'Not run': number }
+>
 const divider = '='.repeat(60)
 
 function section(title: string, write: WriteLine): void {
@@ -59,12 +62,17 @@ export function nativeCliReporter(
       )
       if (request.error) write('  [ERROR] ' + request.error)
       for (const assertion of request.assertions) {
-        const label = assertion.passed ? '✓ [PASS]' : '✗ [FAIL]'
+        const label = assertion.notRun ? '– [NOT RUN]' : assertion.passed ? '✓ [PASS]' : '✗ [FAIL]'
         const marker = color
-          ? '\x1b[' + (assertion.passed ? '32' : '31') + 'm' + label + '\x1b[0m'
+          ? '\x1b[' +
+            (assertion.notRun ? '33' : assertion.passed ? '32' : '31') +
+            'm' +
+            label +
+            '\x1b[0m'
           : label
         write('  ' + marker + ' ' + assertion.name)
-        if (!assertion.passed) write('    ' + (assertion.error || 'Assertion failed'))
+        if (!assertion.passed && !assertion.notRun)
+          write('    ' + (assertion.error || 'Assertion failed'))
       }
     }
   }
@@ -85,11 +93,17 @@ export function printNativeSummary(
   section('Portman run: ' + report.collection, write)
   write('')
   table({
-    Requests: { Total: summary.requests, Passed: summary.passed, Failed: summary.failed },
+    Requests: {
+      Total: summary.requests,
+      Passed: summary.passed,
+      Failed: summary.failed,
+      'Not run': 0
+    },
     Assertions: {
       Total: summary.assertions,
-      Passed: summary.assertions - summary.failedAssertions,
-      Failed: summary.failedAssertions
+      Passed: summary.assertions - summary.failedAssertions - summary.notRunAssertions,
+      Failed: summary.failedAssertions,
+      'Not run': summary.notRunAssertions
     }
   })
   write('')
@@ -101,7 +115,7 @@ export function printNativeSummary(
   const failures = requests.flatMap(request => [
     ...(request.error ? [label(request) + ' | ' + request.error] : []),
     ...request.assertions
-      .filter(assertion => !assertion.passed)
+      .filter(assertion => !assertion.passed && !assertion.notRun)
       .map(
         assertion =>
           label(request) + ' | ' + assertion.name + ' | ' + (assertion.error || 'Assertion failed')

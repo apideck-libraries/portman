@@ -103,7 +103,7 @@ See [the Postman plugin](src/pipeline/generators/postman/plugin.ts), [the OpenCo
 
 ## Execution and reporting
 
-The native runner executes the enriched model directly using HTTP requests. It evaluates supported structured assertions and carries assigned variables into subsequent requests. It reports each request and check during the run, then prints a summary. `--portmanReport <path>` writes the native report to JSON. Failed requests or checks make the CLI exit with a nonzero status after the run.
+The native runner executes the enriched model directly using HTTP requests. It evaluates supported structured assertions and carries assigned variables into subsequent requests. It reports each request and check during the run, then prints a summary. `--portmanReport <path>` writes the native report to JSON. Failed requests or checks make the CLI exit with a nonzero status after the run. When a request fails before a response is available, its checks are recorded as not run in the CLI and JSON report. They remain in the assertion total and are excluded from passed and failed counts.
 
 The native runner rejects unsupported runtime scripts, authentication and request settings. An HTTP status alone does not fail a request unless an assertion checks it. Newman is no longer bundled. Export a Postman collection and run Newman separately. Bruno execution also happens outside Portman. Postman synchronization is an optional publishing step.
 

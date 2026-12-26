@@ -135,8 +135,8 @@ it('reports requests as they complete and summarizes named failures', async () =
   printNativeSummary(report, line => summary.push(line), table)
   expect(summary).toContain('Portman run: Reporting')
   expect(table).toHaveBeenCalledWith({
-    Requests: { Total: 3, Passed: 1, Failed: 2 },
-    Assertions: { Total: 2, Passed: 1, Failed: 1 }
+    Requests: { Total: 3, Passed: 1, Failed: 2, 'Not run': 0 },
+    Assertions: { Total: 2, Passed: 1, Failed: 1, 'Not run': 0 }
   })
   expect(summary.join('\n')).toContain(report.requests[1].assertions[0].name)
   expect(summary.join('\n')).toContain('Expected status 404, received 200')
@@ -152,7 +152,14 @@ it('summarizes response times without counting requests that received no respons
   printNativeSummary(
     {
       collection: 'Timing',
-      summary: { requests: 3, passed: 2, failed: 1, assertions: 0, failedAssertions: 0 },
+      summary: {
+        requests: 3,
+        passed: 2,
+        failed: 1,
+        assertions: 0,
+        failedAssertions: 0,
+        notRunAssertions: 0
+      },
       requests: [
         {
           requestId: '1',

@@ -44,7 +44,7 @@ During execution, the CLI groups requests under their collection folder paths an
 
 Library callers can run `const report = await portman.execute({ environment: 'Environment 1', timeoutMs: 30000 })` after enrichment. The report contains request outcomes, assertion results and a summary. It excludes request headers, bodies and response bodies.
 
-The native runner supports HTTP requests, structured assertions, variable assignments, basic, bearer and API key authentication, and JSON, text, XML and URL-encoded bodies. It rejects runtime scripts, unsupported authentication and body types, and cross-origin redirects. HTTP status alone does not fail a request unless an assertion checks it.
+The native runner supports HTTP requests, structured assertions, variable assignments, basic, bearer and API key authentication, and JSON, text, XML and URL-encoded bodies. It rejects runtime scripts, unsupported authentication and body types, and cross-origin redirects. HTTP status alone does not fail a request unless an assertion checks it. Checks blocked by a request error are reported as **Not run** and included in the assertion total.
 
 ### Library stages
 

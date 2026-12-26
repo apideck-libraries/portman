@@ -40,6 +40,7 @@ export interface NativeRunReport {
     failed: number
     assertions: number
     failedAssertions: number
+    notRunAssertions: number
   }
   requests: NativeRequestResult[]
 }
@@ -272,6 +273,10 @@ function assignVariable(
   return typeof value === 'string' ? value : JSON.stringify(value)
 }
 
+function openCollectionAssertionName(assertion: any): string {
+  return typeof assertion.description === 'string' ? assertion.description : 'HTTP status'
+}
+
 async function runNativeRequest(
   item: any,
   op: PortmanOperation,
@@ -344,7 +349,7 @@ async function runNativeRequest(
     for (const assertion of nativeAssertions) {
       const passed = response.status === Number(assertion.value)
       result.assertions.push({
-        name: typeof assertion.description === 'string' ? assertion.description : 'HTTP status',
+        name: openCollectionAssertionName(assertion),
         passed,
         ...(passed
           ? {}
@@ -359,6 +364,20 @@ async function runNativeRequest(
   } catch (error) {
     result.error = error instanceof ExecutionError ? error.message : describeExecutionFailure(error)
     result.elapsedMs = Date.now() - started
+    if (result.status === undefined) {
+      // Preserve the planned checks when no response is available. These
+      // checks were never evaluated and must not count as passed or failed.
+      result.assertions = [
+        ...op.assertions.map(assertion => ({ name: assertion.name, passed: false, notRun: true })),
+        ...(item.runtime?.assertions || [])
+          .filter((assertion: any) => !assertion.disabled)
+          .map((assertion: any) => ({
+            name: openCollectionAssertionName(assertion),
+            passed: false,
+            notRun: true
+          }))
+      ]
+    }
   }
   options.onRequestComplete?.({
     ...result,
@@ -450,7 +469,8 @@ export async function executePortmanCollection(
       passed: requests.filter(r => r.outcome === 'passed').length,
       failed: requests.filter(r => r.outcome !== 'passed').length,
       assertions: assertions.length,
-      failedAssertions: assertions.filter(a => !a.passed).length
+      failedAssertions: assertions.filter(a => !a.passed && !a.notRun).length,
+      notRunAssertions: assertions.filter(a => a.notRun).length
     },
     requests
   }

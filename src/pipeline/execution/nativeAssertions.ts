@@ -16,6 +16,8 @@ export interface AssertionResult {
   name: string
   passed: boolean
   skipped?: boolean
+  /** The check could not execute because the request did not complete. */
+  notRun?: boolean
   error?: string
 }
 
