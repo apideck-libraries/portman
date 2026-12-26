@@ -138,3 +138,66 @@ it('preserves multiple Bruno scripts and rejects unsafe artifact paths', async (
     await fs.remove(dir)
   }
 })
+
+it('rejects HTML in an exported Bruno JSON body check', async () => {
+  let body = '{"id":42}'
+  let contentType = 'application/json'
+  const server = http.createServer((_req, res) => {
+    res.writeHead(200, { 'Content-Type': contentType })
+    res.end(body)
+  })
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  const address = server.address() as { port: number }
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'portman-bruno-json-'))
+  try {
+    const portman = new Portman()
+    portman.loadOpenApi({
+      openapi: '3.0.3',
+      info: { title: 'JSON checks', version: '1' },
+      servers: [{ url: 'http://127.0.0.1:' + address.port }],
+      paths: {
+        '/body': {
+          get: {
+            operationId: 'body',
+            responses: {
+              '200': {
+                description: 'OK',
+                content: { 'application/json': { schema: { type: 'object' } } }
+              }
+            }
+          }
+        }
+      }
+    })
+    portman.convert()
+    portman.enrich({
+      tests: { contractTests: [{ openApiOperationId: 'body', jsonBody: { enabled: true } }] }
+    })
+    writeBrunoCollection(portman.export({ format: 'bruno' }).data as BrunoArtifact, dir)
+    const bru = path.resolve('node_modules/.bin/bru')
+    const options = { cwd: dir, maxBuffer: 8e6 }
+    for (const json of ['{"id":42}', '"hello"', 'null']) {
+      body = json
+      try {
+        await execute(bru, ['run', '-r', '--env', 'Environment 1'], options)
+      } catch (error) {
+        throw new Error('Bruno failed for ' + json + ': ' + (error as any).stdout)
+      }
+    }
+    body = '<html>Bad gateway</html>'
+    contentType = 'text/html'
+    await expect(
+      execute(bru, ['run', '-r', '--env', 'Environment 1'], options)
+    ).rejects.toMatchObject({
+      code: 1
+    })
+  } finally {
+    await fs.remove(dir)
+    await new Promise<void>((resolve, reject) =>
+      server.close(error => (error ? reject(error) : resolve()))
+    )
+  }
+}, 60000)

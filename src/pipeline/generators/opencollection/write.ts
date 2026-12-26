@@ -3,11 +3,8 @@ import path from 'path'
 import YAML from 'yaml'
 import type { OpenCollection } from '@opencollection/types'
 import { clone } from '../../core/model'
-
-function safeName(name: string): string {
-  // oxlint-disable-next-line eslint/no-control-regex
-  return name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/^\.+/, '_') || 'request'
-}
+import { safeFileSegment } from '../../utils/safeFileSegment'
+import { writeDirectoryArtifact } from '../../utils/writeDirectoryArtifact'
 
 export function writeOpenCollection(
   collection: OpenCollection,
@@ -18,15 +15,24 @@ export function writeOpenCollection(
     fs.outputFileSync(destination, YAML.stringify({ ...collection, bundled: true }))
     return
   }
-  if (fs.existsSync(destination) && fs.readdirSync(destination).length)
-    throw new Error('OpenCollection output directory must be empty: ' + destination)
-  fs.ensureDirSync(destination)
+  writeDirectoryArtifact(destination, 'OpenCollection', directory => {
+    writeDirectory(collection, directory)
+  })
+}
+
+function writeDirectory(collection: OpenCollection, destination: string): void {
   const { items, ...root } = clone(collection)
   const environments = root.config?.environments || []
   if (root.config) delete root.config.environments
+  const environmentNames = new Set<string>()
   for (const environment of environments) {
+    const base = safeFileSegment(environment.name)
+    let name = base
+    let index = 1
+    while (environmentNames.has(name.toLowerCase())) name = base + '_' + index++
+    environmentNames.add(name.toLowerCase())
     fs.outputFileSync(
-      path.join(destination, 'environments', safeName(environment.name) + '.yml'),
+      path.join(destination, 'environments', name + '.yml'),
       YAML.stringify(environment)
     )
   }
@@ -35,9 +41,9 @@ export function writeOpenCollection(
     YAML.stringify({ ...root, bundled: false })
   )
   const writeItems = (entries: any[] = [], dir: string): void => {
-    const used = new Set(['folder', 'opencollection'])
+    const used = new Set(['folder', 'opencollection', 'environments'])
     for (const entry of entries) {
-      const base = safeName(entry.info?.name || 'request')
+      const base = safeFileSegment(entry.info?.name || 'request')
       let name = base,
         index = 1
       while (used.has(name.toLowerCase())) name = base + '_' + index++

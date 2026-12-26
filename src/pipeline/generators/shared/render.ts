@@ -183,7 +183,27 @@ export function renderAssertion(a: PortmanAssertion, runtime: 'postman' | 'bruno
       break
     }
     case 'json':
-      lines.push('const value = ' + body + ';', 'expect(value).not.to.equal(undefined);')
+      if (pm) lines.push('const value = ' + body + ';', 'expect(value).not.to.equal(undefined);')
+      else
+        // Bruno's QuickJS runtime may expose only the parsed body. Use the
+        // content type and byte length to distinguish JSON scalar strings.
+        lines.push(
+          [
+            'const validJson = (() => { try {',
+            'const raw = res.getDataBuffer?.();',
+            'if (raw != null) { JSON.parse(raw.toString("utf8")); return true; }',
+            'const value = res.getBody();',
+            'if (value !== null && typeof value === "object") return true;',
+            'if (typeof value !== "string" && value !== null) return value !== undefined;',
+            'const jsonType = /(?:\\/|\\+)json(?:\\s*;|$)/i.test(res.getHeader("content-type") || "");',
+            'const size = res.getSize?.()?.body || 0;',
+            'const textBytes = value === null ? 0 : (encodeURIComponent(value).match(/%[0-9A-F]{2}|./g) || []).length;',
+            'if (jsonType && size > textBytes) return true;',
+            'if (typeof value === "string") { JSON.parse(value); return true; }',
+            'return false; } catch (_) { return false; } })();'
+          ].join(' '),
+          'expect(validJson).to.equal(true);'
+        )
       break
     case 'empty':
       lines.push(

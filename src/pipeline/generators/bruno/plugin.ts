@@ -3,6 +3,8 @@ import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from '..
 import { OpenCollectionPlugin } from '../opencollection'
 import { writeBrunoCollection } from './write'
 import type { OutputArtifact } from '../../core/model'
+import { finish, newReport } from '../shared/render'
+import { safeFileSegment } from '../../utils/safeFileSegment'
 
 export interface BrunoArtifact {
   files: Record<string, string>
@@ -16,11 +18,6 @@ const bruno: {
   envJsonToBruV2: (value: any) => string
   // oxlint-disable-next-line typescript/no-var-requires
 } = { ...require('@usebruno/converters'), ...require('@usebruno/lang') }
-
-function safeSegment(name: string): string {
-  // oxlint-disable-next-line eslint/no-control-regex
-  return name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/^\.+/, '_') || 'request'
-}
 
 function combineScripts(collection: OpenCollection): void {
   const combine = (owner: any) => {
@@ -58,6 +55,17 @@ export class BrunoPlugin implements OutputPlugin {
     write: (data, destination) => writeBrunoCollection(data as BrunoArtifact, destination)
   }
   export(input: PortmanCollection, options: ExportOptions): ExportResult {
+    const nameReport = newReport(input)
+    for (const op of Object.values(input.operations))
+      for (const assignment of op.variableAssignments)
+        if (!/^[\w.-]+$/.test(assignment.name))
+          nameReport.issues.push({
+            severity: 'error',
+            capability: 'variable-assignment',
+            requestId: op.requestId,
+            message: 'Bruno cannot assign variable name: ' + assignment.name
+          })
+    finish(nameReport)
     // Reuse the OpenCollection plugin's compatibility checks and scripts.
     // Propagate its report so callers see any unsupported features.
     const rendered = new OpenCollectionPlugin().export(input, {
@@ -75,7 +83,7 @@ export class BrunoPlugin implements OutputPlugin {
     }
     // Sanitize names and resolve collisions before creating file paths.
     for (const environment of converted.environments || []) {
-      const base = safeSegment(environment.name)
+      const base = safeFileSegment(environment.name)
       let name = base
       let index = 1
       while (files['environments/' + name + '.bru']) name = base + '_' + index++
@@ -85,15 +93,19 @@ export class BrunoPlugin implements OutputPlugin {
     // individual .bru files. Reserve Bruno's own names within each folder.
     const visit = (items: any[] = [], prefix = ''): void => {
       const used = new Set(['folder', 'collection', 'bruno', 'environments'])
-      for (const item of items) {
-        const base = safeSegment(item.name || 'request')
+      for (const [position, item] of items.entries()) {
+        const seq = position + 1
+        const base = safeFileSegment(item.name || 'request')
         let name = base
         let index = 1
         while (used.has(name.toLowerCase())) name = base + '_' + index++
         used.add(name.toLowerCase())
         const location = prefix + name
         if (item.type === 'folder') {
-          files[location + '/folder.bru'] = bruno.jsonToCollectionBru(item.root || {})
+          files[location + '/folder.bru'] = bruno.jsonToCollectionBru({
+            ...item.root,
+            meta: { ...item.root?.meta, name: item.name, seq }
+          })
           visit(item.items, location + '/')
         } else if (item.type === 'http-request') {
           const request = item.request
@@ -101,7 +113,7 @@ export class BrunoPlugin implements OutputPlugin {
             meta: {
               name: item.name,
               type: 'http',
-              seq: item.seq || 1,
+              seq,
               tags: [...(item.tags || [])]
             },
             http: {
