@@ -158,7 +158,7 @@ export class PostmanPlugin implements OutputPlugin {
 
 // Translate supported OpenCollection runtime features into Portman checks.
 // This operates on the export copy, so repeated exports do not add checks.
-function translateRuntime(
+function applyOpenCollectionRuntime(
   item: any,
   op: PortmanOperation,
   options: ExportOptions,
@@ -259,7 +259,7 @@ function renderRequest(
     })
     return null
   }
-  translateRuntime(item, op, options, report)
+  applyOpenCollectionRuntime(item, op, options, report)
   // Compile structured checks and assignments for the target runtime.
   // Custom scripts for other runtimes are reported by renderScripts.
   const scripts = renderScripts(op, 'postman', options, report)
