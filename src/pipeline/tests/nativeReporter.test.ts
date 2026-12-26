@@ -77,7 +77,7 @@ it('colors check labels with basic ANSI codes when enabled', () => {
       { name: 'failure', passed: false, error: 'Missing header' }
     ]
   })
-  expect(lines).toContain('\n[GET] Request | HTTP 200 | 10 ms')
+  expect(lines).toContain('\n[GET] Request | \x1b[30;42m HTTP 200 \x1b[0m | 10 ms')
   expect(lines).toContain('  \x1b[32m✓ [PASS]\x1b[0m success')
   expect(lines).toContain('  \x1b[31m✗ [FAIL]\x1b[0m failure')
   expect(lines).toContain('    Missing header')
@@ -207,5 +207,32 @@ it('keeps library execution quiet unless reporting is requested', async () => {
     expect(log).not.toHaveBeenCalled()
   } finally {
     log.mockRestore()
+  }
+})
+
+it.each([
+  [200, '\x1b[30;42m HTTP 200 \x1b[0m'],
+  [299, '\x1b[30;42m HTTP 299 \x1b[0m'],
+  [404, '\x1b[30;43m HTTP 404 \x1b[0m'],
+  [499, '\x1b[30;43m HTTP 499 \x1b[0m'],
+  [500, '\x1b[97;41m HTTP 500 \x1b[0m'],
+  [599, '\x1b[97;41m HTTP 599 \x1b[0m'],
+  [302, 'HTTP 302'],
+  [undefined, 'Request error']
+])('highlights HTTP status %s when color is enabled', (status, expected) => {
+  const request = {
+    requestId: '1',
+    name: 'Request',
+    method: 'GET',
+    outcome: 'passed' as const,
+    status,
+    elapsedMs: 1,
+    assertions: []
+  }
+  for (const color of [true, false]) {
+    const lines: string[] = []
+    nativeCliReporter(line => lines.push(line), color).onRequestComplete?.(request)
+    const label = color ? expected : status === undefined ? 'Request error' : 'HTTP ' + status
+    expect(lines).toContain('\n[GET] Request | ' + label + ' | 1 ms')
   }
 })

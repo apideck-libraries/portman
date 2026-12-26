@@ -19,6 +19,21 @@ export function printNativeBanner(write: WriteLine = console.log): void {
   section('Test suite results', write)
 }
 
+// Highlight HTTP status classes only when color output is enabled.
+function responseStatus(status: number | undefined, color: boolean): string {
+  if (status === undefined) return 'Request error'
+  const label = 'HTTP ' + status
+  const background =
+    status >= 200 && status < 300
+      ? '30;42'
+      : status >= 400 && status < 500
+        ? '30;43'
+        : status >= 500 && status < 600
+          ? '97;41'
+          : undefined
+  return color && background ? '\x1b[' + background + 'm ' + label + ' \x1b[0m' : label
+}
+
 /** CLI reporting is opt-in so library execution remains quiet. */
 export function nativeCliReporter(
   write: WriteLine = console.log,
@@ -37,7 +52,7 @@ export function nativeCliReporter(
         '\n' +
           label(request) +
           ' | ' +
-          (request.status === undefined ? 'Request error' : 'HTTP ' + request.status) +
+          responseStatus(request.status, color) +
           ' | ' +
           request.elapsedMs +
           ' ms'
