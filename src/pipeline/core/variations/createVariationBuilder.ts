@@ -6,10 +6,9 @@ import type { OpenApiDocument, PortmanCollection, PortmanOperation } from '../mo
 import { fuzzCases } from '../fuzz'
 import { applyOverwrites } from '../overwrites'
 import { applyMediaPreferences, contractAssertions } from '../checks/contractChecks'
-import { checkResponseBodyContent } from '../checks/checkResponseBodyContent'
-import { checkResponseHeaderContent } from '../checks/checkResponseHeaderContent'
+import { applyContentChecks } from '../checks/applyContentChecks'
 import { addVariables } from '../variables/assignVariables'
-import { readScript } from '../scripts'
+import { addPreRequestScripts, readScript } from '../scripts'
 
 export type VariationBuilder = (
   base: PortmanOperation,
@@ -109,10 +108,7 @@ export function createVariationBuilder(
       contractAssertions(op, effective, document)
     }
     const contentTests = [variation.tests || {}, ...(variation.tests?.contentTests || [])]
-    for (const content of contentTests)
-      for (const test of content.responseBodyTests || []) checkResponseBodyContent(op, test)
-    for (const content of contentTests)
-      for (const test of content.responseHeaderTests || []) checkResponseHeaderContent(op, test)
+    applyContentChecks(op, contentTests)
     for (const setting of variation.assignVariables || [])
       addVariables(op, setting.collectionVariables, config.globals?.variableCasing, document)
     for (const setting of [
@@ -128,8 +124,7 @@ export function createVariationBuilder(
           prepend: setting.append === false
         })
     for (const setting of variation.operationPreRequestScripts || [])
-      for (const code of setting.scripts || [])
-        op.scripts.push({ runtime: 'postman', phase: 'before-request', code: readScript(code) })
+      addPreRequestScripts(op, setting.scripts || [])
   }
   const expandVariation = (
     base: PortmanOperation,

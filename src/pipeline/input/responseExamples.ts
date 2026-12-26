@@ -3,7 +3,7 @@ import { STATUS_CODES } from 'http'
 import type { HttpRequest, HttpRequestExample } from '../core/openCollectionTypes'
 import { clone, SavedResponse } from '../core/model'
 import { parseJsonTemplate } from '../core/jsonTemplates'
-import { orderRequiredFirst, responseValue } from './requestSchema'
+import { orderRequiredFirst, responseValue } from '../core/requestSchema'
 import { expandGeneratedArrays, schemaExample } from './schemaExamples'
 
 function resolve(value: any, document: any): any {

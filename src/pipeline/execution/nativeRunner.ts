@@ -272,6 +272,102 @@ function assignVariable(
   return typeof value === 'string' ? value : JSON.stringify(value)
 }
 
+async function runNativeRequest(
+  item: any,
+  op: PortmanOperation,
+  defaults: any,
+  blocked: string,
+  folderPath: string[],
+  collection: PortmanCollection,
+  options: NativeRunOptions,
+  globalVariables: Record<string, string>,
+  envVariables: Record<string, string>
+): Promise<NativeRequestResult> {
+  const result: NativeRequestResult = {
+    requestId: op.requestId,
+    name: item.info?.name || op.requestId,
+    method: item.http?.method || '',
+    ...(folderPath.length ? { folderPath: [...folderPath] } : {}),
+    outcome: 'error',
+    elapsedMs: 0,
+    assertions: []
+  }
+  options.onRequestStart?.({
+    requestId: result.requestId,
+    name: result.name,
+    method: result.method
+  })
+  const started = Date.now()
+  try {
+    if (
+      blocked ||
+      collection.metadata.globalScripts?.length ||
+      collection.collection.request?.scripts?.length
+    )
+      throw new ExecutionError(blocked || 'Collection scripts are unsupported')
+    if (collection.collection.request?.actions?.length || item.runtime?.actions?.length)
+      throw new ExecutionError('OpenCollection actions are unsupported')
+    if (op.scripts.length || item.runtime?.scripts?.length)
+      throw new ExecutionError('Runtime scripts are unsupported')
+    if (collection.metadata.runtimeAuth || op.runtimeAuth)
+      throw new ExecutionError('Runtime authentication is unsupported')
+    if (collection.metadata.issues?.some(issue => issue.severity === 'error'))
+      throw new ExecutionError('Collection has unresolved compatibility errors')
+    if (!item.http) throw new ExecutionError('Only HTTP requests are supported')
+    const variables: Record<string, string> = Object.assign(
+      Object.create(null),
+      globalVariables,
+      envVariables
+    )
+    addVariables(variables, defaults.variables)
+    addVariables(variables, item.runtime?.variables)
+    Object.assign(variables, options.variables || {})
+    const nativeAssertions = (item.runtime?.assertions || []).filter((a: any) => !a.disabled)
+    if (
+      nativeAssertions.some(
+        (a: any) =>
+          a.expression !== 'res.status' || a.operator !== 'eq' || !/^\d+$/.test(a.value || '')
+      )
+    )
+      throw new ExecutionError('Unsupported OpenCollection assertion')
+    const spec = requestSpec(item, op, defaults, variables)
+    const response = await sendRequest(
+      spec,
+      options.fetch || fetch,
+      spec.timeoutMs || options.timeoutMs || 30000
+    )
+    result.status = response.status
+    result.elapsedMs = response.elapsedMs
+    result.assertions = op.assertions
+      .map(assertion => evaluateAssertion(assertion, response, variables))
+      .filter(assertion => !assertion.skipped)
+    for (const assertion of nativeAssertions) {
+      const passed = response.status === Number(assertion.value)
+      result.assertions.push({
+        name: typeof assertion.description === 'string' ? assertion.description : 'HTTP status',
+        passed,
+        ...(passed
+          ? {}
+          : { error: 'Expected status ' + assertion.value + ', received ' + response.status })
+      })
+    }
+    for (const assignment of op.variableAssignments) {
+      const value = assignVariable(assignment, response, spec.body)
+      if (value !== undefined) globalVariables[assignment.name] = value
+    }
+    result.outcome = result.assertions.some(assertion => !assertion.passed) ? 'failed' : 'passed'
+  } catch (error) {
+    result.error = error instanceof ExecutionError ? error.message : describeExecutionFailure(error)
+    result.elapsedMs = Date.now() - started
+  }
+  options.onRequestComplete?.({
+    ...result,
+    ...(result.folderPath ? { folderPath: [...result.folderPath] } : {}),
+    assertions: result.assertions.map(a => ({ ...a }))
+  })
+  return result
+}
+
 export async function executePortmanCollection(
   collection: PortmanCollection,
   options: NativeRunOptions = {}
@@ -331,92 +427,18 @@ export async function executePortmanCollection(
       }
       const op = byPath.get(location.join('/'))
       if (!op) continue
-      const result: NativeRequestResult = {
-        requestId: op.requestId,
-        name: item.info?.name || op.requestId,
-        method: item.http?.method || '',
-        ...(folderPath.length ? { folderPath: [...folderPath] } : {}),
-        outcome: 'error',
-        elapsedMs: 0,
-        assertions: []
-      }
+      const result = await runNativeRequest(
+        item,
+        op,
+        defaults,
+        blocked,
+        folderPath,
+        collection,
+        options,
+        globalVariables,
+        envVariables
+      )
       requests.push(result)
-      options.onRequestStart?.({
-        requestId: result.requestId,
-        name: result.name,
-        method: result.method
-      })
-      const started = Date.now()
-      try {
-        if (
-          blocked ||
-          collection.metadata.globalScripts?.length ||
-          collection.collection.request?.scripts?.length
-        )
-          throw new ExecutionError(blocked || 'Collection scripts are unsupported')
-        if (collection.collection.request?.actions?.length || item.runtime?.actions?.length)
-          throw new ExecutionError('OpenCollection actions are unsupported')
-        if (op.scripts.length || item.runtime?.scripts?.length)
-          throw new ExecutionError('Runtime scripts are unsupported')
-        if (collection.metadata.runtimeAuth || op.runtimeAuth)
-          throw new ExecutionError('Runtime authentication is unsupported')
-        if (collection.metadata.issues?.some(issue => issue.severity === 'error'))
-          throw new ExecutionError('Collection has unresolved compatibility errors')
-        if (!item.http) throw new ExecutionError('Only HTTP requests are supported')
-        const variables: Record<string, string> = Object.assign(
-          Object.create(null),
-          globalVariables,
-          envVariables
-        )
-        addVariables(variables, defaults.variables)
-        addVariables(variables, item.runtime?.variables)
-        Object.assign(variables, options.variables || {})
-        const nativeAssertions = (item.runtime?.assertions || []).filter((a: any) => !a.disabled)
-        if (
-          nativeAssertions.some(
-            (a: any) =>
-              a.expression !== 'res.status' || a.operator !== 'eq' || !/^\d+$/.test(a.value || '')
-          )
-        )
-          throw new ExecutionError('Unsupported OpenCollection assertion')
-        const spec = requestSpec(item, op, defaults, variables)
-        const response = await sendRequest(
-          spec,
-          options.fetch || fetch,
-          spec.timeoutMs || options.timeoutMs || 30000
-        )
-        result.status = response.status
-        result.elapsedMs = response.elapsedMs
-        result.assertions = op.assertions
-          .map(assertion => evaluateAssertion(assertion, response, variables))
-          .filter(assertion => !assertion.skipped)
-        for (const assertion of nativeAssertions) {
-          const passed = response.status === Number(assertion.value)
-          result.assertions.push({
-            name: typeof assertion.description === 'string' ? assertion.description : 'HTTP status',
-            passed,
-            ...(passed
-              ? {}
-              : { error: 'Expected status ' + assertion.value + ', received ' + response.status })
-          })
-        }
-        for (const assignment of op.variableAssignments) {
-          const value = assignVariable(assignment, response, spec.body)
-          if (value !== undefined) globalVariables[assignment.name] = value
-        }
-        result.outcome = result.assertions.some(assertion => !assertion.passed)
-          ? 'failed'
-          : 'passed'
-      } catch (error) {
-        result.error =
-          error instanceof ExecutionError ? error.message : describeExecutionFailure(error)
-        result.elapsedMs = Date.now() - started
-      }
-      options.onRequestComplete?.({
-        ...result,
-        ...(result.folderPath ? { folderPath: [...result.folderPath] } : {}),
-        assertions: result.assertions.map(a => ({ ...a }))
-      })
     }
   }
   await visit(collection.collection.items, [], { ...collection.collection.request, variables: [] })

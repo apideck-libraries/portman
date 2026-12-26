@@ -119,11 +119,23 @@ export class Portman {
   }
 
   async runOpenCollection(): Promise<void> {
+    if (!(await this.prepareOpenCollection())) return
+    const format = this.options.format || 'postman'
+    const layout = this.options.layout || 'bundled'
+    const compatibility = this.options.compatibility || 'strict'
+    const result = await this.writeOpenCollectionOutput(format, layout, compatibility)
+    const nativeFailure = await this.runOpenCollectionIntegrations(format, result, compatibility)
+    await clearTmpDirectory()
+    console.log('Collection written to: ' + this.collectionFile)
+    if (nativeFailure) throw nativeFailure
+  }
+
+  private async prepareOpenCollection(): Promise<boolean> {
     if (this.options.localPostman) {
       throw new Error('localPostman requires the legacy pipeline. Select --pipeline legacy.')
     }
     await this.before()
-    if (!this.config) return
+    if (!this.config) return false
     await this.parseOpenApiSpec()
     this.loadOpenApi(this.oasParser.oas)
     const converterConfig = this.options.postmanConfigPath
@@ -145,9 +157,14 @@ export class Portman {
     }
     this.enrich(config, this.options.includeTests !== false)
     if (this.options.bundleContractTests) this.pipeline.bundleContractTests()
-    const format = this.options.format || 'postman'
-    const layout = this.options.layout || 'bundled'
-    const compatibility = this.options.compatibility || 'strict'
+    return true
+  }
+
+  private async writeOpenCollectionOutput(
+    format: string,
+    layout: 'bundled' | 'directory',
+    compatibility: 'strict' | 'warn'
+  ): Promise<ExportResult> {
     let result: ExportResult
     try {
       result = this.export({ format, layout, compatibility })
@@ -176,7 +193,14 @@ export class Portman {
     this.collectionFile =
       this.options.output || './tmp/converted/' + changeCase(name, 'camelCase') + extension
     await artifactWriter.write(result.data, this.collectionFile, exportOptions)
+    return result
+  }
 
+  private async runOpenCollectionIntegrations(
+    format: string,
+    result: ExportResult,
+    compatibility: 'strict' | 'warn'
+  ): Promise<Error | undefined> {
     // Existing integrations consume a Postman artifact at their boundary.
     const outputFile = this.collectionFile
     if (this.options.syncPostman) {
@@ -217,9 +241,7 @@ export class Portman {
     } finally {
       this.collectionFile = outputFile
     }
-    await clearTmpDirectory()
-    console.log('Collection written to: ' + this.collectionFile)
-    if (nativeFailure) throw nativeFailure
+    return nativeFailure
   }
 
   async run(): Promise<void> {

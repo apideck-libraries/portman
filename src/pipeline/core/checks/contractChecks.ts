@@ -1,7 +1,7 @@
 import { operationFor } from '../openapiReferences'
 import type { ContractTestConfig } from '../../../types'
 import { getRequestBodyExample, matchWildcard } from '../../../utils'
-import { requestValue } from '../../input/requestSchema'
+import { requestValue } from '../requestSchema'
 import { requestAt } from '../model'
 import type { OpenApiDocument, PortmanCollection, PortmanOperation } from '../model'
 import { checkResponseStatusSuccess } from './contract/checkResponseStatusSuccess'

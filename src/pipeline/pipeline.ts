@@ -12,7 +12,8 @@ import {
   PortmanCollection
 } from './core/model'
 import { enrichCollection } from './core/enrich'
-import { BrunoOpenApiConverter, validateOpenCollection } from './input/openapi'
+import { BrunoOpenApiConverter } from './input/openapi'
+import { validateOpenCollection } from './core/openCollectionValidation'
 import { OpenCollectionPlugin } from './generators/opencollection'
 import { PostmanPlugin } from './generators/postman'
 import { BrunoPlugin } from './generators/bruno'

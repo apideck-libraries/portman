@@ -1,4 +1,4 @@
-import { resolveRef } from '../core/openapiReferences'
+import { resolveRef } from './openapiReferences'
 // Remove properties of the opposite direction from examples without changing the source schema.
 function sanitizeValue(
   value: any,

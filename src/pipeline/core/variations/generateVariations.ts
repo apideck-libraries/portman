@@ -24,25 +24,23 @@ export function generateVariations(
       for (const index of base.itemPath.slice(0, -1)) parent = parent.items[index]
       let folder = variationRoot
       let folderPath = [variationRootIndex]
-      {
-        let group = variationGroups.get(parent)
-        if (!group) {
-          const child = {
-            info: {
-              name: (parent.info?.name || result.metadata.name) + ' Variations',
-              type: 'folder'
-            },
-            items: []
-          }
-          group = {
-            folder: child,
-            path: [variationRootIndex, variationRoot.items.push(child) - 1]
-          }
-          variationGroups.set(parent, group)
+      let group = variationGroups.get(parent)
+      if (!group) {
+        const child = {
+          info: {
+            name: (parent.info?.name || result.metadata.name) + ' Variations',
+            type: 'folder'
+          },
+          items: []
         }
-        folder = group.folder
-        folderPath = group.path
+        group = {
+          folder: child,
+          path: [variationRootIndex, variationRoot.items.push(child) - 1]
+        }
+        variationGroups.set(parent, group)
       }
+      folder = group.folder
+      folderPath = group.path
       for (const variation of setting.variations || [])
         expandVariation(base, variation, folder, folderPath, setting)
     }

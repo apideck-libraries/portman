@@ -5,7 +5,7 @@ import type { OutputArtifact } from '../../core/model'
 import { clone, requestAt } from '../../core/model'
 import type { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from '../../core/model'
 import { finish, newReport, renderScripts } from '../shared/render'
-import { validateOpenCollection } from '../../input/openapi'
+import { validateOpenCollection } from '../../core/openCollectionValidation'
 import { replaceOutput } from '../shared/outputReplacements'
 
 export class OpenCollectionPlugin implements OutputPlugin {

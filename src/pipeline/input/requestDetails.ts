@@ -1,5 +1,5 @@
 import { operationFor, resolveRef } from '../core/openapiReferences'
-import { requestValue, orderRequiredFirst } from './requestSchema'
+import { requestValue, orderRequiredFirst } from '../core/requestSchema'
 import { parseJsonTemplate } from '../core/jsonTemplates'
 import { expandGeneratedArrays } from './schemaExamples'
 import type { HttpRequest } from '../core/openCollectionTypes'

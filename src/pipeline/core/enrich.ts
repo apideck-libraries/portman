@@ -6,10 +6,9 @@ import { selectOperations } from './selectOperations'
 import type { Selector } from './selectors'
 import { applyOverwrites } from './overwrites'
 import { applyMediaPreferences, contractAssertions, responseFor } from './checks/contractChecks'
-import { checkResponseBodyContent } from './checks/checkResponseBodyContent'
-import { checkResponseHeaderContent } from './checks/checkResponseHeaderContent'
+import { applyContentChecks } from './checks/applyContentChecks'
 import { addVariables } from './variables/assignVariables'
-import { readScript } from './scripts'
+import { addPreRequestScripts, readScript } from './scripts'
 import { applyGlobals } from './globals/applyGlobals'
 import { orderCollection } from './globals/orderCollection'
 import { createVariationBuilder } from './variations/createVariationBuilder'
@@ -62,8 +61,7 @@ export function enrichCollection(
       for (const op of select(setting)) {
         applyMediaPreferences(result, op, setting, document)
         if (setting.responseBodyTests || setting.responseHeaderTests) op.hasContractTests = true
-        for (const t of setting.responseBodyTests || []) checkResponseBodyContent(op, t)
-        for (const t of setting.responseHeaderTests || []) checkResponseHeaderContent(op, t)
+        applyContentChecks(op, [setting])
       }
   }
   for (const setting of tests?.extendTests || [])
@@ -91,8 +89,7 @@ export function enrichCollection(
   }
   for (const setting of config.operationPreRequestScripts || [])
     for (const op of select(setting)) {
-      for (const code of setting.scripts || [])
-        op.scripts.push({ runtime: 'postman', phase: 'before-request', code: readScript(code) })
+      addPreRequestScripts(op, setting.scripts || [])
     }
   applyGlobals(result, operations, config)
   if (includeTests) {
