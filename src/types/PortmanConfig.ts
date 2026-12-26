@@ -67,6 +67,7 @@ export type IntegrationTestConfig = {
 
 export type IntegrationTest = {
   openApiOperationId: string
+  openApiRequest?: string
   openApiResponse?: string
   variations: VariationConfig[]
 }

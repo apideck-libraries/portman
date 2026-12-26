@@ -510,6 +510,7 @@ For more details, review the [content-variation example](https://github.com/apid
 
 - **name (String)** : As Integration tests will normally contain multiple operations, this is the folder name that will be generated in the Integration Tests folder in your Postman collection.
 - **operations (Array)** : Array of operations to be performed
+  - **openApiRequest (String | optional)** : Default request content type for the operation's variations. A variation can override it with its own `openApiRequest`.
 
 ### Portman - `contentTests` properties
 
