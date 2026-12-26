@@ -30,6 +30,17 @@ export function applyCollectionVariables(
       const index = variables.findIndex(v => v.name === name)
       if (index >= 0) variables[index] = variable
       else variables.push(variable)
+      // The OpenAPI converter also creates an environment baseUrl. Keep that
+      // generated default in sync with an explicit global override, since
+      // environment variables take precedence during execution.
+      if (name === 'baseUrl' && result.metadata.servers?.length) {
+        for (const environment of result.collection.config?.environments || []) {
+          const entry = environment.variables?.find(v => v.name === name)
+          if (entry && 'value' in entry) {
+            entry.value = variable.value
+          }
+        }
+      }
     }
   }
   for (const [phase, scripts] of [

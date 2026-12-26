@@ -191,6 +191,58 @@ it('sends requests to their own server in native execution', async () => {
   ])
 })
 
+it('uses the configured global baseUrl for writes and preserves explicit servers', async () => {
+  const portman = new Portman()
+  portman.loadOpenApi({
+    openapi: '3.0.3',
+    info: { title: 'Writes', version: '1' },
+    servers: [{ url: 'https://production.example.com/v1' }],
+    paths: {
+      '/items': { post: { operationId: 'create', ...ok } },
+      '/items/{id}': {
+        delete: {
+          operationId: 'delete',
+          parameters: [
+            { name: 'id', in: 'path', required: true, schema: { type: 'string', example: '42' } }
+          ],
+          ...ok
+        }
+      },
+      '/files': {
+        servers: [{ url: 'https://files.example.com' }],
+        post: { operationId: 'upload', ...ok }
+      },
+      '/special': {
+        post: {
+          operationId: 'special',
+          servers: [{ url: 'https://special.example.com' }],
+          ...ok
+        }
+      }
+    }
+  })
+  portman.convert()
+  portman.enrich({
+    globals: { collectionVariables: { baseUrl: 'https://staging.example.com/v2' } }
+  })
+  const requests: string[] = []
+  const report = await portman.execute({
+    fetch: (async (url: any, init: RequestInit) => {
+      requests.push(init.method + ' ' + String(url))
+      return new Response('{}')
+    }) as typeof fetch
+  })
+  expect(report.summary.failed).toBe(0)
+  expect(requests.sort()).toEqual(
+    [
+      'POST https://staging.example.com/v2/items',
+      'DELETE https://staging.example.com/v2/items/42',
+      'POST https://files.example.com/files',
+      'POST https://special.example.com/special'
+    ].sort()
+  )
+})
+
 it('still reports request variables that Postman cannot represent', () => {
   const portman = new Portman()
   portman.loadOpenCollection({

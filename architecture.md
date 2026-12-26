@@ -64,6 +64,10 @@ The generator layer renders the core model for each output format. The execution
 
 OpenAPI supplies the contract, including operations, schemas, authentication and servers. `BrunoOpenApiConverter` uses Bruno's converters to create an OpenCollection request model, then restores or normalizes details needed by Portman. Bruno-specific models stay inside the converter and output adapter.
 
+An explicit `globals.collectionVariables.baseUrl` overrides the generated document
+server default, including its generated environment value. Explicit path and
+operation servers remain request scoped and can still target other hosts.
+
 An existing OpenCollection can also be loaded directly. It is validated against the OpenCollection schema. Optional source references associate its requests with OpenAPI operations. Contract, variation and integration tests require an OpenAPI document. Requests without source references can still be enriched where the configuration does not require the contract.
 
 See [the input converter](src/pipeline/input/openapi.ts), [the model](src/pipeline/core/model.ts) and [the pipeline](src/pipeline/pipeline.ts).
