@@ -3,6 +3,7 @@ import { rawJsonTemplate } from '../core/jsonTemplates'
 import { orderedReplacements, replaceValues } from '../core/replacements'
 import { clone, PortmanCollection, PortmanOperation, VariableAssignment } from '../core/model'
 import { AssertionResult, evaluateAssertion, NativeResponse } from './nativeAssertions'
+import { describeExecutionFailure, describeNetworkFailure } from './errorDetails'
 
 export interface NativeRunOptions {
   environment?: string
@@ -254,7 +255,7 @@ async function sendRequest(
   } catch (error) {
     if (error instanceof ExecutionError) throw error
     throw new ExecutionError(
-      controller.signal.aborted ? 'Request timed out' : 'HTTP request failed'
+      controller.signal.aborted ? 'Request timed out' : describeNetworkFailure(error)
     )
   } finally {
     clearTimeout(timer)
@@ -420,7 +421,7 @@ export async function executePortmanCollection(
           : 'passed'
       } catch (error) {
         result.error =
-          error instanceof ExecutionError ? error.message : 'Native request execution failed'
+          error instanceof ExecutionError ? error.message : describeExecutionFailure(error)
         result.elapsedMs = Date.now() - started
       }
       options.onRequestComplete?.({
