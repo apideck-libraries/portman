@@ -1,4 +1,5 @@
 import { Version } from 'postman-collection'
+import { jsonArtifact } from '../shared/artifacts'
 import { clone } from '../../core/model'
 import type { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from '../../core/model'
 import { finish, newReport, renderScripts, unsupported } from '../shared/render'
@@ -8,6 +9,7 @@ import { toPostmanRequest, toPostmanResponse } from './request'
 import { postmanDescription, authToPostman, runtimeAuthToPostman } from './auth'
 
 export class PostmanPlugin implements OutputPlugin {
+  readonly artifact = jsonArtifact
   export(input: PortmanCollection, options: ExportOptions): ExportResult {
     const report = newReport(input)
     const byPath = new Map(Object.values(input.operations).map(op => [op.itemPath.join('/'), op]))

@@ -1,4 +1,5 @@
 import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from '../../core/model'
+import { textArtifact } from '../shared/artifacts'
 import { finish, newReport, unsupported } from '../shared/render'
 import { rawJsonTemplate } from '../../core/jsonTemplates'
 import { orderedReplacements, replaceText } from '../../core/replacements'
@@ -20,6 +21,7 @@ function variableValue(value: any): string {
 
 // The portable .http syntax describes requests. It has no common test or script runtime.
 export class HttpPlugin implements OutputPlugin {
+  readonly artifact = textArtifact
   export(input: PortmanCollection, options: ExportOptions): ExportResult {
     const report = newReport(input)
     const collection = aliasRequestServers(input)

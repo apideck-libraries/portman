@@ -1,6 +1,8 @@
 import type { OpenCollection } from '@opencollection/types'
 import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from '../../core/model'
 import { OpenCollectionPlugin } from '../opencollection'
+import { writeBrunoCollection } from './write'
+import type { OutputArtifact } from '../../core/model'
 
 export interface BrunoArtifact {
   files: Record<string, string>
@@ -43,6 +45,10 @@ function combineScripts(collection: OpenCollection): void {
 }
 
 export class BrunoPlugin implements OutputPlugin {
+  readonly artifact: OutputArtifact = {
+    extension: () => '',
+    write: (data, destination) => writeBrunoCollection(data as BrunoArtifact, destination)
+  }
   export(input: PortmanCollection, options: ExportOptions): ExportResult {
     const rendered = new OpenCollectionPlugin().export(input, {
       ...options,

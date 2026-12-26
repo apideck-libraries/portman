@@ -130,6 +130,12 @@ export interface ExportResult {
 
 export interface OutputPlugin {
   export(collection: PortmanCollection, options: ExportOptions): ExportResult
+  artifact?: OutputArtifact
+}
+
+export interface OutputArtifact {
+  extension(options: ExportOptions): string
+  write(data: unknown, destination: string, options: ExportOptions): void | Promise<void>
 }
 
 export interface InputConverter {

@@ -1,4 +1,7 @@
 import { rawJsonTemplate } from '../../core/jsonTemplates'
+import { writeOpenCollection } from './write'
+import type { OpenCollection } from '@opencollection/types'
+import type { OutputArtifact } from '../../core/model'
 import { clone, requestAt } from '../../core/model'
 import type { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from '../../core/model'
 import { finish, newReport, renderScripts } from '../shared/render'
@@ -6,6 +9,11 @@ import { validateOpenCollection } from '../../input/openapi'
 import { replaceOutput } from '../shared/outputReplacements'
 
 export class OpenCollectionPlugin implements OutputPlugin {
+  readonly artifact: OutputArtifact = {
+    extension: options => (options.layout === 'directory' ? '' : '.yml'),
+    write: (data, destination, options) =>
+      writeOpenCollection(data as OpenCollection, destination, options.layout || 'bundled')
+  }
   export(input: PortmanCollection, options: ExportOptions): ExportResult {
     const report = newReport(input)
     const collection = clone(input.collection)

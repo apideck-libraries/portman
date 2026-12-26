@@ -18,6 +18,8 @@ import { PostmanPlugin } from './generators/postman'
 import { BrunoPlugin } from './generators/bruno'
 import { HttpPlugin } from './generators/http'
 import { repairMediaTypes } from './input/mediaTypes'
+import { jsonArtifact } from './generators/shared/artifacts'
+import type { OutputArtifact } from './core/model'
 import type { CompatibilityIssue } from './core/model'
 
 export class CollectionPipeline {
@@ -108,6 +110,12 @@ export class CollectionPipeline {
 
   registerOutputPlugin(format: string, plugin: OutputPlugin): void {
     this.plugins.set(format, plugin)
+  }
+
+  outputArtifact(format: string): OutputArtifact {
+    const plugin = this.plugins.get(format)
+    if (!plugin) throw new Error('Unknown output format: ' + format)
+    return plugin.artifact || jsonArtifact
   }
 
   bundleContractTests(): void {

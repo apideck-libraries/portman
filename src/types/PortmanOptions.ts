@@ -3,7 +3,7 @@ export type NewmanRunOptions = Record<string, unknown>
 
 export interface PortmanOptions {
   pipeline?: 'opencollection' | 'legacy'
-  format?: 'postman' | 'opencollection' | 'bruno' | 'http'
+  format?: string
   layout?: 'bundled' | 'directory'
   compatibility?: 'strict' | 'warn'
   conversionReport?: string

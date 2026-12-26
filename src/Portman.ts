@@ -46,8 +46,6 @@ import {
   PortmanCollection
 } from './pipeline'
 import type { OpenCollection } from '@opencollection/types'
-import { writeOpenCollection } from './pipeline/generators/opencollection'
-import { writeBrunoCollection, BrunoArtifact } from './pipeline/generators/bruno'
 import {
   nativeCliReporter,
   printNativeBanner,
@@ -172,25 +170,12 @@ export class Portman {
       )
     }
     const name = this.getPortmanCollection()?.metadata.name || 'portman-collection'
-    const extension =
-      format === 'postman'
-        ? '.json'
-        : format === 'http'
-          ? '.http'
-          : format === 'bruno' || layout === 'directory'
-            ? ''
-            : '.yml'
+    const artifactWriter = this.pipeline.outputArtifact(format)
+    const exportOptions = { format, layout, compatibility }
+    const extension = artifactWriter.extension(exportOptions)
     this.collectionFile =
       this.options.output || './tmp/converted/' + changeCase(name, 'camelCase') + extension
-    if (format === 'http') {
-      await fs.outputFile(this.collectionFile, result.data as string)
-    } else if (format === 'bruno') {
-      writeBrunoCollection(result.data as BrunoArtifact, this.collectionFile)
-    } else if (format === 'opencollection') {
-      writeOpenCollection(result.data as OpenCollection, this.collectionFile, layout)
-    } else {
-      await fs.outputJson(this.collectionFile, result.data, { spaces: 2 })
-    }
+    await artifactWriter.write(result.data, this.collectionFile, exportOptions)
 
     // Existing integrations consume a Postman artifact at their boundary.
     const outputFile = this.collectionFile
