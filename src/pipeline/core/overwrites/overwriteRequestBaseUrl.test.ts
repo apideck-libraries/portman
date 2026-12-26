@@ -6,8 +6,8 @@ it('replaces the base URL while preserving the path', () => {
   expect(http.url).toBe('https://files.example.com/users/:id')
 })
 
-it('leaves the URL alone when overwriting is disabled', () => {
+it('appends to the base URL when overwriting is disabled', () => {
   const { http } = enrichmentFixture()
-  overwriteRequestBaseUrl(http, { value: 'https://other.example', overwrite: false })
-  expect(http.url).toBe('{{baseUrl}}/users/:id')
+  overwriteRequestBaseUrl(http, { value: '/v2', overwrite: false })
+  expect(http.url).toBe('{{baseUrl}}/v2/users/:id')
 })

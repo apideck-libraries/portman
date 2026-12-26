@@ -30,7 +30,7 @@ export function overwriteRequestBody(
       })
     } else {
       try {
-        const data = parseJsonTemplate(body.data)
+        let data = parseJsonTemplate(body.data)
         for (const change of setting) {
           if (change.remove) {
             const parts = _.toPath(change.key)
@@ -41,7 +41,9 @@ export function overwriteRequestBody(
             else _.unset(data, change.key)
             continue
           }
-          if (change.value === undefined || change.insert === false) continue
+          if (change.value === undefined) continue
+          // insert controls new properties, while existing properties can still be updated.
+          if (change.insert === false && change.key !== '.' && !_.has(data, change.key)) continue
           let value = expandValue(change.value)
           const old = change.key === '.' ? data : _.get(data, change.key)
           if (change.overwrite === false && old !== undefined) {
@@ -53,7 +55,8 @@ export function overwriteRequestBody(
                   : old + value
           }
           if (change.key === '.') {
-            if (_.isPlainObject(value)) Object.assign(data, value)
+            if (change.overwrite === true) data = value
+            else if (_.isPlainObject(data) && _.isPlainObject(value)) data = { ...data, ...value }
           } else _.set(data, change.key, value)
         }
         body.data = JSON.stringify(data, null, 2)

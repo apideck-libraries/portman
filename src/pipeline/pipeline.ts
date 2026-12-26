@@ -61,6 +61,8 @@ export class CollectionPipeline {
     converter?: InputConverter
   ): PortmanCollection {
     if (!this.document) throw new Error('Load an OpenAPI document before conversion')
+    if (baseUrl !== undefined && !baseUrl.trim())
+      throw new Error('The base URL override cannot be empty')
     const result = (converter || new BrunoOpenApiConverter(options)).convert(clone(this.document))
     if (this.inputIssues.length) {
       result.metadata.issues = [...(result.metadata.issues || []), ...this.inputIssues]

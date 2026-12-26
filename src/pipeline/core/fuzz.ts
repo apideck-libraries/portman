@@ -128,8 +128,13 @@ export function fuzzCases(
           if (media) visit((content[media] as any)?.schema, '')
         } else {
           const location = target === 'requestQueryParams' ? 'query' : 'header'
-          const parameters = [...(pathItem?.parameters || []), ...(operation?.parameters || [])]
-          for (const parameter of parameters) {
+          const parameters = new Map<string, any>()
+          for (const entry of [...(pathItem?.parameters || []), ...(operation?.parameters || [])]) {
+            const parameter = entry?.$ref ? resolveRef<any>(document, entry.$ref) : entry
+            if (parameter?.in && parameter?.name)
+              parameters.set(parameter.in + ':' + parameter.name, parameter)
+          }
+          for (const parameter of parameters.values()) {
             if (parameter.in !== location || !parameter.name) continue
             if (parameter.required) emit('requiredFields', parameter.name)
             bounds(parameter.schema, parameter.name)

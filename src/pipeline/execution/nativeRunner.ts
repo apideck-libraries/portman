@@ -1,5 +1,6 @@
 import { get } from 'lodash'
 import { rawJsonTemplate } from '../utils/jsonTemplates'
+import { replacePathParameter } from '../utils/pathParameters'
 import { orderedReplacements, replaceValues } from '../core/replacements'
 import { clone, PortmanCollection, PortmanOperation, VariableAssignment } from '../core/model'
 import { AssertionResult, evaluateAssertion, NativeResponse } from './nativeAssertions'
@@ -92,12 +93,8 @@ function requestSpec(
   let address = interpolate(http.url || '', variables)
   for (const param of http.params || []) {
     if (param.type !== 'path' || param.disabled) continue
-    const escaped = param.name.replace(/[^a-zA-Z0-9_]/g, char => '\\' + char)
     const value = encodeURIComponent(interpolate(param.value, variables))
-    address = address
-      .replace(new RegExp(':' + escaped + '(?=/|[?#]|$)', 'g'), value)
-      .split('{' + param.name + '}')
-      .join(value)
+    address = replacePathParameter(address, param.name, value)
   }
   let url: URL
   try {

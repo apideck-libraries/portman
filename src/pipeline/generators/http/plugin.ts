@@ -8,6 +8,7 @@ import {
 } from '../../utils/requestParts'
 import { finish, newReport, unsupported } from '../shared/render'
 import { rawJsonTemplate } from '../../utils/jsonTemplates'
+import { replacePathParameter } from '../../utils/pathParameters'
 import { orderedReplacements, replaceText } from '../../core/replacements'
 import { aliasRequestServers } from '../../core/servers'
 
@@ -163,10 +164,7 @@ export class HttpPlugin implements OutputPlugin {
           }
           if (param.disabled) continue
           if (param.type === 'path') {
-            const escaped = param.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-            url = url
-              .replace(new RegExp(':' + escaped + '(?=/|[?#]|$)', 'g'), encode(param.value))
-              .replace('{' + param.name + '}', encode(param.value))
+            url = replacePathParameter(url, param.name, encode(param.value))
           }
         }
         const headers = new Map<string, { name: string; value: string }>()

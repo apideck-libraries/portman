@@ -5,7 +5,13 @@ export function overwriteRequestBaseUrl(
   http: HttpDetails,
   setting: OverwriteRequestConfig['overwriteRequestBaseUrl']
 ): void {
-  if (setting?.overwrite !== false && setting?.value && http.url) {
-    http.url = http.url.replace(/^\{\{baseUrl\}\}|^https?:\/\/[^/]+/, setting?.value)
+  if (!setting || !http.url) return
+  const base = /^(?:\{\{baseUrl\}\}|https?:\/\/[^/?#]+)/i
+  if (setting.remove) {
+    http.url = http.url.replace(base, '')
+  } else if (setting.value !== undefined) {
+    http.url = http.url.replace(base, original =>
+      setting.overwrite === false ? original + setting.value : setting.value!
+    )
   }
 }
