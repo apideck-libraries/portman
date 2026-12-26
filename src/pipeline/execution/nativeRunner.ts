@@ -4,6 +4,12 @@ import { orderedReplacements, replaceValues } from '../core/replacements'
 import { clone, PortmanCollection, PortmanOperation, VariableAssignment } from '../core/model'
 import { AssertionResult, evaluateAssertion, NativeResponse } from './nativeAssertions'
 import { describeExecutionFailure, describeNetworkFailure } from './errorDetails'
+import {
+  bodyContentType,
+  effectiveAuth,
+  selectedBody,
+  variableValueString
+} from '../core/requestParts'
 
 export interface NativeRunOptions {
   environment?: string
@@ -45,16 +51,11 @@ class ExecutionError extends Error {
   }
 }
 
-function valueString(value: any): string {
-  if (Array.isArray(value)) value = (value.find(v => v.selected) || value[0])?.value
-  return value && typeof value === 'object' ? String(value.data ?? '') : String(value ?? '')
-}
-
 function addVariables(target: Record<string, string>, variables: any[] = []): void {
   for (const variable of variables) {
     if (variable.disabled || !variable.name) continue
     if (variable.secret) continue
-    target[variable.name] = valueString(variable.value)
+    target[variable.name] = variableValueString(variable.value)
   }
 }
 
@@ -121,11 +122,7 @@ function requestSpec(
     if (header.disabled) headers.delete(key)
     else headers.set(key, interpolate(header.value, variables))
   }
-  const auth = op.disableAuth
-    ? undefined
-    : http.auth && http.auth !== 'inherit'
-      ? http.auth
-      : defaults.auth
+  const auth = effectiveAuth(http.auth, defaults.auth, op.disableAuth)
   if (auth && auth !== 'inherit') {
     if (auth.type === 'bearer')
       headers.set('Authorization', 'Bearer ' + interpolate(auth.token || '', variables))
@@ -142,9 +139,7 @@ function requestSpec(
       else headers.set(key, value)
     } else throw new ExecutionError('Unsupported native authentication: ' + auth.type)
   }
-  const bodySpec = Array.isArray(http.body)
-    ? (http.body.find((v: any) => v.selected) || http.body[0])?.body
-    : http.body
+  const bodySpec = selectedBody(http.body)
   let body: string | undefined
   let requestBody: unknown
   if (bodySpec && ['json', 'text', 'xml', 'sparql'].includes(bodySpec.type)) {
@@ -155,13 +150,7 @@ function requestSpec(
     } catch {
       requestBody = body
     }
-    const types: Record<string, string> = {
-      json: 'application/json',
-      text: 'text/plain',
-      xml: 'application/xml',
-      sparql: 'application/sparql-query'
-    }
-    if (!headers.has('content-type')) headers.set('Content-Type', types[bodySpec.type])
+    if (!headers.has('content-type')) headers.set('Content-Type', bodyContentType(bodySpec.type)!)
   } else if (bodySpec?.type === 'form-urlencoded') {
     const form = new URLSearchParams()
     for (const entry of bodySpec.data)
@@ -169,8 +158,7 @@ function requestSpec(
         form.append(interpolate(entry.name, variables), interpolate(entry.value, variables))
     body = form.toString()
     requestBody = Object.fromEntries(form)
-    if (!headers.has('content-type'))
-      headers.set('Content-Type', 'application/x-www-form-urlencoded')
+    if (!headers.has('content-type')) headers.set('Content-Type', bodyContentType(bodySpec.type)!)
   } else if (bodySpec) throw new ExecutionError('Unsupported native request body: ' + bodySpec.type)
   if (body !== undefined && ['GET', 'HEAD'].includes(method))
     throw new ExecutionError('GET and HEAD requests cannot have a body in the native runner')

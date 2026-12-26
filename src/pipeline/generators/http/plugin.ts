@@ -1,5 +1,11 @@
 import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from '../../core/model'
 import { textArtifact } from '../shared/artifacts'
+import {
+  bodyContentType,
+  effectiveAuth,
+  selectedBody,
+  variableValueString
+} from '../../core/requestParts'
 import { finish, newReport, unsupported } from '../shared/render'
 import { rawJsonTemplate } from '../../core/jsonTemplates'
 import { orderedReplacements, replaceText } from '../../core/replacements'
@@ -10,13 +16,6 @@ function encode(value: string): string {
     .split(/(\{\{[^{}]+\}\})/g)
     .map(part => (part.startsWith('{{') ? part : encodeURIComponent(part)))
     .join('')
-}
-
-function variableValue(value: any): string {
-  if (Array.isArray(value)) value = (value.find(v => v.selected) || value[0])?.value
-  return typeof value === 'object' && value !== null
-    ? String(value.data ?? '')
-    : String(value ?? '')
 }
 
 // The portable .http syntax describes requests. It has no common test or script runtime.
@@ -42,14 +41,14 @@ export class HttpPlugin implements OutputPlugin {
       )
     const variables = new Map<string, string>()
     for (const variable of collection.request?.variables || []) {
-      if (!variable.disabled) variables.set(variable.name, variableValue(variable.value))
+      if (!variable.disabled) variables.set(variable.name, variableValueString(variable.value))
     }
     const environments = collection.config?.environments || []
     if (environments.length > 1)
       issue('environment', 'Only the first environment is included in .http', undefined, 'warning')
     for (const variable of environments[0]?.variables || []) {
       if (!variable.disabled && !('secret' in variable) && variable.name)
-        variables.set(variable.name, variableValue(variable.value))
+        variables.set(variable.name, variableValueString(variable.value))
     }
     if (collection.request?.actions?.length)
       issue('variable-assignment', 'Collection actions cannot run in portable .http')
@@ -160,11 +159,7 @@ export class HttpPlugin implements OutputPlugin {
           if (header.disabled) headers.delete(key)
           else headers.set(key, header)
         }
-        const auth = op.disableAuth
-          ? undefined
-          : http.auth && http.auth !== 'inherit'
-            ? http.auth
-            : defaults.auth
+        const auth = effectiveAuth(http.auth, defaults.auth, op.disableAuth)
         if (auth && auth !== 'inherit') {
           if (auth.type === 'bearer')
             headers.set('authorization', {
@@ -215,20 +210,15 @@ export class HttpPlugin implements OutputPlugin {
         }
         if (existing.some(Boolean)) url += '?' + existing.filter(Boolean).join('&')
         url += fragment
-        const body = Array.isArray(http.body)
-          ? (http.body.find((v: any) => v.selected) || http.body[0])?.body
-          : http.body
+        const body = selectedBody(http.body)
         let payload = ''
         if (body && ['json', 'text', 'xml', 'sparql'].includes(body.type)) {
           payload = body.type === 'json' ? rawJsonTemplate(body.data) : body.data
-          const contentTypes: Record<string, string> = {
-            json: 'application/json',
-            text: 'text/plain',
-            xml: 'application/xml',
-            sparql: 'application/sparql-query'
-          }
           if (!headers.has('content-type'))
-            headers.set('content-type', { name: 'Content-Type', value: contentTypes[body.type] })
+            headers.set('content-type', {
+              name: 'Content-Type',
+              value: bodyContentType(body.type)!
+            })
         } else if (body?.type === 'form-urlencoded') {
           payload = body.data
             .filter((v: any) => !v.disabled)
@@ -237,7 +227,7 @@ export class HttpPlugin implements OutputPlugin {
           if (!headers.has('content-type'))
             headers.set('content-type', {
               name: 'Content-Type',
-              value: 'application/x-www-form-urlencoded'
+              value: bodyContentType(body.type)!
             })
         } else if (body) issue('request-body', 'Unsupported .http body: ' + body.type, id)
         const name = String(item.info?.name || id).replace(/[\r\n]/g, ' ')
