@@ -2,9 +2,10 @@ import type { OpenCollection } from '@opencollection/types'
 import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from '../../core/model'
 import { OpenCollectionPlugin } from '../opencollection'
 import { writeBrunoCollection } from './write'
+import { requestAt } from '../../core/model'
 import type { OutputArtifact } from '../../core/model'
-import { finish, newReport } from '../shared/render'
 import { safeFileSegment } from '../../utils/safeFileSegment'
+import { sourcePathTemplate } from '../../utils/pathParameters'
 
 export interface BrunoArtifact {
   files: Record<string, string>
@@ -18,6 +19,63 @@ const bruno: {
   envJsonToBruV2: (value: any) => string
   // oxlint-disable-next-line typescript/no-var-requires
 } = { ...require('@usebruno/converters'), ...require('@usebruno/lang') }
+
+// Bruno CLI sends the URL query string. Keep its parameter blocks in sync
+// with that string so exported requests also work when run from disk.
+function brunoRequestUrl(url: string, params: any[] = []): string {
+  const declared = params.filter(param => param.type === 'query')
+  if (!declared.length) return url
+  const query = declared.filter(param => param.enabled !== false)
+  const encode = (value: string) =>
+    String(value ?? '')
+      .split(/(\{\{[^{}]+\}\})/g)
+      .map(part => (part.startsWith('{{') ? part : encodeURIComponent(part)))
+      .join('')
+  const hashIndex = url.indexOf('#')
+  const hash = hashIndex < 0 ? '' : url.slice(hashIndex)
+  const address = hashIndex < 0 ? url : url.slice(0, hashIndex)
+  const queryIndex = address.indexOf('?')
+  const base = queryIndex < 0 ? address : address.slice(0, queryIndex)
+  const existing =
+    queryIndex < 0
+      ? []
+      : address
+          .slice(queryIndex + 1)
+          .split('&')
+          .filter(Boolean)
+  const keys = new Set(declared.map(param => encode(param.name)))
+  const retained = existing.filter(part => !keys.has(part.split('=')[0]))
+  const entries = query.map(param => encode(param.name) + '=' + encode(param.value))
+  const search = [...retained, ...entries].join('&')
+  return base + (search ? '?' + search : '') + hash
+}
+
+// Bruno only resolves :name when it occupies a complete path segment.
+// Inline embedded path values in the export, preserving variable references.
+function completeEmbeddedPaths(collection: OpenCollection, input: PortmanCollection): void {
+  for (const op of Object.values(input.operations)) {
+    const path = op.source?.path
+    const http = requestAt(collection, op.itemPath).http
+    if (!path || !http?.url) continue
+    const template = sourcePathTemplate(http.url, path)
+    if (!template.endsWith(path)) continue
+    const resolved = path
+      .split('/')
+      .map(segment => {
+        if (/^\{[^{}]+\}$/.test(segment)) return ':' + segment.slice(1, -1)
+        return segment.replace(/\{([^{}]+)\}/g, (match, name: string) => {
+          const param = http.params?.find(p => p.type === 'path' && p.name === name)
+          if (!param || param.disabled) return match
+          return String(param.value)
+            .split(/(\{\{[^{}]+\}\})/g)
+            .map(part => (part.startsWith('{{') ? part : encodeURIComponent(part)))
+            .join('')
+        })
+      })
+      .join('/')
+    http.url = template.slice(0, -path.length) + resolved
+  }
+}
 
 function combineScripts(collection: OpenCollection): void {
   const combine = (owner: any) => {
@@ -55,17 +113,6 @@ export class BrunoPlugin implements OutputPlugin {
     write: (data, destination) => writeBrunoCollection(data as BrunoArtifact, destination)
   }
   export(input: PortmanCollection, options: ExportOptions): ExportResult {
-    const nameReport = newReport(input)
-    for (const op of Object.values(input.operations))
-      for (const assignment of op.variableAssignments)
-        if (!/^[\w.-]+$/.test(assignment.name))
-          nameReport.issues.push({
-            severity: 'error',
-            capability: 'variable-assignment',
-            requestId: op.requestId,
-            message: 'Bruno cannot assign variable name: ' + assignment.name
-          })
-    finish(nameReport)
     // Reuse the OpenCollection plugin's compatibility checks and scripts.
     // Propagate its report so callers see any unsupported features.
     const rendered = new OpenCollectionPlugin().export(input, {
@@ -73,6 +120,7 @@ export class BrunoPlugin implements OutputPlugin {
       format: 'opencollection'
     })
     const collection = rendered.data as OpenCollection
+    completeEmbeddedPaths(collection, input)
     // The converter accepts one script per phase. Preserve the order of generated and custom scripts.
     combineScripts(collection)
     // Keep Bruno-specific models and serializers inside this adapter.
@@ -118,7 +166,7 @@ export class BrunoPlugin implements OutputPlugin {
             },
             http: {
               method: request.method.toLowerCase(),
-              url: request.url,
+              url: brunoRequestUrl(request.url, request.params),
               auth: request.auth?.mode || 'none',
               body: request.body?.mode || 'none'
             },

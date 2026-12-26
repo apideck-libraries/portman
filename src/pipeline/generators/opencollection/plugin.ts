@@ -7,6 +7,7 @@ import type { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } fro
 import { finish, newReport, renderScripts } from '../shared/render'
 import { validateOpenCollection } from '../../core/openCollectionValidation'
 import { replaceOutput } from '../shared/outputReplacements'
+import { prepareBrunoVariables } from '../shared/brunoVariables'
 
 /**
  * Export the OpenCollection request model with Portman enrichments rendered
@@ -23,7 +24,8 @@ export class OpenCollectionPlugin implements OutputPlugin {
     write: (data, destination, options) =>
       writeOpenCollection(data as OpenCollection, destination, options.layout || 'bundled')
   }
-  export(input: PortmanCollection, options: ExportOptions): ExportResult {
+  export(original: PortmanCollection, options: ExportOptions): ExportResult {
+    const input = prepareBrunoVariables(original)
     const report = newReport(input)
     // Render into a copy so another export can reuse the original model.
     const collection = clone(input.collection)

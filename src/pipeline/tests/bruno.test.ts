@@ -7,8 +7,78 @@ import { promisify } from 'util'
 import { Portman } from '../../Portman'
 import { writeBrunoCollection } from '../generators/bruno'
 import type { BrunoArtifact } from '../generators/bruno'
+import { BrunoOpenApiConverter } from '../input/openapi'
+import { BrunoPlugin } from '../generators/bruno'
+import { requestAt } from '../core/model'
 
 const execute = promisify(execFile)
+
+it('runs Bruno chains with generated names containing JSON path brackets', async () => {
+  const seen: string[] = []
+  const server = http.createServer((req, res) => {
+    seen.push(req.url || '')
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ a: { data: [{ id: '42' }] } }))
+  })
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'portman-bruno-vars-'))
+  try {
+    const port = (server.address() as { port: number }).port
+    const collection = new BrunoOpenApiConverter().convert({
+      openapi: '3.0.3',
+      info: { title: 'Chain', version: '1' },
+      servers: [{ url: 'http://127.0.0.1:' + port }],
+      paths: {
+        '/create': { get: { summary: 'Create', responses: { '200': { description: 'OK' } } } },
+        '/read': { get: { summary: 'Read', responses: { '200': { description: 'OK' } } } },
+        '/files/{name}.{ext}': {
+          get: {
+            summary: 'File',
+            parameters: ['name', 'ext'].map(name => ({
+              name,
+              in: 'path',
+              required: true,
+              schema: { type: 'string', example: name }
+            })),
+            responses: { '200': { description: 'OK' } }
+          }
+        }
+      }
+    } as any)
+    const operations = Object.values(collection.operations)
+    const create = operations.find(op => op.source?.path === '/create')!
+    const read = operations.find(op => op.source?.path === '/read')!
+    create.variableAssignments.push({
+      name: 'a.data[0].id',
+      source: 'response.body',
+      path: 'a.data[0].id'
+    })
+    requestAt(collection.collection, read.itemPath).http!.params = [
+      { type: 'query', name: 'id', value: '{{a.data[0].id}}' }
+    ]
+    const result = new BrunoPlugin().export(collection, { format: 'bruno' })
+    writeBrunoCollection(result.data as BrunoArtifact, dir)
+    const run = await execute(
+      path.resolve('node_modules/.bin/bru'),
+      ['run', '-r', '--env', 'Environment 1'],
+      {
+        cwd: dir
+      }
+    )
+    expect({ seen, output: run.stdout.includes('use {{a_data_0_id}}') }).toEqual({
+      seen: ['/create', '/read?id=42', '/files/name.ext'],
+      output: true
+    })
+  } finally {
+    await fs.remove(dir)
+    await new Promise<void>((resolve, reject) =>
+      server.close(error => (error ? reject(error) : resolve()))
+    )
+  }
+}, 60000)
 
 it('exports executable native Bruno files with generated checks', async () => {
   const server = http.createServer((_req, res) => {

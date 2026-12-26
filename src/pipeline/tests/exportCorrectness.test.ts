@@ -64,7 +64,7 @@ it('preserves integration order in Bruno sequence numbers', () => {
   expect(files['Integration Tests/Flow/Read.bru']).toMatch(/seq: 2/)
 })
 
-it('reports invalid Bruno variable names before export and supports indexed extraction paths', () => {
+it('aliases invalid Bruno variable names and supports indexed extraction paths', () => {
   const collection = new BrunoOpenApiConverter().convert(fixtureDocument)
   const op = Object.values(collection.operations)[0]
   op.variableAssignments.push({
@@ -72,9 +72,14 @@ it('reports invalid Bruno variable names before export and supports indexed extr
     source: 'response.body',
     path: 'a.data[0].id'
   })
-  expect(() =>
-    new BrunoPlugin().export(collection, { format: 'bruno', compatibility: 'warn' })
-  ).toThrow('Bruno cannot assign variable name: a.data[0].id')
+  const result = new BrunoPlugin().export(collection, { format: 'bruno', compatibility: 'warn' })
+  expect(result.report.issues).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ severity: 'warning', capability: 'variable-assignment' })
+    ])
+  )
+  const files = (result.data as { files: Record<string, string> }).files
+  expect(Object.values(files).join('\n')).toContain('a_data_0_id')
   const script = renderAssignment(
     { name: 'saved', source: 'response.body', path: 'a.data[0].id' },
     'bruno',
