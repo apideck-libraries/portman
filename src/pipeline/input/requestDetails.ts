@@ -192,7 +192,11 @@ export function completeRequest(
   }
   if (options.keepImplicitHeaders !== false) {
     const responses = operation.responses || {}
-    const response = Object.entries(responses).find(([code]) => /^2\d\d$/.test(code))?.[1] as any
+    let response: any =
+      Object.entries(responses).find(([code]) => /^2(?:\d\d|XX)$/i.test(code))?.[1] ??
+      responses.default
+    for (let depth = 0; response?.$ref?.startsWith('#/') && depth < 100; depth++)
+      response = resolveRef(doc, response.$ref)
     const accept = doc.swagger
       ? (operation.produces || doc.produces || ['*/*'])[0]
       : Object.keys(response?.content || {})[0]

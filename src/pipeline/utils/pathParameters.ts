@@ -13,8 +13,18 @@ export function sourcePathTemplate(url: string, sourcePath?: string): string {
 }
 
 // Detect unresolved path placeholders before an HTTP request is sent.
-export function unresolvedPathParameter(url: string, names: string[]): string | undefined {
-  const path = url.replace(/^https?:\/\/[^/]+/i, '').split(/[?#]/)[0]
+export function unresolvedPathParameter(
+  url: string,
+  names: string[],
+  sourcePath?: string
+): string | undefined {
+  const literalSegments = new Set((sourcePath || '').split('/').filter(s => !s.includes('{')))
+  const path = url
+    .replace(/^https?:\/\/[^/]+/i, '')
+    .split(/[?#]/)[0]
+    .split('/')
+    .filter(segment => !literalSegments.has(segment))
+    .join('/')
   const braces = /\{([^{}]+)\}/.exec(path)
   if (braces) return braces[1]
   for (const name of names) {

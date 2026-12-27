@@ -146,6 +146,57 @@ it('does not send a request with unresolved path placeholders', async () => {
   expect(JSON.stringify(report)).toContain('Unresolved path parameter: name')
 })
 
+it('preserves literal colons in OpenAPI paths alongside real parameters', async () => {
+  const collection = new BrunoOpenApiConverter().convert({
+    openapi: '3.0.3',
+    info: { title: 'Literal colons', version: '1' },
+    servers: [{ url: 'https://example.invalid' }],
+    paths: {
+      '/users/:batch/{batch}': {
+        get: {
+          parameters: [
+            { name: 'batch', in: 'path', required: true, schema: { type: 'string', example: '42' } }
+          ],
+          responses: { '200': { description: 'OK' } }
+        }
+      },
+      '/users:batch': { get: { responses: { '200': { description: 'OK' } } } }
+    }
+  } as any)
+  const fetcher = jest.fn(async (_url: URL | RequestInfo) => new Response(null, { status: 200 }))
+  const report = await executePortmanCollection(collection, {
+    variables: { baseUrl: 'https://example.invalid' },
+    fetch: fetcher as typeof fetch
+  })
+  expect(report.summary.failed).toBe(0)
+  expect(fetcher.mock.calls.map(call => String(call[0]))).toEqual([
+    'https://example.invalid/users/:batch/42',
+    'https://example.invalid/users:batch'
+  ])
+})
+
+it('uses the default response media type for the Accept header', () => {
+  const collection = new BrunoOpenApiConverter().convert({
+    openapi: '3.0.3',
+    info: { title: 'Default response', version: '1' },
+    paths: {
+      '/users': { get: { responses: { default: { $ref: '#/components/responses/Result' } } } }
+    },
+    components: {
+      responses: {
+        Result: {
+          description: 'Result',
+          content: { 'application/json': { schema: { type: 'object' } } }
+        }
+      }
+    }
+  } as any)
+  const op = Object.values(collection.operations)[0]
+  expect(requestAt(collection.collection, op.itemPath).http?.headers).toEqual(
+    expect.arrayContaining([expect.objectContaining({ name: 'Accept', value: 'application/json' })])
+  )
+})
+
 it('removes duplicate scalar query parameters while preserving exploded arrays', () => {
   const document = {
     paths: {

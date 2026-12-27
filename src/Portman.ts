@@ -785,6 +785,9 @@ export class Portman {
     if (this.options.runNewman) {
       warnNewmanExternal()
       if (this.options.jsonReport) console.warn('Portman warning: jsonReport was not written.')
+      throw new Error(
+        'Newman execution was skipped. Run the exported collection with Newman separately.'
+      )
     }
   }
 

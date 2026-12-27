@@ -1,5 +1,11 @@
 import type { OpenCollection } from '@opencollection/types'
-import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from '../../core/model'
+import {
+  ConversionReport,
+  ExportOptions,
+  ExportResult,
+  OutputPlugin,
+  PortmanCollection
+} from '../../core/model'
 import { OpenCollectionPlugin } from '../opencollection'
 import { writeBrunoCollection } from './write'
 import { requestAt } from '../../core/model'
@@ -53,7 +59,11 @@ function brunoRequestUrl(url: string, params: any[] = []): string {
 // Bruno only resolves :name when it occupies a complete path segment.
 // Use request variables for embedded parameters, retaining their values for
 // editing in Bruno. Whole-segment parameters can use Bruno's path parameters.
-function completeEmbeddedPaths(collection: OpenCollection, input: PortmanCollection): void {
+function completeEmbeddedPaths(
+  collection: OpenCollection,
+  input: PortmanCollection,
+  report: ConversionReport
+): void {
   for (const op of Object.values(input.operations)) {
     const path = op.source?.path
     const item = requestAt(collection, op.itemPath)
@@ -69,6 +79,17 @@ function completeEmbeddedPaths(collection: OpenCollection, input: PortmanCollect
         return segment.replace(/\{([^{}]+)\}/g, (match, name: string) => {
           const param = http.params?.find(p => p.type === 'path' && p.name === name)
           if (!param || param.disabled) return match
+          if (/[/?#]/.test(String(param.value))) {
+            report.issues.push({
+              severity: 'warning',
+              capability: 'bruno-embedded-path-encoding',
+              requestId: op.requestId,
+              message:
+                'Embedded path parameter ' +
+                name +
+                ' contains URL delimiters. Encode its value before running in Bruno.'
+            })
+          }
           const reference = '{{' + name + '}}'
           if (param.value !== reference) {
             item.runtime ||= {}
@@ -82,6 +103,25 @@ function completeEmbeddedPaths(collection: OpenCollection, input: PortmanCollect
       })
       .join('/')
     http.url = template.slice(0, index) + resolved + template.slice(index + path.length)
+  }
+}
+
+// Bruno must expose redirect responses to checks that explicitly expect a 3xx.
+function configureRedirectChecks(collection: OpenCollection, input: PortmanCollection): void {
+  for (const op of Object.values(input.operations)) {
+    if (
+      op.assertions.some(
+        check =>
+          check.type === 'status' &&
+          typeof check.code === 'number' &&
+          check.code >= 300 &&
+          check.code < 400
+      )
+    ) {
+      const item = requestAt(collection, op.itemPath)
+      item.settings ||= {}
+      item.settings.followRedirects = false
+    }
   }
 }
 
@@ -128,7 +168,8 @@ export class BrunoPlugin implements OutputPlugin {
       format: 'opencollection'
     })
     const collection = rendered.data as OpenCollection
-    completeEmbeddedPaths(collection, input)
+    completeEmbeddedPaths(collection, input, rendered.report)
+    configureRedirectChecks(collection, input)
     // The converter accepts one script per phase. Preserve the order of generated and custom scripts.
     combineScripts(collection)
     // Keep Bruno-specific models and serializers inside this adapter.

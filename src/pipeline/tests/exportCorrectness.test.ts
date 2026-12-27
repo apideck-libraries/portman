@@ -5,10 +5,48 @@ import { enrichmentFixture, fixtureDocument } from '../../__tests__/testUtils/en
 import { Portman } from '../../Portman'
 import { renderAssertion, renderAssignment } from '../generators/shared/render'
 import { BrunoPlugin } from '../generators/bruno'
+import type { BrunoArtifact } from '../generators/bruno'
 import { BrunoOpenApiConverter } from '../input/openapi'
 import { writeOpenCollection } from '../generators/opencollection/write'
 import { safeFileSegment } from '../utils/safeFileSegment'
 import { writeDirectoryArtifact } from '../utils/writeDirectoryArtifact'
+
+it('disables Bruno redirect following for explicit 3xx checks', () => {
+  const collection = new BrunoOpenApiConverter().convert(fixtureDocument)
+  const op = Object.values(collection.operations)[0]
+  op.assertions = [{ type: 'status', name: 'Redirect', code: 302 }]
+  const result = new BrunoPlugin().export(collection, { format: 'bruno' })
+  const requests = Object.values((result.data as BrunoArtifact).files)
+  expect(requests.some(file => /followRedirects:\s*false/.test(file))).toBe(true)
+})
+
+it('warns about URL delimiters in embedded Bruno path values', () => {
+  const collection = new BrunoOpenApiConverter().convert({
+    openapi: '3.0.3',
+    info: { title: 'Paths', version: '1' },
+    paths: {
+      '/files/{name}.txt': {
+        get: {
+          parameters: [
+            {
+              name: 'name',
+              in: 'path',
+              required: true,
+              schema: { type: 'string', example: 'a/b?c' }
+            }
+          ],
+          responses: { '200': { description: 'OK' } }
+        }
+      }
+    }
+  } as any)
+  const result = new BrunoPlugin().export(collection, { format: 'bruno' })
+  expect(result.report.issues).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ capability: 'bruno-embedded-path-encoding' })
+    ])
+  )
+})
 
 it('checks actual JSON bytes in Bruno, including scalar and null JSON', () => {
   const script = renderAssertion({ type: 'json', name: 'JSON' }, 'bruno')

@@ -363,6 +363,8 @@ npx newman run collection.json
 
 Pass Newman options and reporters directly to Newman. Newman continues after failures by default. Avoid `--bail` to collect all failures. Use `--ignore-redirects` to test 3xx responses directly. Portman warns and skips execution when the deprecated `--runNewman` flag is used. Use `--runPortman` with the OpenCollection pipeline for native execution.
 
+The deprecated flag exits with an error after exporting because no tests were run. Bruno exports disable redirect following for requests with an explicit 3xx status check. Other Bruno requests use Bruno's default redirect behavior. Embedded path values containing URL delimiters require encoding before running in Bruno. Portman reports a warning when it detects such values during export.
+
 ###### Check the base URL for post-quantum TLS
 
 Use `--checkTls` to test if the API server accepts post-quantum key exchange. Portman takes the `--baseUrl`, or else

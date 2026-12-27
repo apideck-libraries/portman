@@ -13,6 +13,47 @@ import { requestAt } from '../core/model'
 
 const execute = promisify(execFile)
 
+it('runs Bruno 302 checks without following the redirect', async () => {
+  const seen: string[] = []
+  const server = http.createServer((req, res) => {
+    seen.push(req.url || '')
+    res.writeHead(req.url === '/redirect' ? 302 : 200, { Location: '/destination' })
+    res.end()
+  })
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'portman-bruno-redirect-'))
+  try {
+    const port = (server.address() as { port: number }).port
+    const collection = new BrunoOpenApiConverter().convert({
+      openapi: '3.0.3',
+      info: { title: 'Redirect', version: '1' },
+      servers: [{ url: 'http://127.0.0.1:' + port }],
+      paths: { '/redirect': { get: { responses: { '302': { description: 'Redirect' } } } } }
+    } as any)
+    Object.values(collection.operations)[0].assertions.push({
+      type: 'status',
+      name: 'Redirect',
+      code: 302
+    })
+    writeBrunoCollection(
+      new BrunoPlugin().export(collection, { format: 'bruno' }).data as BrunoArtifact,
+      dir
+    )
+    await execute(path.resolve('node_modules/.bin/bru'), ['run', '-r', '--env', 'Environment 1'], {
+      cwd: dir
+    })
+    expect(seen).toEqual(['/redirect'])
+  } finally {
+    await fs.remove(dir)
+    await new Promise<void>((resolve, reject) =>
+      server.close(error => (error ? reject(error) : resolve()))
+    )
+  }
+}, 60000)
+
 it('runs Bruno chains with generated names containing JSON path brackets', async () => {
   const seen: string[] = []
   const server = http.createServer((req, res) => {

@@ -100,11 +100,15 @@ function requestSpec(
   for (const param of http.params || []) {
     if (param.type !== 'path' || param.disabled) continue
     const value = encodeURIComponent(interpolate(param.value, variables))
-    address = replacePathParameter(address, param.name, value)
+    const placeholder = '{' + param.name + '}'
+    address = address.includes(placeholder)
+      ? address.split(placeholder).join(value)
+      : replacePathParameter(address, param.name, value)
   }
   const unresolved = unresolvedPathParameter(
     address,
-    (http.params || []).filter(param => param.type === 'path').map(param => param.name)
+    (http.params || []).filter(param => param.type === 'path').map(param => param.name),
+    op.source?.path
   )
   if (unresolved) throw new ExecutionError('Unresolved path parameter: ' + unresolved)
   let url: URL
