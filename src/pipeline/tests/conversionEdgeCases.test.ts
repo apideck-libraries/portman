@@ -197,6 +197,53 @@ it('uses the default response media type for the Accept header', () => {
   )
 })
 
+it.each([
+  [{ '204': {}, '400': { 'application/problem+json': {} } }, 'application/problem+json'],
+  [{ '200': {}, '201': { 'application/json': {} } }, 'application/json'],
+  [{ '200': {}, default: { 'application/json': {} } }, 'application/json'],
+  [{ '404': { 'application/json': {} } }, 'application/json']
+])('selects a response with content for Accept', (responses, expected) => {
+  const collection = new BrunoOpenApiConverter().convert({
+    openapi: '3.0.3',
+    info: { title: 'Media types', version: '1' },
+    paths: {
+      '/users': {
+        get: {
+          responses: Object.fromEntries(
+            Object.entries(responses).map(([code, content]) => [
+              code,
+              { description: 'Response', ...(Object.keys(content).length ? { content } : {}) }
+            ])
+          )
+        }
+      }
+    }
+  } as any)
+  const op = Object.values(collection.operations)[0]
+  const headers = requestAt(collection.collection, op.itemPath).http?.headers || []
+  expect(headers.find(header => header.name.toLowerCase() === 'accept')?.value).toBe(expected)
+})
+
+it('preserves an explicitly configured Accept header', () => {
+  const collection = new BrunoOpenApiConverter().convert({
+    openapi: '3.0.3',
+    info: { title: 'Explicit header', version: '1' },
+    paths: {
+      '/users': {
+        get: {
+          parameters: [
+            { name: 'Accept', in: 'header', schema: { type: 'string', example: 'text/csv' } }
+          ],
+          responses: { '200': { description: 'OK', content: { 'application/json': {} } } }
+        }
+      }
+    }
+  } as any)
+  const op = Object.values(collection.operations)[0]
+  const headers = requestAt(collection.collection, op.itemPath).http?.headers || []
+  expect(headers.find(header => header.name.toLowerCase() === 'accept')?.value).toBe('text/csv')
+})
+
 it('removes duplicate scalar query parameters while preserving exploded arrays', () => {
   const document = {
     paths: {

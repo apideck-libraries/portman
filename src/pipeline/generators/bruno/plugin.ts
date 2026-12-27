@@ -106,22 +106,12 @@ function completeEmbeddedPaths(
   }
 }
 
-// Bruno must expose redirect responses to checks that explicitly expect a 3xx.
-function configureRedirectChecks(collection: OpenCollection, input: PortmanCollection): void {
+// Expose redirect responses by default, while respecting explicit request settings.
+function configureRedirectDefaults(collection: OpenCollection, input: PortmanCollection): void {
   for (const op of Object.values(input.operations)) {
-    if (
-      op.assertions.some(
-        check =>
-          check.type === 'status' &&
-          typeof check.code === 'number' &&
-          check.code >= 300 &&
-          check.code < 400
-      )
-    ) {
-      const item = requestAt(collection, op.itemPath)
-      item.settings ||= {}
-      item.settings.followRedirects = false
-    }
+    const item = requestAt(collection, op.itemPath)
+    item.settings ||= {}
+    if (item.settings.followRedirects === undefined) item.settings.followRedirects = false
   }
 }
 
@@ -169,7 +159,7 @@ export class BrunoPlugin implements OutputPlugin {
     })
     const collection = rendered.data as OpenCollection
     completeEmbeddedPaths(collection, input, rendered.report)
-    configureRedirectChecks(collection, input)
+    configureRedirectDefaults(collection, input)
     // The converter accepts one script per phase. Preserve the order of generated and custom scripts.
     combineScripts(collection)
     // Keep Bruno-specific models and serializers inside this adapter.

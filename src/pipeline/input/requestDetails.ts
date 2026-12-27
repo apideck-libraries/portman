@@ -4,6 +4,25 @@ import { parseJsonTemplate } from '../utils/jsonTemplates'
 import { expandGeneratedArrays } from './schemaExamples'
 import type { HttpRequest } from '../core/openCollectionTypes'
 
+// Prefer a successful response with content, then default, then any other
+// documented response with content. Empty responses do not supply a media type.
+function responseMediaType(responses: Record<string, any>, document: unknown): string | undefined {
+  const entries = Object.entries(responses)
+  const ordered = [
+    ...entries.filter(([code]) => /^2(?:\d\d|XX)$/i.test(code)),
+    ...entries.filter(([code]) => code === 'default'),
+    ...entries.filter(([code]) => !/^2(?:\d\d|XX)$/i.test(code) && code !== 'default')
+  ]
+  for (const [, input] of ordered) {
+    let response: any = input
+    for (let depth = 0; response?.$ref?.startsWith('#/') && depth < 100; depth++)
+      response = resolveRef(document, response.$ref)
+    const media = Object.keys(response?.content || {})[0]
+    if (media) return media
+  }
+  return undefined
+}
+
 // Restore OpenAPI serialization details that the upstream request converter omits.
 export function completeRequest(
   item: HttpRequest,
@@ -191,15 +210,9 @@ export function completeRequest(
     }
   }
   if (options.keepImplicitHeaders !== false) {
-    const responses = operation.responses || {}
-    let response: any =
-      Object.entries(responses).find(([code]) => /^2(?:\d\d|XX)$/i.test(code))?.[1] ??
-      responses.default
-    for (let depth = 0; response?.$ref?.startsWith('#/') && depth < 100; depth++)
-      response = resolveRef(doc, response.$ref)
     const accept = doc.swagger
       ? (operation.produces || doc.produces || ['*/*'])[0]
-      : Object.keys(response?.content || {})[0]
+      : responseMediaType(operation.responses || {}, doc)
     if (accept) header('Accept', accept)
     const contentType = doc.swagger
       ? (operation.consumes || doc.consumes || [])[0]

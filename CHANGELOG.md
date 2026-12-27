@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+- Bruno - Disable redirect following by default and preserve explicit request settings
+- OpenCollection - Select an `Accept` media type from responses with content, while preserving explicit headers
+- Config - The retired `overwriteRequestPathIdVariables` option is rejected. Use `overwriteRequestPathVariables` with an explicit key and value.
 - OpenCollection - Respect configured server variables in generated environments and exports
 - Postman - Define collection variables for embedded path parameters
 - Native runner - Return redirects by default and allow opt-in redirect following

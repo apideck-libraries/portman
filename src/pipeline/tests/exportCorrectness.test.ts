@@ -7,17 +7,26 @@ import { renderAssertion, renderAssignment } from '../generators/shared/render'
 import { BrunoPlugin } from '../generators/bruno'
 import type { BrunoArtifact } from '../generators/bruno'
 import { BrunoOpenApiConverter } from '../input/openapi'
+import { requestAt } from '../core/model'
 import { writeOpenCollection } from '../generators/opencollection/write'
 import { safeFileSegment } from '../utils/safeFileSegment'
 import { writeDirectoryArtifact } from '../utils/writeDirectoryArtifact'
 
-it('disables Bruno redirect following for explicit 3xx checks', () => {
+it('defaults Bruno redirect following off and preserves explicit settings', () => {
   const collection = new BrunoOpenApiConverter().convert(fixtureDocument)
   const op = Object.values(collection.operations)[0]
-  op.assertions = [{ type: 'status', name: 'Redirect', code: 302 }]
-  const result = new BrunoPlugin().export(collection, { format: 'bruno' })
-  const requests = Object.values((result.data as BrunoArtifact).files)
-  expect(requests.some(file => /followRedirects:\s*false/.test(file))).toBe(true)
+  const item = requestAt(collection.collection, op.itemPath)
+  const files = () =>
+    Object.values(
+      (new BrunoPlugin().export(collection, { format: 'bruno' }).data as BrunoArtifact).files
+    )
+  item.settings ||= {}
+  delete item.settings.followRedirects
+  expect(files().some(file => /followRedirects:\s*false/.test(file))).toBe(true)
+  item.settings.followRedirects = true
+  expect(files().some(file => /followRedirects:\s*true/.test(file))).toBe(true)
+  item.settings.followRedirects = false
+  expect(files().some(file => /followRedirects:\s*false/.test(file))).toBe(true)
 })
 
 it('warns about URL delimiters in embedded Bruno path values', () => {

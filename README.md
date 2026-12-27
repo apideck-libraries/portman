@@ -34,6 +34,10 @@ The default compatibility policy fails on unsupported generated assertions, exec
 
 To generate a native Bruno collection, use `--format bruno --output ./tmp/bruno`. The output directory must be empty or new. Run the generated collection with `bru run -r --env "Environment 1"` from that directory. The library's `export({ format: 'bruno' })` returns a `BrunoArtifact` containing a map of relative file paths to contents. Use `writeBrunoCollection` to write it to disk.
 
+### Intentional compatibility differences
+
+The OpenCollection pipeline preserves an explicitly configured `Accept` header. The legacy pipeline may replace it with a media type from the OpenAPI responses.
+
 Use `--format http --output ./tmp/requests.http` for portable HTTP requests. The format has no shared test runtime. Generated assertions cause an error by default. Explicitly select `--compatibility warn` to omit them and inspect the conversion report, or disable tests with `--includeTests false`. Only the first environment is included. Unsupported authentication, bodies and variable assignments still cause errors.
 
 ### Native execution and reporting
@@ -363,7 +367,7 @@ npx newman run collection.json
 
 Pass Newman options and reporters directly to Newman. Newman continues after failures by default. Avoid `--bail` to collect all failures. Use `--ignore-redirects` to test 3xx responses directly. Portman warns and skips execution when the deprecated `--runNewman` flag is used. Use `--runPortman` with the OpenCollection pipeline for native execution.
 
-The deprecated flag exits with an error after exporting because no tests were run. Bruno exports disable redirect following for requests with an explicit 3xx status check. Other Bruno requests use Bruno's default redirect behavior. Embedded path values containing URL delimiters require encoding before running in Bruno. Portman reports a warning when it detects such values during export.
+The deprecated flag exits with an error after exporting because no tests were run. Bruno exports disable redirect following by default. An explicit request setting is preserved, including `followRedirects: true`. Embedded path values containing URL delimiters require encoding before running in Bruno. Portman reports a warning when it detects such values during export.
 
 ###### Check the base URL for post-quantum TLS
 
