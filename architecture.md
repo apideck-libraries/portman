@@ -6,7 +6,9 @@ Portman converts API contracts into requests, enriches those requests with tests
 
 ```mermaid
 flowchart TD
-  API["OpenAPI document"] --> Converter["Input converter<br/>BrunoOpenApiConverter"]
+  File["OpenAPI file or URL"] --> Loader["OpenAPI loader<br/>reference resolution"]
+  Loader --> API["OpenAPI document"]
+  API --> Converter["Input converter<br/>BrunoOpenApiConverter"]
   Converter --> Base["Base OpenCollection"]
   Direct["OpenCollection input"] --> Validate["Validate input"]
   Validate --> Base
@@ -62,7 +64,11 @@ The generator layer renders the core model for each output format. The execution
 
 ## Inputs and conversion
 
-OpenAPI supplies the contract, including operations, schemas, authentication and servers. `BrunoOpenApiConverter` uses Bruno's converters to create an OpenCollection request model, then restores or normalizes details needed by Portman. Bruno-specific models stay inside the converter and output adapter.
+The [OpenAPI loader](src/pipeline/input/loadOpenApi.ts) reads JSON or YAML from a file or URL and resolves references. It handles circular references according to `ignoreCircularRefs` and resolves relative server URLs for remote descriptions. The CLI uses this loader for the OpenCollection pipeline. The legacy pipeline continues to use Swagger Parser.
+
+OpenAPI supplies the contract, including operations, schemas, authentication and servers. `BrunoOpenApiConverter` uses Bruno's converters to create an OpenCollection request model, then restores or normalizes details needed by Portman. Bruno can resolve local component references in a supplied document. Portman loads external files and resolves references before calling Bruno. Library callers can use `loadOpenApiFile` or pass an already loaded document to `loadOpenApi`.
+
+The loader accepts basic OpenAPI 3.2 documents. The converter currently rejects QUERY, additional operations, querystring parameters and streaming item schemas. The loader also rejects `$self` because its reference base semantics are not implemented. Loading is not full OpenAPI specification validation.
 
 An explicit `globals.collectionVariables.baseUrl` overrides the generated document
 server default, including its generated environment value. Explicit path and

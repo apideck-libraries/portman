@@ -50,6 +50,7 @@ import {
   printNativeBanner,
   printNativeSummary
 } from './pipeline/execution/nativeReporter'
+import { loadOpenApiFile } from './pipeline/input/loadOpenApi'
 
 export class Portman {
   config: PortmanConfig
@@ -135,8 +136,19 @@ export class Portman {
     }
     await this.before()
     if (!this.config) return false
-    await this.parseOpenApiSpec()
-    this.loadOpenApi(this.oasParser.oas)
+    const { oaLocal, oaUrl, filterFile, oaOutput, ignoreCircularRefs, collectionName } =
+      this.options
+    const source = oaLocal ? path.resolve(oaLocal) : oaUrl
+    if (!source) throw new Error('Error initializing OpenApi Spec.')
+    let input = source
+    if (filterFile) {
+      input = oaOutput || './tmp/converted/filtered.yml'
+      fs.outputFileSync(input, '', 'utf8')
+      await new OpenApiFormatter().filter({ inputFile: source, filterFile, outputFile: input })
+    }
+    const document = await loadOpenApiFile(input, { ignoreCircularRefs, serverBase: source })
+    if (collectionName) document.info.title = collectionName
+    this.loadOpenApi(document)
     const converterConfig = this.options.postmanConfigPath
       ? fs.readJsonSync(this.options.postmanConfigPath)
       : {}

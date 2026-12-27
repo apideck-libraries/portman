@@ -8,6 +8,7 @@ import { documentServers, removeRedundantServer } from '../core/servers'
 import { useSchemaExamples } from './schemaExamples'
 import { addDeterministicExamples } from './deterministicExamples'
 import { repairMediaTypes } from './mediaTypes'
+import { checkOpenApiFeatures } from './loadOpenApi'
 import {
   clone,
   fromOpenCollection,
@@ -206,6 +207,7 @@ export class BrunoOpenApiConverter implements InputConverter {
 
   convert(document: OpenApiDocument): PortmanCollection {
     const input: any = clone(document)
+    checkOpenApiFeatures(input)
     const repairs = repairMediaTypes(input)
     const sourceDocument = clone(input)
     const resolution =

@@ -1,5 +1,6 @@
 export * from './core/model'
 export * from './input/openapi'
+export * from './input/loadOpenApi'
 export * from './core/enrich'
 export * from './generators'
 export * from './pipeline'
