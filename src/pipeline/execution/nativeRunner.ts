@@ -1,6 +1,10 @@
 import { get } from 'lodash'
 import { rawJsonTemplate } from '../utils/jsonTemplates'
-import { replacePathParameter, sourcePathTemplate } from '../utils/pathParameters'
+import {
+  replacePathParameter,
+  sourcePathTemplate,
+  unresolvedPathParameter
+} from '../utils/pathParameters'
 import { orderedReplacements, replaceValues } from '../core/replacements'
 import { clone, PortmanCollection, PortmanOperation, VariableAssignment } from '../core/model'
 import { AssertionResult, evaluateAssertion, NativeResponse } from './nativeAssertions'
@@ -98,6 +102,11 @@ function requestSpec(
     const value = encodeURIComponent(interpolate(param.value, variables))
     address = replacePathParameter(address, param.name, value)
   }
+  const unresolved = unresolvedPathParameter(
+    address,
+    (http.params || []).filter(param => param.type === 'path').map(param => param.name)
+  )
+  if (unresolved) throw new ExecutionError('Unresolved path parameter: ' + unresolved)
   let url: URL
   try {
     url = new URL(address)

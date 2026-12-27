@@ -51,14 +51,17 @@ function brunoRequestUrl(url: string, params: any[] = []): string {
 }
 
 // Bruno only resolves :name when it occupies a complete path segment.
-// Inline embedded path values in the export, preserving variable references.
+// Use request variables for embedded parameters, retaining their values for
+// editing in Bruno. Whole-segment parameters can use Bruno's path parameters.
 function completeEmbeddedPaths(collection: OpenCollection, input: PortmanCollection): void {
   for (const op of Object.values(input.operations)) {
     const path = op.source?.path
-    const http = requestAt(collection, op.itemPath).http
+    const item = requestAt(collection, op.itemPath)
+    const http = item.http
     if (!path || !http?.url) continue
     const template = sourcePathTemplate(http.url, path)
-    if (!template.endsWith(path)) continue
+    const index = template.lastIndexOf(path)
+    if (index < 0) continue
     const resolved = path
       .split('/')
       .map(segment => {
@@ -66,14 +69,19 @@ function completeEmbeddedPaths(collection: OpenCollection, input: PortmanCollect
         return segment.replace(/\{([^{}]+)\}/g, (match, name: string) => {
           const param = http.params?.find(p => p.type === 'path' && p.name === name)
           if (!param || param.disabled) return match
-          return String(param.value)
-            .split(/(\{\{[^{}]+\}\})/g)
-            .map(part => (part.startsWith('{{') ? part : encodeURIComponent(part)))
-            .join('')
+          const reference = '{{' + name + '}}'
+          if (param.value !== reference) {
+            item.runtime ||= {}
+            item.runtime.variables ||= []
+            const existing = item.runtime.variables.find(variable => variable.name === name)
+            if (existing) existing.value = param.value
+            else item.runtime.variables.push({ name, value: param.value })
+          }
+          return reference
         })
       })
       .join('/')
-    http.url = template.slice(0, -path.length) + resolved
+    http.url = template.slice(0, index) + resolved + template.slice(index + path.length)
   }
 }
 
@@ -178,7 +186,10 @@ export class BrunoPlugin implements OutputPlugin {
             vars: request.vars,
             assertions: request.assertions,
             tests: request.tests,
-            settings: item.settings || {},
+            // Bruno otherwise percent-encodes literal colons in path suffixes.
+            settings: /\}\}:/.test(request.url.split(/[?#]/)[0])
+              ? { ...item.settings, encodeUrl: false }
+              : item.settings || {},
             docs: request.docs
           })
         } else throw new Error('Unsupported Bruno item: ' + item.type)

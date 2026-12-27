@@ -3,6 +3,8 @@ import { Portman } from '../../Portman'
 import { executePortmanCollection } from '../execution/nativeRunner'
 import { BrunoOpenApiConverter } from '../input/openapi'
 import { completeRequest } from '../input/requestDetails'
+import { requestAt } from '../core/model'
+import { overwriteRequestPathVariables } from '../core/overwrites/overwriteRequestPathVariables'
 
 const paths = ['/files/{name}.{ext}', '/j/{id}:cancel', '/x/{a},{b}', '/y/{a}-{b}']
 const spec = {
@@ -102,6 +104,46 @@ it('resolves compound OpenAPI path segments in native, HTTP and Postman outputs'
     '{{baseUrl}}/x/{{a}},{{b}}',
     '{{baseUrl}}/y/{{a}}-{{b}}'
   ])
+})
+
+it('resolves embedded path parameters after inserting a path variable', async () => {
+  const collection = new BrunoOpenApiConverter().convert(spec as any)
+  const op = Object.values(collection.operations).find(
+    operation => operation.source?.path === paths[0]
+  )!
+  const http = requestAt(collection.collection, op.itemPath).http!
+  overwriteRequestPathVariables(
+    http,
+    http.params!,
+    [{ key: 'tail', value: 'extra', insert: true }],
+    value => value
+  )
+  const fetcher = jest.fn(async (_url: URL | RequestInfo) => new Response(null, { status: 200 }))
+  const report = await executePortmanCollection(collection, {
+    variables: { baseUrl: 'https://example.invalid' },
+    fetch: fetcher as typeof fetch
+  })
+  expect(report.summary.failed).toBe(0)
+  expect(fetcher.mock.calls.map(call => String(call[0]))).toContain(
+    'https://example.invalid/files/name.ext/extra'
+  )
+})
+
+it('does not send a request with unresolved path placeholders', async () => {
+  const collection = new BrunoOpenApiConverter().convert({
+    ...spec,
+    paths: { [paths[0]]: spec.paths[paths[0]] }
+  } as any)
+  const op = Object.values(collection.operations)[0]
+  const http = requestAt(collection.collection, op.itemPath).http!
+  http.url = '{{baseUrl}}/changed/:name.:ext/extra'
+  const fetcher = jest.fn(async () => new Response(null, { status: 200 }))
+  const report = await executePortmanCollection(collection, {
+    variables: { baseUrl: 'https://example.invalid' },
+    fetch: fetcher as typeof fetch
+  })
+  expect(fetcher).not.toHaveBeenCalled()
+  expect(JSON.stringify(report)).toContain('Unresolved path parameter: name')
 })
 
 it('removes duplicate scalar query parameters while preserving exploded arrays', () => {

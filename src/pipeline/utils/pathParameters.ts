@@ -5,8 +5,22 @@ import { escapeRegExp } from 'lodash'
 export function sourcePathTemplate(url: string, sourcePath?: string): string {
   if (!sourcePath) return url
   const converted = sourcePath.replace(/\{([^{}]+)\}/g, ':$1')
-  if (!url.endsWith(converted)) return url
-  return url.slice(0, -converted.length) + sourcePath
+  const index = url.lastIndexOf(converted)
+  if (index < 0) return url
+  const end = index + converted.length
+  if (end < url.length && !['/', '?', '#'].includes(url[end])) return url
+  return url.slice(0, index) + sourcePath + url.slice(end)
+}
+
+// Detect unresolved path placeholders before an HTTP request is sent.
+export function unresolvedPathParameter(url: string, names: string[]): string | undefined {
+  const path = url.replace(/^https?:\/\/[^/]+/i, '').split(/[?#]/)[0]
+  const braces = /\{([^{}]+)\}/.exec(path)
+  if (braces) return braces[1]
+  for (const name of names) {
+    if (new RegExp(':' + escapeRegExp(name) + '(?![\\w-])').test(path)) return name
+  }
+  return /(?:^|\/):([A-Za-z_][\w-]*)/.exec(path)?.[1]
 }
 
 // OpenAPI permits a parameter immediately followed by a suffix, as in {id}:cancel.

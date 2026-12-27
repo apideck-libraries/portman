@@ -34,6 +34,15 @@ it('runs Bruno chains with generated names containing JSON path brackets', async
       paths: {
         '/create': { get: { summary: 'Create', responses: { '200': { description: 'OK' } } } },
         '/read': { get: { summary: 'Read', responses: { '200': { description: 'OK' } } } },
+        '/j/{id}:cancel': {
+          get: {
+            summary: 'Cancel',
+            parameters: [
+              { name: 'id', in: 'path', required: true, schema: { type: 'string', example: '42' } }
+            ],
+            responses: { '200': { description: 'OK' } }
+          }
+        },
         '/files/{name}.{ext}': {
           get: {
             summary: 'File',
@@ -60,6 +69,13 @@ it('runs Bruno chains with generated names containing JSON path brackets', async
       { type: 'query', name: 'id', value: '{{a.data[0].id}}' }
     ]
     const result = new BrunoPlugin().export(collection, { format: 'bruno' })
+    const files = (result.data as BrunoArtifact).files
+    const file = Object.entries(files).find(([name]) => name.endsWith('File.bru'))?.[1]
+    const cancel = Object.entries(files).find(([name]) => name.endsWith('Cancel.bru'))?.[1]
+    expect(file).toContain('{{name}}.{{ext}}')
+    expect(file).toContain('vars:pre-request')
+    expect(cancel).toContain('{{id}}:cancel')
+    expect(cancel).toContain('id: 42')
     writeBrunoCollection(result.data as BrunoArtifact, dir)
     const run = await execute(
       path.resolve('node_modules/.bin/bru'),
@@ -69,7 +85,7 @@ it('runs Bruno chains with generated names containing JSON path brackets', async
       }
     )
     expect({ seen, output: run.stdout.includes('use {{a_data_0_id}}') }).toEqual({
-      seen: ['/create', '/read?id=42', '/files/name.ext'],
+      seen: ['/create', '/read?id=42', '/j/42:cancel', '/files/name.ext'],
       output: true
     })
   } finally {
