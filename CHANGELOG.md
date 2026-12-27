@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- OpenCollection - Use the loaded OpenAPI servers for `--checkTls` when no base URL is provided
 - OpenCollection - Convert OpenAPI 3.2 QUERY and additional HTTP operations
 - Bruno - Disable redirect following by default and preserve explicit request settings
 - OpenCollection - Select an `Accept` media type from responses with content, while preserving explicit headers

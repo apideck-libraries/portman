@@ -1,6 +1,5 @@
 import net from 'net'
 import tls from 'tls'
-import { OpenAPIV3 } from 'openapi-types'
 
 /** Hybrid post-quantum key exchange groups (TLS 1.3), tried one at a time. */
 export const PQ_GROUPS = ['X25519MLKEM768', 'SecP256r1MLKEM768', 'SecP384r1MLKEM1024']
@@ -33,11 +32,15 @@ export type TlsConnect = typeof tls.connect
  */
 export const resolveTlsTarget = (
   baseUrl: string | undefined,
-  oas?: Partial<OpenAPIV3.Document>
+  oas?: unknown
 ): TlsTarget | { skipped: string } => {
   let url = baseUrl || ''
   if (!url) {
-    const server = oas?.servers?.[0]
+    const server = (
+      oas as
+        | { servers?: { url: string; variables?: Record<string, { default?: unknown }> }[] }
+        | undefined
+    )?.servers?.[0]
     if (!server?.url)
       return {
         skipped: 'no base URL: set --baseUrl or add servers to the spec'

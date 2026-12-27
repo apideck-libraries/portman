@@ -225,7 +225,7 @@ export class Portman {
     }
     let nativeFailure: Error | undefined
     try {
-      await this.checkTlsSuite()
+      await this.checkTlsSuite(this.getOpenApi())
       if (this.options.runPortman) {
         printNativeBanner()
         const report = await this.execute({
@@ -774,11 +774,11 @@ export class Portman {
     }
   }
 
-  async checkTlsSuite(): Promise<void> {
+  async checkTlsSuite(document?: OpenApiDocument): Promise<void> {
     // --- Portman - Post-quantum TLS check of the base URL
     if (!this.options.checkTls) return
     const { consoleLine } = this
-    const target = resolveTlsTarget(this.options.baseUrl, this.oasParser?.oas)
+    const target = resolveTlsTarget(this.options.baseUrl, document ?? this.oasParser?.oas)
     const result: TlsCheckResult =
       'skipped' in target ? { status: 'skipped', reason: target.skipped } : await checkTls(target)
 
