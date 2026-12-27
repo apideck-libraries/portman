@@ -24,8 +24,8 @@ postman-testsuite.json
 
 .vscode/settings.json
 
-# .claude
-.claude/settings.local.json
+# Claude Code local files at any depth
+.claude/
 .agents
 .codex
 skills
