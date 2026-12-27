@@ -12,7 +12,7 @@ const message =
 
 export function warnNewmanExternal(): void {
   console.warn('Portman warning: ' + message)
-  console.warn('  npx newman run <collection.json>')
+  console.warn('  npx newman run <collection.json> --ignore-redirects')
 }
 
 /** @deprecated Run Newman independently against the exported collection. */

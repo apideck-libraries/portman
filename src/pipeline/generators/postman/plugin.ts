@@ -11,6 +11,8 @@ import type {
 } from '../../core/model'
 import { finish, newReport, renderScripts, unsupported } from '../shared/render'
 import { aliasRequestServers } from '../../core/servers'
+import { requestAt } from '../../core/model'
+import { sourcePathTemplate } from '../../utils/pathParameters'
 import { replaceOutput } from '../shared/outputReplacements'
 import { toPostmanRequest, toPostmanResponse } from './request'
 import { postmanDescription, authToPostman, runtimeAuthToPostman } from './auth'
@@ -97,6 +99,25 @@ export class PostmanPlugin implements OutputPlugin {
     const firstEnv = collection.config?.environments?.[0]
     for (const v of firstEnv?.variables || [])
       if (v.name && !variables.some(x => x.name === v.name)) variables.push(v as any)
+    // Embedded path parameters use Postman collection variables, since
+    // :name only resolves a complete path segment. Keep explicit values.
+    for (const op of Object.values(copy.operations)) {
+      const path = op.source?.path
+      const http = requestAt(collection, op.itemPath).http
+      if (!path || !http?.url || !sourcePathTemplate(http.url, path).endsWith(path)) continue
+      for (const param of http.params || []) {
+        if (param.type !== 'path' || param.disabled || variables.some(v => v.name === param.name))
+          continue
+        const embedded = path
+          .split('/')
+          .some(
+            segment =>
+              segment.includes('{' + param.name + '}') && segment !== '{' + param.name + '}'
+          )
+        if (embedded && param.value !== '{{' + param.name + '}}')
+          variables.push({ name: param.name, value: param.value })
+      }
+    }
     const root: any = {
       info: {
         name: copy.metadata.name,

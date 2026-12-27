@@ -254,7 +254,7 @@ portman -u https://specs.apideck.com/crm.yml
 
 ```
 portman -u https://specs.apideck.com/crm.yml -b http://localhost:3050 -o collection.json
-npx newman run collection.json
+npx newman run collection.json --ignore-redirects
 ```
 
 ###### Pass the path to a local spec (useful when updating your specs) and output Postman collection locally
@@ -361,7 +361,7 @@ portman -l api.yaml -o collection.json
 npx newman run collection.json
 ```
 
-Pass Newman options and reporters directly to Newman. Portman warns and skips execution when the deprecated `--runNewman` flag is used. Use `--runPortman` with the OpenCollection pipeline for native execution.
+Pass Newman options and reporters directly to Newman. Newman continues after failures by default. Avoid `--bail` to collect all failures. Use `--ignore-redirects` to test 3xx responses directly. Portman warns and skips execution when the deprecated `--runNewman` flag is used. Use `--runPortman` with the OpenCollection pipeline for native execution.
 
 ###### Check the base URL for post-quantum TLS
 
