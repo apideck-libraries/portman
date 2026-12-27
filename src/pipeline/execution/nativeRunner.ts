@@ -95,7 +95,9 @@ function requestSpec(
   maxRedirects: number
 } {
   const http = item.http
-  const method = String(http.method || 'GET').toUpperCase()
+  const method = op.source?.additional
+    ? String(http.method || op.source.method)
+    : String(http.method || 'GET').toUpperCase()
   let address = interpolate(sourcePathTemplate(http.url || '', op.source?.path), variables)
   for (const param of http.params || []) {
     if (param.type !== 'path' || param.disabled) continue

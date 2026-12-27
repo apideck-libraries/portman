@@ -132,7 +132,13 @@ it('runs the OpenCollection CLI flow without the legacy parser', async () => {
     info: { title: 'Users', version: '1' },
     servers: [{ url: 'https://example.invalid' }],
     paths: {
-      '/users': { get: { operationId: 'listUsers', responses: { '200': { description: 'OK' } } } }
+      '/users': {
+        get: { operationId: 'listUsers', responses: { '200': { description: 'OK' } } },
+        query: { operationId: 'searchUsers', responses: { '200': { description: 'OK' } } },
+        additionalOperations: {
+          COPY: { operationId: 'copyUsers', responses: { '200': { description: 'OK' } } }
+        }
+      }
     }
   })
   await fs.outputJson(config, {})
@@ -151,6 +157,11 @@ it('runs the OpenCollection CLI flow without the legacy parser', async () => {
   expect((portman.getOpenApi() as any).openapi).toBe('3.2.0')
   expect((portman.getOpenApi() as any).info.title).toBe('Renamed')
   expect((await fs.readJson(output)).info.name).toBe('Renamed')
+  expect(
+    Object.values(portman.getPortmanCollection()!.operations)
+      .map(op => op.source?.method)
+      .sort()
+  ).toEqual(['COPY', 'GET', 'QUERY'])
 })
 
 it('filters OpenAPI input before loading it in the new pipeline', async () => {
@@ -183,8 +194,6 @@ it('filters OpenAPI input before loading it in the new pipeline', async () => {
 })
 
 it.each([
-  [{ query: { responses: {} } }, 'QUERY'],
-  [{ additionalOperations: { COPY: { responses: {} } } }, 'additionalOperations'],
   [
     { get: { parameters: [{ name: 'q', in: 'querystring', content: {} }], responses: {} } },
     'querystring'

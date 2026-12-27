@@ -29,6 +29,8 @@ export function documentServers(input: unknown): string[] {
   for (const pathItem of Object.values(document?.paths || {}) as any[]) {
     add(pathItem?.servers)
     for (const operation of Object.values(pathItem || {}) as any[]) add(operation?.servers)
+    for (const operation of Object.values(pathItem?.additionalOperations || {}) as any[])
+      add(operation?.servers)
   }
   return Array.from(urls)
 }

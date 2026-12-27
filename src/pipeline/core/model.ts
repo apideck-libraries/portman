@@ -16,6 +16,7 @@ export interface OperationReference {
   operationId?: string
   method: string
   path: string
+  additional?: boolean
 }
 
 export type PortmanAssertion =
@@ -179,7 +180,10 @@ export function fromOpenCollection(
         const direct = stableId('req_', [String(item.http.method).toUpperCase(), normalizedPath])
         const source = sources[positional] || sources[direct]
         const baseId = source
-          ? stableId('req_', [source.method.toUpperCase(), source.path])
+          ? stableId('req_', [
+              source.additional ? source.method : source.method.toUpperCase(),
+              source.path
+            ])
           : direct
         let requestId = baseId
         let occurrence = 1

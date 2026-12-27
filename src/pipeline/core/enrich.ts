@@ -114,7 +114,9 @@ export function enrichCollection(
   const separator = globals?.separatorSymbol ?? '::'
   for (const op of Object.values(result.operations)) {
     const http = requestAt(result.collection, op.itemPath).http!
-    const method = (op.source?.method || http.method || 'GET').toUpperCase()
+    const method = op.source?.additional
+      ? op.source.method
+      : (op.source?.method || http.method || 'GET').toUpperCase()
     const path = (
       op.source?.path ||
       (http.url || '/').replace(/^\{\{[^}]+\}\}|^https?:\/\/[^/]+/i, '').split(/[?#]/)[0] ||

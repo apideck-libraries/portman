@@ -68,7 +68,7 @@ The [OpenAPI loader](src/pipeline/input/loadOpenApi.ts) reads JSON or YAML from 
 
 OpenAPI supplies the contract, including operations, schemas, authentication and servers. `BrunoOpenApiConverter` uses Bruno's converters to create an OpenCollection request model, then restores or normalizes details needed by Portman. Bruno can resolve local component references in a supplied document. Portman loads external files and resolves references before calling Bruno. Library callers can use `loadOpenApiFile` or pass an already loaded document to `loadOpenApi`.
 
-The loader accepts basic OpenAPI 3.2 documents. The converter currently rejects QUERY, additional operations, querystring parameters and streaming item schemas. The loader also rejects `$self` because its reference base semantics are not implemented. Loading is not full OpenAPI specification validation.
+The loader accepts OpenAPI 3.2 documents with standard methods, QUERY and `additionalOperations`. The converter preserves the declared method and operation reference. Bruno CLI uppercases method names, so strict Bruno export rejects custom methods with nonuppercase spelling. Querystring parameters and streaming item schemas remain unsupported. The loader also rejects `$self` because its reference base semantics are not implemented. Loading is not full OpenAPI specification validation.
 
 An explicit `globals.collectionVariables.baseUrl` overrides the generated document
 server default, including its generated environment value. Explicit path and

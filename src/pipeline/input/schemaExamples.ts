@@ -72,9 +72,7 @@ export function useSchemaExamples(input: unknown): void {
       delete parameter['x-example']
     }
     for (const parameter of pathItem.parameters || []) applyParameter(parameter)
-    for (const method of ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']) {
-      const operation = pathItem[method]
-      if (!operation) continue
+    for (const { operation } of pathOperations(pathItem)) {
       for (const parameter of operation.parameters || []) {
         if (parameter.in === 'body' && parameter.schema) {
           parameter['x-example'] = schemaExample(parameter.schema, document)
@@ -126,3 +124,4 @@ export function expandGeneratedArrays(
   }
   return visit(value, schemaInput, 0)
 }
+import { pathOperations } from '../utils/openapiOperations'

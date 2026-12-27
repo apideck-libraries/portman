@@ -29,11 +29,12 @@ export function completeRequest(
   document: unknown,
   path: string,
   method: string,
-  options: Record<string, unknown>
+  options: Record<string, unknown>,
+  additional = false
 ): void {
   const doc = document as any
   const pathItem = doc.paths?.[path] || {}
-  const operation = operationFor(doc, { path, method }) || {}
+  const operation = operationFor(doc, { path, method, additional }) || {}
   const http = item.http!
   // Bruno emits this setting even when the OpenAPI document has no redirect
   // policy. Leave it unset so the native runner's options control redirects.

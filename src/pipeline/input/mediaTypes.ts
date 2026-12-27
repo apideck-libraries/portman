@@ -1,4 +1,5 @@
 import type { CompatibilityIssue } from '../core/model'
+import { pathOperations } from '../utils/openapiOperations'
 
 // Some older specifications indent Media Type Object fields beside the media type.
 // Repair only the unambiguous single-media case and report every repair.
@@ -31,9 +32,7 @@ export function repairMediaTypes(input: unknown): CompatibilityIssue[] {
     })
   }
   for (const [path, item] of Object.entries(document?.paths || {}) as [string, any][]) {
-    for (const method of ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']) {
-      const operation = item?.[method]
-      if (!operation) continue
+    for (const { method, operation } of pathOperations(item)) {
       const location = method.toUpperCase() + ' ' + path
       repair(operation.requestBody?.content, location + ' request')
       for (const [code, response] of Object.entries(operation.responses || {}) as [string, any][]) {

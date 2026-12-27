@@ -12,6 +12,7 @@ import { requestAt } from '../../core/model'
 import type { OutputArtifact } from '../../core/model'
 import { safeFileSegment } from '../../utils/safeFileSegment'
 import { sourcePathTemplate } from '../../utils/pathParameters'
+import { finish } from '../shared/render'
 
 export interface BrunoArtifact {
   files: Record<string, string>
@@ -160,6 +161,17 @@ export class BrunoPlugin implements OutputPlugin {
     const collection = rendered.data as OpenCollection
     completeEmbeddedPaths(collection, input, rendered.report)
     configureRedirectDefaults(collection, input)
+    for (const op of Object.values(input.operations)) {
+      if (op.source?.additional && op.source.method !== op.source.method.toUpperCase()) {
+        rendered.report.issues.push({
+          severity: options.compatibility === 'warn' ? 'warning' : 'error',
+          capability: 'http-method-casing',
+          requestId: op.requestId,
+          message: 'Bruno CLI uppercases HTTP methods and cannot preserve ' + op.source.method
+        })
+      }
+    }
+    finish(rendered.report)
     // The converter accepts one script per phase. Preserve the order of generated and custom scripts.
     combineScripts(collection)
     // Keep Bruno-specific models and serializers inside this adapter.
@@ -204,7 +216,19 @@ export class BrunoPlugin implements OutputPlugin {
               tags: [...(item.tags || [])]
             },
             http: {
-              method: request.method.toLowerCase(),
+              method: [
+                'GET',
+                'POST',
+                'PUT',
+                'PATCH',
+                'DELETE',
+                'HEAD',
+                'OPTIONS',
+                'TRACE',
+                'CONNECT'
+              ].includes(request.method)
+                ? request.method.toLowerCase()
+                : request.method,
               url: brunoRequestUrl(request.url, request.params),
               auth: request.auth?.mode || 'none',
               body: request.body?.mode || 'none'

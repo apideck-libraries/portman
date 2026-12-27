@@ -21,7 +21,9 @@ export function orderCollection(
             const [method, path] = pattern.split('::')
             return (
               !!path &&
-              (method === '*' || method.toUpperCase() === source.method) &&
+              (method === '*' ||
+                method === source.method ||
+                (!source.additional && method.toUpperCase() === source.method)) &&
               matchPath(path, source.path)
             )
           }) ?? -1

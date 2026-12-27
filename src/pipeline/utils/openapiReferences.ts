@@ -29,5 +29,10 @@ export function operationFor(
 ): OpenApiOperation | undefined {
   if (!document || !source) return undefined
   const paths = document.paths as Record<string, Record<string, unknown>> | undefined
-  return paths?.[source.path]?.[source.method.toLowerCase()] as OpenApiOperation | undefined
+  const item = paths?.[source.path] as any
+  return (
+    source.additional
+      ? item?.additionalOperations?.[source.method]
+      : (item?.[source.method.toLowerCase()] ?? item?.additionalOperations?.[source.method])
+  ) as OpenApiOperation | undefined
 }

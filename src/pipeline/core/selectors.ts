@@ -22,7 +22,9 @@ export function matches(op: PortmanOperation, selector: Selector): boolean {
     const [method, path] = selector.openApiOperation.split('::')
     return (
       !!path &&
-      (method === '*' || method.toUpperCase() === source.method) &&
+      (method === '*' ||
+        method === source.method ||
+        (!source.additional && method.toUpperCase() === source.method)) &&
       matchPath(path, source.path)
     )
   }

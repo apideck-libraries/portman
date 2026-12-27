@@ -1,5 +1,6 @@
 import $RefParser from '@apidevtools/json-schema-ref-parser'
 import type { OpenApiDocument } from '../core/model'
+import { pathOperations } from '../utils/openapiOperations'
 
 export interface OpenApiFileOptions {
   ignoreCircularRefs?: boolean
@@ -40,9 +41,7 @@ export function checkOpenApiFeatures(input: unknown): void {
   if (!/^3\.2\./.test(String(document?.openapi || ''))) return
   if (document.$self) throw new Error('OpenAPI 3.2 $self resolution is not supported yet')
   for (const [path, item] of Object.entries(document.paths || {}) as [string, any][]) {
-    if (item?.query || item?.additionalOperations)
-      throw new Error('OpenAPI 3.2 QUERY and additionalOperations are not supported yet: ' + path)
-    const operations = Object.values(item || {}) as any[]
+    const operations = pathOperations(item).map(entry => entry.operation)
     const parameters = [
       ...(item?.parameters || []),
       ...operations.flatMap(op => op?.parameters || [])

@@ -9,6 +9,7 @@ import { useSchemaExamples } from './schemaExamples'
 import { addDeterministicExamples } from './deterministicExamples'
 import { repairMediaTypes } from './mediaTypes'
 import { checkOpenApiFeatures } from './loadOpenApi'
+import { pathOperations } from '../utils/openapiOperations'
 import {
   clone,
   fromOpenCollection,
@@ -26,8 +27,6 @@ const bruno: {
   // oxlint-disable-next-line typescript/no-var-requires
 } = require('@usebruno/converters')
 
-const methods = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'])
-
 type OperationSources = Record<string, { source: OperationReference; name: string }>
 
 function prepareOperations(input: any, sourceDocument: any): OperationSources {
@@ -35,8 +34,8 @@ function prepareOperations(input: any, sourceDocument: any): OperationSources {
   let index = 0
   for (const [path, pathItem] of Object.entries(input.paths || {}) as [string, any][]) {
     if (!pathItem) continue
-    for (const [method, operation] of Object.entries(pathItem) as [string, any][]) {
-      if (!methods.has(method) || !operation) continue
+    const staged: any[] = []
+    for (const { method, operation, additional } of pathOperations(pathItem)) {
       // Reject malformed media types before invoking upstream code.
       for (const content of [
         operation.requestBody?.content,
@@ -53,7 +52,12 @@ function prepareOperations(input: any, sourceDocument: any): OperationSources {
       }
       const marker = 'portman_operation_' + index++
       sources[marker] = {
-        source: { operationId: operation.operationId, method: method.toUpperCase(), path },
+        source: {
+          operationId: operation.operationId,
+          method,
+          path,
+          ...(additional ? { additional: true } : {})
+        },
         name: operation.summary || operation.operationId || path
       }
       operation.summary = marker
@@ -67,10 +71,21 @@ function prepareOperations(input: any, sourceDocument: any): OperationSources {
             Object.entries(content).filter(([type]) => type !== 'application/json')
           )
         }
-        ;(sourceDocument as any).paths[path][method].requestBody.content = clone(
+        const source = sources[marker].source
+        operationFor(sourceDocument, source)!.requestBody.content = clone(
           operation.requestBody.content
         )
       }
+      if (additional || method === 'QUERY') staged.push(operation)
+    }
+    if (staged.length) {
+      // Bruno's OpenAPI converter only visits fixed methods. Its variant support
+      // lets us convert each operation with the same path and inherited settings.
+      const base = pathItem.get || staged.shift()
+      pathItem.get = base
+      base['x-bruno-variants'] = [...(base['x-bruno-variants'] || []), ...staged]
+      delete pathItem.query
+      delete pathItem.additionalOperations
     }
   }
   return sources
@@ -93,7 +108,15 @@ function restoreRequests(
         const match = sources[marker]
         if (!match) throw new Error('Cannot identify converted request: ' + marker)
         item.info.name = match.name
-        completeRequest(item, sourceDocument, match.source.path, match.source.method, options)
+        item.http.method = match.source.method
+        completeRequest(
+          item,
+          sourceDocument,
+          match.source.path,
+          match.source.method,
+          options,
+          match.source.additional
+        )
         if (options.enableOptionalParameters !== false) {
           const enabled = new Set<string>()
           for (const entry of [...(item.http.params || []), ...(item.http.headers || [])]) {

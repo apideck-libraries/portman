@@ -1,4 +1,5 @@
 import { resolveRef } from '../utils/openapiReferences'
+import { pathOperations } from '../utils/openapiOperations'
 import { fullFormats, FormatName } from 'ajv-formats/dist/formats'
 
 // Populate missing primitive examples in the converter's private input copy.
@@ -209,9 +210,7 @@ export function addDeterministicExamples(input: unknown): string[] {
   }
   for (const path of Object.values(document.paths || {}) as any[]) {
     for (const p of path?.parameters || []) parameter(p)
-    for (const method of ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']) {
-      const op = path?.[method]
-      if (!op) continue
+    for (const { operation: op } of pathOperations(path)) {
       for (const p of op.parameters || []) parameter(p)
       let body = op.requestBody
       if (body?.$ref) body = resolve(body.$ref)
