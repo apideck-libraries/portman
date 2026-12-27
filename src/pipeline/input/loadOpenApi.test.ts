@@ -52,6 +52,31 @@ paths:
   }
 )
 
+it.each([undefined, null, [], 'invalid'])(
+  'reports a missing or invalid paths object (%s)',
+  async paths => {
+    const source = path.join(directory, 'api.json')
+    await fs.outputJson(source, {
+      openapi: '3.2.0',
+      info: { title: 'No paths', version: '1' },
+      paths
+    })
+    await expect(loadOpenApiFile(source)).rejects.toThrow(
+      'OpenAPI paths object is required to generate a Portman collection'
+    )
+  }
+)
+
+it('accepts an empty paths object', async () => {
+  const source = path.join(directory, 'api.json')
+  await fs.outputJson(source, {
+    openapi: '3.2.0',
+    info: { title: 'Empty paths', version: '1' },
+    paths: {}
+  })
+  expect((await loadOpenApiFile(source)).paths).toEqual({})
+})
+
 it('honors the circular reference option', async () => {
   const source = path.join(directory, 'api.json')
   await fs.outputJson(source, {

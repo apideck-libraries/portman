@@ -67,6 +67,12 @@ const { data, report } = portman.export({ format: 'postman' })
 
 The legacy pipeline and its existing library methods remain available. Converter options specific to the Postman converter may require `--pipeline legacy`. The new converter reports unsupported options.
 
+### OpenAPI 3.2 support
+
+The OpenCollection pipeline supports basic OpenAPI 3.2 conversion, including standard HTTP methods, `QUERY` and `additionalOperations`. Select it with `--pipeline opencollection`. The legacy pipeline does not support OpenAPI 3.2.
+
+Querystring parameters, streaming `itemSchema` definitions and `$self` reference resolution are not supported and produce errors. Bruno export requires uppercase custom method names in strict mode because Bruno CLI uppercases methods. The loader requires a `paths` object to generate requests and does not perform full OpenAPI specification validation.
+
 ### Intentional migration differences
 
 - Removing query parameters with a wildcard removes all matching entries. The legacy pipeline ignores wildcard removal.

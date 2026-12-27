@@ -73,6 +73,8 @@ export async function loadOpenApiFile(
   if (!parsed || (!/^3\.\d+\.\d+/.test(String(parsed.openapi || '')) && parsed.swagger !== '2.0'))
     throw new Error('Expected an OpenAPI 3.x or Swagger 2.0 document')
   if (!parsed.info?.title) throw new Error('OpenAPI title is required')
+  if (!parsed.paths || typeof parsed.paths !== 'object' || Array.isArray(parsed.paths))
+    throw new Error('OpenAPI paths object is required to generate a Portman collection')
   // A 3.2 $self changes the base URI for references. Reject it until supported.
   if (/^3\.2\./.test(parsed.openapi || '') && parsed.$self)
     throw new Error('OpenAPI 3.2 $self resolution is not supported yet')

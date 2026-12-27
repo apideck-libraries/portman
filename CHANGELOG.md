@@ -1,7 +1,8 @@
 ## [Unreleased]
 
 - OpenCollection - Use the loaded OpenAPI servers for `--checkTls` when no base URL is provided
-- OpenCollection - Convert OpenAPI 3.2 QUERY and additional HTTP operations
+- OpenCollection - Add basic OpenAPI 3.2 support for standard methods, QUERY and additional HTTP operations. Querystring parameters, streaming `itemSchema` and `$self` remain unsupported. Strict Bruno export requires uppercase custom methods.
+- OpenCollection - Report a clear error when the OpenAPI `paths` object is missing or invalid
 - Bruno - Disable redirect following by default and preserve explicit request settings
 - OpenCollection - Select an `Accept` media type from responses with content, while preserving explicit headers
 - Config - The retired `overwriteRequestPathIdVariables` option is rejected. Use `overwriteRequestPathVariables` with an explicit key and value.
