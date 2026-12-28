@@ -86,7 +86,7 @@ See the [Scalar Galaxy OpenAPI 3.2 example](examples/openapi-3.2/readme.md) for 
 
 The `Example` and `Schema` parameter resolution modes are supported. In Example mode, missing request examples use defaults, enum values and deterministic values for common types, formats and constraints. The converter warns when it cannot generate a suitable value. Schema mode uses deterministic enum selection and typed placeholders. The converter repairs a single media type whose `schema`, `example`, `examples` or `encoding` fields were indented beside it, and records a warning. Ambiguous malformed media types still fail validation.
 
-Pattern-based examples support literals, ASCII character classes and negated classes, `.`, `\d`, `\w`, `\s`, `\D`, `\W`, `\S`, bounded repetitions and simple alternatives such as `(?:EUR|USD)`. Groups cannot be nested or quantified. Generated strings are limited to 4,096 characters. Complex or unsupported patterns produce a warning requesting an explicit example.
+Pattern-based examples support literals, ASCII character classes and negated classes, `.`, `\d`, `\w`, `\s`, `\D`, `\W`, `\S`, bounded repetitions and simple alternatives such as `(?:EUR|USD)`. Groups may be followed by `?`, as in `^(\+1)?\d{10}$`. Nested groups and other group quantifiers are unsupported. Examples prefer a nonempty value when the pattern permits one. Generated strings are limited to 4,096 characters. Complex or unsupported patterns produce a warning requesting an explicit example.
 
 Authentication settings representable in OpenCollection are mapped into the request model. Postman-only authentication settings are retained for Postman exports and cause an error for OpenCollection exports when they cannot be represented.
 

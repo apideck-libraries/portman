@@ -127,7 +127,7 @@ function parseLinearPattern(pattern: string): Token[] | undefined {
   return tokens
 }
 
-// Expand only unquantified, non-nested groups. The branch and total token
+// Expand only non-nested groups, optionally followed by ?. The branch and total token
 // limits prevent a sequence of alternatives from growing exponentially.
 export function parseSafePattern(pattern: string): SafePattern | undefined {
   if (typeof pattern !== 'string' || pattern.length > MAX_PATTERN_LENGTH) return undefined
@@ -165,14 +165,17 @@ export function parseSafePattern(pattern: string): SafePattern | undefined {
       if (i >= pattern.length) return undefined
       alternatives.push(pattern.slice(start, i))
       i++
+      const optional = pattern[i] === '?'
+      if (optional) i++
+      const expanded = optional ? [...alternatives, ''] : alternatives
       if (
         alternatives.length > MAX_BRANCHES ||
         alternatives.some(value => !value || !parseLinearPattern(value)) ||
         ['?', '*', '+', '{'].includes(pattern[i]) ||
-        branches.length * alternatives.length > MAX_BRANCHES
+        branches.length * expanded.length > MAX_BRANCHES
       )
         return undefined
-      branches = branches.flatMap(branch => alternatives.map(value => branch + value))
+      branches = branches.flatMap(branch => expanded.map(value => branch + value))
     } else {
       branches = branches.map(branch => branch + char)
       i++
@@ -221,11 +224,13 @@ export function generateSafePattern(
   if (!Number.isInteger(minLength) || !Number.isInteger(maxLength) || minLength < 0)
     return undefined
   maxLength = Math.min(maxLength, MAX_EXAMPLE_LENGTH)
+  let empty: string | undefined
   for (const tokens of pattern) {
-    const candidate = generateTokens(tokens, minLength, maxLength)
+    const candidate = generateTokens(tokens, Math.max(minLength, 1), maxLength)
     if (candidate !== undefined) return candidate
+    if (minLength === 0 && maxLength >= 0 && matchesTokens(tokens, '')) empty = ''
   }
-  return undefined
+  return empty
 }
 
 function generateTokens(tokens: Token[], minLength: number, maxLength: number): string | undefined {

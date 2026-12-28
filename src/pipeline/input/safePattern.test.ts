@@ -74,3 +74,22 @@ it('honors length limits when generating candidates', () => {
   expect(generateSafePattern(tokens, 4097, 4096)).toBeUndefined()
   expect(generateSafePattern(parseSafePattern('^a{3}$')!, 0, 2)).toBeUndefined()
 })
+
+it.each([
+  ['^(\\+1)?\\d{10}$', '+10000000000'],
+  ['^(?:EUR|USD)?[0-9]{2}$', 'EUR00'],
+  ['^.*$', 'A'],
+  ['^a?$', 'a'],
+  ['^a{0}$', '']
+])('prefers a bounded nonempty example when possible for %s', (pattern, expected) => {
+  const tokens = parseSafePattern(pattern)
+  expect(tokens).toBeDefined()
+  const value = generateSafePattern(tokens!, 0, MAX_EXAMPLE_LENGTH)
+  expect(value).toBe(expected)
+  expect(matchesSafePattern(tokens!, value!)).toBe(true)
+})
+
+it.each(['^(a+)?+$', '^(a(b))?$', '^(a)\\1$', '^(?=a)?a$', '^(a){1,2}$'])(
+  'rejects unsafe quantified groups %s',
+  pattern => expect(parseSafePattern(pattern)).toBeUndefined()
+)
