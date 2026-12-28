@@ -1,4 +1,5 @@
 import Ajv from 'ajv'
+import Ajv2020 from 'ajv/dist/2020'
 import { embedRefDefinitions } from './embedRefDefinitions'
 import { withAdditionalProperties } from './jsonSchemaAdditionalProperties'
 
@@ -86,4 +87,99 @@ it('keeps referenced alternatives open at the current scope', () => {
   expect(validate({ label: 'root', id: 'a', child: { id: 'b' } })).toBe(true)
   expect(validate({ label: 'root', id: 'a', child: { id: 'b', extra: 1 } })).toBe(false)
   expect(validate({ label: 'root', id: 1 })).toBe(false)
+})
+
+it.each(['oneOf', 'anyOf'])('allows declared %s fields and rejects unknown fields', keyword => {
+  const validate = validator({
+    type: 'object',
+    properties: { id: { type: 'string' }, kind: { type: 'string' } },
+    [keyword]: [
+      { properties: { kind: { const: 'x' }, a: { type: 'string' } }, required: ['kind', 'a'] },
+      { properties: { kind: { const: 'y' }, b: { type: 'number' } }, required: ['kind', 'b'] }
+    ]
+  })
+  expect(validate({ id: '1', kind: 'x', a: 'value' })).toBe(true)
+  expect(validate({ id: '1', kind: 'y', b: 2 })).toBe(true)
+  expect(validate({ id: '1', kind: 'x', a: 'value', extra: 1 })).toBe(false)
+  expect(validate({ id: '1', kind: 'x', a: 2 })).toBe(false)
+})
+
+it('preserves the meaning of if and not predicates, including referenced nested schemas', () => {
+  const schema = {
+    type: 'object',
+    properties: { id: { type: 'string' }, data: { $ref: '#/components/schemas/Node' } },
+    if: { properties: { data: { $ref: '#/components/schemas/Node' } }, required: ['data'] },
+    then: { required: ['id'] },
+    not: {
+      properties: { data: { properties: { id: { const: 'forbidden' } }, required: ['id'] } },
+      required: ['data']
+    }
+  }
+  const embedded = embedRefDefinitions(schema, document)
+  const validate = new Ajv({ strict: false }).compile(
+    withAdditionalProperties(embedded.schema, false)
+  )
+  expect(validate({ id: 'ok', data: { id: 'safe' } })).toBe(true)
+  expect(validate({ data: { id: 'safe' } })).toBe(false)
+  expect(validate({ id: 'ok', data: { id: 'forbidden' } })).toBe(false)
+  expect(validate({ id: 'ok', data: { id: 'safe', extra: 1 } })).toBe(false)
+})
+
+it('does not strengthen predicates under not or if', () => {
+  const validate = validator({
+    type: 'object',
+    properties: { data: { type: 'object' }, id: { type: 'string' } },
+    if: { properties: { data: { $ref: '#/components/schemas/Node' } }, required: ['data'] },
+    then: { required: ['id'] },
+    not: {
+      properties: { data: { properties: { flag: { const: true } }, required: ['flag'] } },
+      required: ['data']
+    }
+  })
+  expect(validate({ data: { id: 'a', extra: 1 } })).toBe(false)
+  expect(validate({ id: 'x', data: { id: 'a', extra: 1 } })).toBe(true)
+  expect(validate({ id: 'x', data: { flag: true, extra: 1 } })).toBe(false)
+})
+
+it('preserves shared nested objects extended by conditional branches', () => {
+  const validate = validator({
+    type: 'object',
+    properties: {
+      kind: { type: 'string' },
+      data: { type: 'object', properties: { id: { type: 'string' } } }
+    },
+    if: { properties: { kind: { const: 'x' } }, required: ['kind'] },
+    then: { properties: { data: { properties: { a: { type: 'number' } }, required: ['a'] } } }
+  })
+  expect(validate({ kind: 'x', data: { id: 'id', a: 1 } })).toBe(true)
+  expect(validate({ kind: 'x', data: { id: 'id', a: 'bad' } })).toBe(false)
+})
+
+it('collects dependent schema fields without closing the dependency itself', () => {
+  const schema = {
+    type: 'object',
+    properties: { id: { type: 'string' }, trigger: { type: 'boolean' } },
+    dependentSchemas: {
+      trigger: { properties: { detail: { type: 'string' } }, required: ['detail'] }
+    }
+  }
+  const validate = new Ajv2020({ strict: false }).compile(withAdditionalProperties(schema, false))
+  expect(validate({ id: 'a', trigger: true, detail: 'ok' })).toBe(true)
+  expect(validate({ id: 'a', trigger: true })).toBe(false)
+  expect(validate({ id: 'a', trigger: true, detail: 'ok', extra: 1 })).toBe(false)
+})
+
+it('keeps required-only schemas free-form', () => {
+  const validate = validator({ type: 'object', required: ['id'] })
+  expect(validate({ id: 'a', other: 1 })).toBe(true)
+})
+
+it('does not close a free-form object just because a predicate has properties', () => {
+  const validate = validator({
+    type: 'object',
+    if: { properties: { kind: { const: 'x' } }, required: ['kind'] },
+    then: { required: ['id'] }
+  })
+  expect(validate({ kind: 'x', id: 'a', other: 1 })).toBe(true)
+  expect(validate({ kind: 'x' })).toBe(false)
 })

@@ -29,29 +29,85 @@ const schemaValues = new Set([
   'contentSchema'
 ])
 
-// Close each object at the scope where all of its allOf properties are visible.
-// A reference used as an allOf member needs an open copy at that scope. Its
-// nested properties still refer to the normal, closed definitions.
+// Close objects where their declared properties are visible. Composition
+// members stay open at the current scope, while predicates retain their
+// original meaning. Nested response objects are still checked.
 function closeObjects<T>(source: T): T {
   if (!isSchema(source)) return source
   const root = source
   const openRefs = new Map<string, string>()
-  const pending: { target: unknown; name: string }[] = []
+  const rawRefs = new Map<string, string>()
+  const pending: { target: unknown; name: string; raw: boolean }[] = []
   const definitions = isSchema(root.definitions) ? root.definitions : {}
   const taken = new Set(Object.keys(definitions))
 
-  const openReference = (ref: string): string => {
+  const shared = new WeakSet<Schema>()
+
+  // Several composition members can constrain the same property. Keep
+  // overlapping scopes open so independent constraints do not reject each
+  // other's fields. This also applies through references.
+  const ids = new WeakMap<Schema, number>()
+  const visitedGroups = new Set<string>()
+  let nextId = 0
+  const inspectGroup = (group: Schema[]): void => {
+    const id = (node: Schema): number => {
+      if (!ids.has(node)) ids.set(node, nextId++)
+      return ids.get(node)!
+    }
+    const key = [...new Set(group.map(id))].sort((a, b) => a - b).join(',')
+    if (visitedGroups.has(key)) return
+    visitedGroups.add(key)
+    const seen = new Set<Schema>()
+    const children = new Map<string, Set<Schema>>()
+    const visit = (part: unknown): void => {
+      if (!isSchema(part) || seen.has(part)) return
+      seen.add(part)
+      if (isSchema(part.properties))
+        for (const [name, child] of Object.entries(part.properties)) {
+          if (!isSchema(child)) continue
+          const entries = children.get(name) || new Set<Schema>()
+          entries.add(child)
+          children.set(name, entries)
+        }
+      if (typeof part.$ref === 'string') visit(resolvePointer(root, part.$ref))
+      for (const keyword of ['allOf', 'oneOf', 'anyOf'])
+        if (Array.isArray(part[keyword])) part[keyword].forEach(visit)
+      for (const keyword of ['then', 'else']) visit(part[keyword])
+      for (const keyword of ['dependentSchemas', 'dependencies'])
+        if (isSchema(part[keyword])) Object.values(part[keyword]).forEach(visit)
+    }
+    group.forEach(visit)
+    for (const entries of children.values()) {
+      if (entries.size > 1) entries.forEach(child => shared.add(child))
+      inspectGroup([...entries])
+    }
+    for (const part of seen) {
+      for (const keyword of ['items', 'additionalProperties', 'contains'])
+        if (isSchema(part[keyword])) inspectGroup([part[keyword]])
+      for (const keyword of ['patternProperties', 'definitions', '$defs'])
+        if (isSchema(part[keyword]))
+          for (const child of Object.values(part[keyword]))
+            if (isSchema(child)) inspectGroup([child])
+      if (Array.isArray(part.prefixItems))
+        for (const child of part.prefixItems) if (isSchema(child)) inspectGroup([child])
+    }
+  }
+  inspectGroup([root])
+
+  const reference = (ref: string, raw: boolean): string => {
     const target = resolvePointer(root, ref)
     if (!isSchema(target)) return ref
-    const existing = openRefs.get(ref)
+    const refs = raw ? rawRefs : openRefs
+    const existing = refs.get(ref)
     if (existing) return existing
-    let index = openRefs.size
-    let name = `__portman_open_${index}`
-    while (taken.has(name)) name = `__portman_open_${++index}`
+    let index = refs.size
+    const prefix = raw ? '__portman_original_' : '__portman_open_'
+    let name = `${prefix}${index}`
+    while (taken.has(name)) name = `${prefix}${++index}`
     taken.add(name)
     const pointer = `#/definitions/${name}`
-    openRefs.set(ref, pointer)
-    pending.push({ target, name })
+    refs.set(ref, pointer)
+    pending.push({ target, name, raw })
     return pointer
   }
 
@@ -62,59 +118,71 @@ function closeObjects<T>(source: T): T {
     properties: Set<string>
     patterns: Set<string>
     map: boolean
-    conditional: boolean
+    hasDeclarations: boolean
   } => {
     const properties = new Set<string>()
     const patterns = new Set<string>()
     let map = false
-    let conditional = false
-    const visit = (part: unknown): void => {
-      if (!isSchema(part) || seen.has(part)) return
-      seen.add(part)
-      if (isSchema(part.properties))
+    let hasDeclarations = false
+    const predicates = new Set<Schema>()
+    const visit = (part: unknown, predicate = false): void => {
+      const visited = predicate ? predicates : seen
+      if (!isSchema(part) || visited.has(part)) return
+      visited.add(part)
+      if (isSchema(part.properties)) {
+        if (!predicate && Object.keys(part.properties).length) hasDeclarations = true
         Object.keys(part.properties).forEach(key => properties.add(key))
-      if (isSchema(part.patternProperties))
+      }
+      if (isSchema(part.patternProperties)) {
+        if (!predicate && Object.keys(part.patternProperties).length) hasDeclarations = true
         Object.keys(part.patternProperties).forEach(key => patterns.add(key))
-      if (isSchema(part.additionalProperties)) map = true
-      // These schemas apply to the same instance, but their properties can
-      // depend on which branch matches. Closing a static list can reject
-      // valid responses. Leave this scope open and still close child objects.
-      if (
-        ['oneOf', 'anyOf', 'if', 'then', 'else', 'not', 'dependentSchemas'].some(
-          key => part[key] !== undefined
-        ) ||
-        (isSchema(part.dependencies) && Object.values(part.dependencies).some(isSchema))
-      )
-        conditional = true
-      if (typeof part.$ref === 'string') visit(resolvePointer(root, part.$ref))
-      if (Array.isArray(part.allOf)) part.allOf.forEach(visit)
+      }
+      if (!predicate && isSchema(part.additionalProperties)) map = true
+      // Collect the union of possible fields. Conditions and negations
+      // must not be tightened as part of strict validation.
+      if (Array.isArray(part.required))
+        for (const key of part.required) if (typeof key === 'string') properties.add(key)
+      if (typeof part.$ref === 'string') visit(resolvePointer(root, part.$ref), predicate)
+      for (const key of ['allOf', 'oneOf', 'anyOf'])
+        if (Array.isArray(part[key])) part[key].forEach(child => visit(child, predicate))
+      visit(part.if, true)
+      for (const key of ['then', 'else']) visit(part[key], predicate)
+      for (const key of ['dependentSchemas', 'dependencies'])
+        if (isSchema(part[key])) Object.values(part[key]).forEach(child => visit(child, predicate))
     }
     visit(node)
-    return { properties, patterns, map, conditional }
+    return { properties, patterns, map, hasDeclarations }
   }
 
-  const transform = (node: unknown, open = false): unknown => {
+  const transform = (node: unknown, open = false, raw = false): unknown => {
     if (!isSchema(node)) return node
+    open ||= shared.has(node)
     const out: Schema = { ...node }
     for (const [key, value] of Object.entries(node)) {
-      if (key === '$ref' && open && typeof value === 'string') {
-        out[key] = openReference(value)
+      if (key === '$ref' && (open || raw) && typeof value === 'string') {
+        out[key] = reference(value, raw)
       } else if (schemaMaps.has(key) && isSchema(value)) {
         out[key] = Object.fromEntries(
           Object.entries(value).map(([name, child]) => [
             name,
-            transform(child, key === 'dependentSchemas')
+            transform(child, key === 'dependentSchemas', raw)
           ])
         )
       } else if ((schemaArrays.has(key) || key === 'items') && Array.isArray(value)) {
-        out[key] = value.map(child => transform(child, ['allOf', 'oneOf', 'anyOf'].includes(key)))
+        out[key] = value.map(child =>
+          transform(child, ['allOf', 'oneOf', 'anyOf'].includes(key), raw)
+        )
       } else if (schemaValues.has(key)) {
-        out[key] = transform(value, ['if', 'then', 'else', 'not'].includes(key))
+        out[key] = transform(
+          value,
+          ['if', 'then', 'else', 'not'].includes(key),
+          raw || ['if', 'not'].includes(key)
+        )
       } else if (key === 'dependencies' && isSchema(value)) {
         out[key] = Object.fromEntries(
           Object.entries(value).map(([name, child]) => [
             name,
-            Array.isArray(child) ? child : transform(child, true)
+            Array.isArray(child) ? child : transform(child, true, raw)
           ])
         )
       }
@@ -122,14 +190,9 @@ function closeObjects<T>(source: T): T {
 
     // Draft 7 validators ignore siblings of $ref. Its target is transformed
     // separately, or as an open copy when the reference is an allOf member.
-    if (open || typeof node.$ref === 'string') return out
+    if (open || raw || typeof node.$ref === 'string') return out
     const declared = scope(node)
-    if (
-      declared.map ||
-      declared.conditional ||
-      (!declared.properties.size && !declared.patterns.size)
-    )
-      return out
+    if (declared.map || !declared.hasDeclarations) return out
 
     const properties = isSchema(out.properties) ? { ...out.properties } : {}
     for (const name of declared.properties)
@@ -161,8 +224,8 @@ function closeObjects<T>(source: T): T {
   if (pending.length) {
     const copies: Schema = {}
     while (pending.length) {
-      const { target, name } = pending.shift()!
-      copies[name] = transform(target, true)
+      const { target, name, raw } = pending.shift()!
+      copies[name] = transform(target, true, raw)
     }
     result.definitions = { ...(isSchema(result.definitions) ? result.definitions : {}), ...copies }
   }
