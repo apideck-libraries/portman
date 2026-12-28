@@ -58,6 +58,19 @@ function brunoRequestUrl(url: string, params: any[] = []): string {
   return base + (search ? '?' + search : '') + hash
 }
 
+// Both Bruno layouts must use the same request URLs and encoding settings.
+function prepareBrunoRequests(items: any[] = []): void {
+  for (const item of items) {
+    if (item.type === 'folder') prepareBrunoRequests(item.items)
+    if (item.type !== 'http-request') continue
+    const request = item.request
+    request.url = brunoRequestUrl(request.url, request.params)
+    if (/\}\}:/.test(request.url.split(/[?#]/)[0])) {
+      item.settings = { ...item.settings, encodeUrl: false }
+    }
+  }
+}
+
 // Bruno only resolves :name when it occupies a complete path segment.
 // Use request variables for embedded parameters, retaining their values for
 // editing in Bruno. Whole-segment parameters can use Bruno's path parameters.
@@ -177,19 +190,8 @@ export class BrunoPlugin implements OutputPlugin {
     combineScripts(collection)
     // Keep Bruno-specific models and serializers inside this adapter.
     const converted = bruno.openCollectionToBruno(collection)
+    prepareBrunoRequests(converted.items)
     if (options.format === 'bruno-json') {
-      const prepare = (items: any[] = []): void => {
-        for (const item of items) {
-          if (item.type === 'folder') prepare(item.items)
-          if (item.type !== 'http-request') continue
-          const request = item.request
-          request.url = brunoRequestUrl(request.url, request.params)
-          if (/\}\}:/.test(request.url.split(/[?#]/)[0])) {
-            item.settings = { ...item.settings, encodeUrl: false }
-          }
-        }
-      }
-      prepare(converted.items)
       for (const environment of converted.environments || []) {
         for (const variable of environment.variables || []) {
           if (variable.secret) variable.value = ''
@@ -250,7 +252,7 @@ export class BrunoPlugin implements OutputPlugin {
               ].includes(request.method)
                 ? request.method.toLowerCase()
                 : request.method,
-              url: brunoRequestUrl(request.url, request.params),
+              url: request.url,
               auth: request.auth?.mode || 'none',
               body: request.body?.mode || 'none'
             },
@@ -262,10 +264,7 @@ export class BrunoPlugin implements OutputPlugin {
             vars: request.vars,
             assertions: request.assertions,
             tests: request.tests,
-            // Bruno otherwise percent-encodes literal colons in path suffixes.
-            settings: /\}\}:/.test(request.url.split(/[?#]/)[0])
-              ? { ...item.settings, encodeUrl: false }
-              : item.settings || {},
+            settings: item.settings || {},
             docs: request.docs
           })
         } else throw new Error('Unsupported Bruno item: ' + item.type)
