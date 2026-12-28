@@ -17,4 +17,14 @@ From the repository root, regenerate the Postman collection.
 portman --cliOptionsFile examples/openapi-3.2/portman-cli-options.json
 ```
 
+To generate the Bruno collection, use the same options with a directory output.
+The destination must be absent or empty.
+
+```sh
+portman --cliOptionsFile examples/openapi-3.2/portman-cli-options.json \
+  --format bruno --output examples/openapi-3.2/scalar-galaxy.bruno
+```
+
+Open `scalar-galaxy.bruno` as a collection in Bruno.
+
 The API is fictional. Its server is not intended for live test execution.

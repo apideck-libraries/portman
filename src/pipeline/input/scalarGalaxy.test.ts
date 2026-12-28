@@ -1,7 +1,9 @@
 import os from 'os'
 import path from 'path'
+import { readFileSync, readdirSync } from 'fs'
 import fs from '../../utils/filesystem'
 import { Portman } from '../../Portman'
+import type { BrunoArtifact } from '../generators/bruno'
 
 it('converts the Scalar Galaxy 3.2 example with QUERY and COPY', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'portman-scalar-'))
@@ -10,11 +12,13 @@ it('converts the Scalar Galaxy 3.2 example with QUERY and COPY', async () => {
   const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
   let portman: Portman | undefined
   try {
+    const cliOptions = await fs.readJson(path.join(example, 'portman-cli-options.json'))
     const source = path.join(example, 'scalar-galaxy.openapi.yml')
     const output = path.join(directory, 'collection.json')
     portman = new Portman({
       oaLocal: source,
-      portmanConfigPath: path.join(example, 'portman-config.json'),
+      portmanConfigPath: path.resolve(cliOptions.portmanConfigFile),
+      postmanConfigPath: path.resolve('postman-config.default.json'),
       ignoreCircularRefs: true,
       output
     })
@@ -41,6 +45,19 @@ it('converts the Scalar Galaxy 3.2 example with QUERY and COPY', async () => {
         }))
         .sort((a, b) => a.name.localeCompare(b.name) || a.method.localeCompare(b.method))
     expect(summarize(collection.item)).toEqual(summarize(checkedIn.item))
+    const bruno = portman.export({ format: 'bruno' }).data as BrunoArtifact
+    const brunoDirectory = path.join(example, 'scalar-galaxy.bruno')
+    const listFiles = (directory: string, prefix = ''): string[] =>
+      readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+        const relative = prefix + entry.name
+        return entry.isDirectory()
+          ? listFiles(path.join(directory, entry.name), relative + '/')
+          : [relative]
+      })
+    expect(listFiles(brunoDirectory).sort()).toEqual(Object.keys(bruno.files).sort())
+    for (const [file, content] of Object.entries(bruno.files)) {
+      expect(readFileSync(path.join(brunoDirectory, file), 'utf8')).toBe(content)
+    }
   } finally {
     if (portman?.portmanTmpRoot) await fs.remove(portman.portmanTmpRoot)
     log.mockRestore()

@@ -1,0 +1,53 @@
+meta {
+  name: Get a planet
+  type: http
+  seq: 4
+  tags: [
+    Planets
+  ]
+}
+
+get {
+  url: {{baseUrl}}/planets/:planetId
+  body: none
+  auth: none
+}
+
+params:path {
+  @description('(Required) The ID of the planet to get')
+  planetId: 1
+}
+
+headers {
+  Accept: application/json
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setVar('deletePlanet_planetId', $request.path.planetId);
+  }
+}
+
+tests {
+  // [GET]::/planets/:planetId - Status code is 2xx
+  test("[GET]::/planets/:planetId - Status code is 2xx", function () {
+  expect(res.getStatus()).to.be.within(200, 299);
+  });
+  // [GET]::/planets/:planetId - Content-Type is application/json
+  test("[GET]::/planets/:planetId - Content-Type is application/json", function () {
+  const value = res.getHeader("Content-Type");
+  expect(value).to.include("application/json");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+}
+
+docs {
+  You'll better learn a little bit more about the planets. It might come in handy once space travel is available for everyone.
+}

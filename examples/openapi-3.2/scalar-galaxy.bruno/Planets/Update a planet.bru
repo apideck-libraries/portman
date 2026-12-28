@@ -1,0 +1,119 @@
+meta {
+  name: Update a planet
+  type: http
+  seq: 6
+  tags: [
+    Planets
+  ]
+}
+
+put {
+  url: {{baseUrl}}/planets/:planetId
+  body: json
+  auth: bearer
+}
+
+params:path {
+  @description('(Required) The ID of the planet to get')
+  planetId: 1
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{bearerToken}}
+}
+
+body:json {
+  {
+    "name": "",
+    "description": "",
+    "type": "terrestrial",
+    "habitabilityIndex": 0,
+    "physicalProperties": {
+      "mass": 0,
+      "radius": 0,
+      "gravity": 0,
+      "temperature": {
+        "min": 0,
+        "max": 0,
+        "average": 0
+      }
+    },
+    "atmosphere": [
+      {
+        "compound": "",
+        "percentage": 0
+      },
+      {
+        "compound": "",
+        "percentage": 0
+      }
+    ],
+    "discoveredAt": "",
+    "image": "",
+    "satellites": [
+      {
+        "name": "",
+        "description": "",
+        "diameter": 0,
+        "type": "moon",
+        "orbit": {
+          "planet": "",
+          "orbitalPeriod": 0,
+          "distance": 0
+        }
+      },
+      {
+        "name": "",
+        "description": "",
+        "diameter": 0,
+        "type": "moon",
+        "orbit": {
+          "planet": "",
+          "orbitalPeriod": 0,
+          "distance": 0
+        }
+      }
+    ],
+    "creator": {
+      "name": ""
+    },
+    "tags": [],
+    "successCallbackUrl": "",
+    "failureCallbackUrl": ""
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setVar('getPlanet_planetId', res.body.id);
+  }
+}
+
+tests {
+  // [PUT]::/planets/:planetId - Status code is 2xx
+  test("[PUT]::/planets/:planetId - Status code is 2xx", function () {
+  expect(res.getStatus()).to.be.within(200, 299);
+  });
+  // [PUT]::/planets/:planetId - Content-Type is application/json
+  test("[PUT]::/planets/:planetId - Content-Type is application/json", function () {
+  const value = res.getHeader("Content-Type");
+  expect(value).to.include("application/json");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+}
+
+docs {
+  Sometimes you make mistakes, that's fine. No worries, you can update all planets.
+}

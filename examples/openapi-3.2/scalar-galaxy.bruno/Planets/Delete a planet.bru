@@ -1,0 +1,46 @@
+meta {
+  name: Delete a planet
+  type: http
+  seq: 7
+  tags: [
+    Planets
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/planets/:planetId
+  body: none
+  auth: bearer
+}
+
+params:path {
+  @description('(Required) The ID of the planet to get')
+  planetId: 1
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{bearerToken}}
+}
+
+tests {
+  // [DELETE]::/planets/:planetId - Status code is 2xx
+  test("[DELETE]::/planets/:planetId - Status code is 2xx", function () {
+  expect(res.getStatus()).to.be.within(200, 299);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+}
+
+docs {
+  This endpoint was used to delete planets. Unfortunately, that caused a lot of trouble for planets with life. So, this endpoint is now deprecated and should not be used anymore.
+}
