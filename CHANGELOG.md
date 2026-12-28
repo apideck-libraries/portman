@@ -1,6 +1,10 @@
 ## [Unreleased]
 
-- feat: Add `--requireChecks` option to enforce required contract tests for every operation
+- feat: Add `--requireChecks` option to fail when an operation has no contract test for a required check
+- feat: Security regression test example mapped to the OWASP API Top 10 (`examples/testsuite-security-tests`)
+- fix: Strict schema validation (`additionalProperties: false`) no longer closes free-form objects, maps and `allOf` members, which made valid responses fail
+- CLI - Add `--checkTls` option to test the base URL for post-quantum TLS key exchange (X25519MLKEM768)
+- CLI - Add `--jsonReport` option to write a machine-readable JSON report of the Newman run
 
 ## v1.35.3 - (2026-11-25)
 

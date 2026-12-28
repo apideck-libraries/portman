@@ -1,5 +1,6 @@
 import * as Either from 'fp-ts/lib/Either'
 import fs from 'fs-extra'
+import path from 'path'
 import {
   PostmanApiCollectionResult,
   PostmanApiService,
@@ -59,6 +60,7 @@ export class PostmanRepo {
   async persistCache(): Promise<void> {
     this.cache.collectionsLastUpdated = new Date().getTime()
     this.cache.workspacesLastUpdated = new Date().getTime()
+    await fs.ensureDir(path.dirname(this.cacheFile))
     await fs.writeJSON(this.cacheFile, this.cache)
   }
 
