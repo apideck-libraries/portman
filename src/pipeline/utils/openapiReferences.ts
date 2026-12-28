@@ -1,17 +1,17 @@
 import type { OpenApiDocument, OperationReference } from '../core/model'
+import { resolvePointer, resolveLocalRef } from '../../utils/jsonPointer'
 
-// Local JSON Pointer references are resolved one step at a time. Callers own
-// reference chaining and cycle detection.
+// Single-step lookup is useful when walking recursive schemas.
 export function resolveRef<T = unknown>(document: unknown, ref: string): T | undefined {
-  if (ref === '#') return document as T
-  if (!ref.startsWith('#/')) return undefined
-  return ref
-    .slice(2)
-    .split('/')
-    .reduce<unknown>((value, part) => {
-      if (value === null || typeof value !== 'object') return undefined
-      return (value as Record<string, unknown>)[part.replace(/~1/g, '/').replace(/~0/g, '~')]
-    }, document) as T | undefined
+  return resolvePointer(document, ref) as T | undefined
+}
+
+// Reference Objects must resolve to a value, including through aliases.
+export function resolveReference<T = any>(value: T, document: unknown): T | undefined {
+  const resolved: any = resolveLocalRef(value, document)
+  return resolved && typeof resolved === 'object' && typeof resolved.$ref === 'string'
+    ? undefined
+    : resolved
 }
 
 export interface OpenApiOperation {

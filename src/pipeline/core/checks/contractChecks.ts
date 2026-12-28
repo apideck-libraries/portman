@@ -1,7 +1,7 @@
 import { operationFor } from '../../utils/openapiReferences'
 import type { ContractTestConfig } from '../../../types'
 import { getRequestBodyExample, matchWildcard } from '../../../utils'
-import { resolveLocalRef } from '../../../utils/embedRefDefinitions'
+import { resolveReference } from '../../utils/openapiReferences'
 import { requestValue } from '../../utils/requestSchema'
 import { requestAt } from '../model'
 import type { OpenApiDocument, PortmanCollection, PortmanOperation } from '../model'
@@ -33,9 +33,11 @@ export function responseFor(
         : /^2(?:\d\d|XX)$/i.test(key)
     ) || (!code ? entries.find(([key]) => /^3\d\d$/.test(key) || key === 'default') : undefined)
   if (!entry) return undefined
-  const response: any = resolveLocalRef(entry[1], document as Record<string, unknown> | undefined)
-  if (response.$ref)
-    throw new Error('Dereference OpenAPI response references before enrichment: ' + response.$ref)
+  const response: any = resolveReference(entry[1], document)
+  if (!response)
+    throw new Error(
+      'Dereference OpenAPI response references before enrichment: ' + (entry[1] as any)?.$ref
+    )
   const produces =
     operation?.produces || (document as any)?.produces || Object.keys(response.examples || {})
   const content =

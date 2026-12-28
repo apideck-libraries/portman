@@ -1,17 +1,10 @@
-import { resolveRef } from '../utils/openapiReferences'
+import { resolveReference as resolve } from '../utils/openapiReferences'
 import { STATUS_CODES } from 'http'
 import type { HttpRequest, HttpRequestExample } from '../core/openCollectionTypes'
 import { clone, SavedResponse } from '../core/model'
 import { parseJsonTemplate } from '../utils/jsonTemplates'
 import { orderRequiredFirst, responseValue } from '../utils/requestSchema'
 import { expandGeneratedArrays, schemaExample } from './schemaExamples'
-
-function resolve(value: any, document: any): any {
-  for (let depth = 0; value?.$ref?.startsWith('#/') && depth < 100; depth++) {
-    value = resolveRef<any>(document, value.$ref)
-  }
-  return value
-}
 
 // The upstream converter does not retain the response key of range and default responses.
 function responseCode(example: HttpRequestExample, responses: any, document: any) {
@@ -96,7 +89,7 @@ export function completeResponseExamples(
       }
     }
     for (const [name, input] of Object.entries(response?.headers || {})) {
-      const header = resolve(input, document)
+      const header = resolve<any>(input, document)
       const schema = resolve(header?.schema, document)
       const value = header?.example ?? schema?.example ?? schema?.default
       if (!header?.required || value === undefined) continue

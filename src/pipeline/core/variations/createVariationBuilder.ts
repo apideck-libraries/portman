@@ -1,4 +1,4 @@
-import { operationFor } from '../../utils/openapiReferences'
+import { operationFor, resolveReference } from '../../utils/openapiReferences'
 import type { PortmanConfig, VariationConfig } from '../../../types'
 import { matchWildcard } from '../../../utils'
 import { clone, requestAt, stableId } from '../model'
@@ -175,10 +175,9 @@ export function createVariationBuilder(
     const selectedCodes = codes.length ? codes : [code]
     for (const selectedRequest of requestMatches.length ? requestMatches : [request]) {
       for (const selectedCode of selectedCodes) {
+        const selectedResponse = resolveReference<any>(responses[selectedCode], document)
         const types = media?.includes('*')
-          ? Object.keys(responses[selectedCode]?.content || {}).filter(type =>
-              matchWildcard(type, media)
-            )
+          ? Object.keys(selectedResponse?.content || {}).filter(type => matchWildcard(type, media))
           : []
         const selectedTypes = types.length ? types : [media]
         for (const selectedType of selectedTypes) {

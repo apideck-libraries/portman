@@ -1,4 +1,4 @@
-import { operationFor, resolveRef } from '../utils/openapiReferences'
+import { operationFor, resolveReference } from '../utils/openapiReferences'
 import { requestValue, orderRequiredFirst } from '../utils/requestSchema'
 import { parseJsonTemplate } from '../utils/jsonTemplates'
 import { expandGeneratedArrays } from './schemaExamples'
@@ -14,9 +14,7 @@ function responseMediaType(responses: Record<string, any>, document: unknown): s
     ...entries.filter(([code]) => !/^2(?:\d\d|XX)$/i.test(code) && code !== 'default')
   ]
   for (const [, input] of ordered) {
-    let response: any = input
-    for (let depth = 0; response?.$ref?.startsWith('#/') && depth < 100; depth++)
-      response = resolveRef(document, response.$ref)
+    const response = resolveReference<any>(input, document)
     const media = Object.keys(response?.content || {})[0]
     if (media) return media
   }
@@ -79,7 +77,7 @@ export function completeRequest(
     (http.body.type === 'form-urlencoded' || http.body.type === 'multipart-form')
   ) {
     let schema = requestSchema?.schema
-    if (schema?.$ref?.startsWith('#/')) schema = resolveRef<any>(doc, schema.$ref)
+    if (schema?.$ref) schema = resolveReference(schema, doc)
     if (schema?.properties) {
       const required = new Set(schema.required || [])
       for (const entry of http.body.data) {
@@ -94,8 +92,7 @@ export function completeRequest(
       http.headers.push({ name, value })
   }
   const resolveParameter = (parameter: any): any => {
-    if (!parameter?.$ref?.startsWith('#/')) return parameter
-    return resolveRef<any>(doc, parameter.$ref)
+    return resolveReference(parameter, doc)
   }
   const parameters = [...(pathItem.parameters || []), ...(operation.parameters || [])]
     .map(resolveParameter)

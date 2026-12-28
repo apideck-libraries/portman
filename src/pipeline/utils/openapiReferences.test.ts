@@ -1,4 +1,4 @@
-import { operationFor, resolveRef } from './openapiReferences'
+import { operationFor, resolveRef, resolveReference } from './openapiReferences'
 import type { OpenApiDocument } from '../core/model'
 
 const document = {
@@ -18,6 +18,24 @@ it('resolves local JSON Pointers one step at a time', () => {
   })
   expect(resolveRef(document, '#/missing')).toBeUndefined()
   expect(resolveRef(document, 'other.yaml#/schema')).toBeUndefined()
+})
+
+it('decodes pointer names and safely resolves aliases and cycles', () => {
+  const doc = {
+    components: {
+      schemas: {
+        'Foo Bar': { type: 'string' },
+        alias: { $ref: '#/components/schemas/Foo%20Bar' },
+        cycle: { $ref: '#/components/schemas/cycle' }
+      }
+    }
+  }
+  expect(resolveRef(doc, '#/components/schemas/Foo%20Bar')).toEqual({ type: 'string' })
+  expect(resolveReference({ $ref: '#/components/schemas/alias' }, doc)).toEqual({ type: 'string' })
+  expect(resolveReference({ $ref: '#/components/schemas/cycle' }, doc)).toBeUndefined()
+  expect(resolveReference({ $ref: '#/missing' }, doc)).toBeUndefined()
+  expect(resolveRef(doc, '#/bad%ZZ')).toBeUndefined()
+  expect(resolveRef(doc, '#/constructor')).toBeUndefined()
 })
 
 it('looks up operations by path and case-insensitive method', () => {
