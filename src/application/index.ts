@@ -1,5 +1,5 @@
 export * from './CollectionWriter'
-export * from './coverage'
+export * from './coverageReport'
 export * from './globals'
 export * from './IntegrationTestWriter'
 export * from './newman'
