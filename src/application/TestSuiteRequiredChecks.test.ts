@@ -48,6 +48,18 @@ describe('TestSuite.getMissingRequiredChecks', () => {
     expect(violations).toEqual([])
   })
 
+  it('should list operations that no contract test targets', () => {
+    const violations = getViolations([
+      { openApiOperation: '*::/crm/companies', statusSuccess: { enabled: true } },
+      { openApiOperation: '*::/crm/contacts', statusSuccess: { enabled: true } }
+    ])
+    const untargeted = postmanParser.mappedOperations
+      .map(({ pathRef }) => pathRef)
+      .filter(pathRef => !/\/crm\/(companies|contacts)$/.test(pathRef))
+    expect(untargeted).toContain('POST::/crm/leads')
+    expect(violations).toEqual(untargeted.map(pathRef => [pathRef, ['statusSuccess']]))
+  })
+
   it('should list the operation missing schemaValidation', () => {
     const violations = getViolations(
       [
