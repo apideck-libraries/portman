@@ -27,7 +27,7 @@ The example command ignores any existing portman configuration you may have setu
 ```ssh
 npx portman -l ./crm.openapi.yml  -c ./portman-config.crm.yml
 ```
-Since this example has no other configuration, portman will generate ./tmp/converted/crmApiContractTests.json.   You can import this into postman to view the request and the tests described in this readme.
+By default, Portman writes the collection to a unique system temporary directory, such as `<system-temp>/portman-<id>/converted/crmApiContractTests.json`. The CLI prints the actual path. Use `--output ./crmApiContractTests.json` to save it at a known location. Import the file into Postman to view the requests and tests described here.
 
 This is an example where we take the OpenAPI defined in `crm.openapi.yml`, with only 1 entity (leads) to keep the example simple and convert to Postman with all the default contract tests generated out-of-the-box.
 
@@ -117,7 +117,7 @@ In our example configuration, we instructed postman to generate the following te
 
 The result will be that portman will use the OpenAPI file (specified via the `--local` or `-l` command line option), with all request and response details, to generate a postman collection with one request for each method/endpoint combination, that will include the specified tests. When the collection is loaded into Postman you can find the specific tests in the "Tests" or "Scripts" tab for each request.
 
-For example, after importing the generated collection (in ./tmp/converted/crmApiContractTests.json by default), open the collection "CRM API - Contract Tests" and navigate the folders "Contract Tests" >> "Leads"" >> Get lead" (3rd request in folder).  
+For example, after importing the generated collection from the path printed by the CLI, open the collection "CRM API - Contract Tests" and navigate the folders "Contract Tests" >> "Leads" >> "Get lead" (3rd request in the folder).
 
 On the "Tests" or "Script tab you should see:
 
