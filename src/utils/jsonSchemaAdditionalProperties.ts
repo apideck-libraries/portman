@@ -62,10 +62,12 @@ function closeObjects<T>(source: T): T {
     properties: Set<string>
     patterns: Set<string>
     map: boolean
+    conditional: boolean
   } => {
     const properties = new Set<string>()
     const patterns = new Set<string>()
     let map = false
+    let conditional = false
     const visit = (part: unknown): void => {
       if (!isSchema(part) || seen.has(part)) return
       seen.add(part)
@@ -74,11 +76,21 @@ function closeObjects<T>(source: T): T {
       if (isSchema(part.patternProperties))
         Object.keys(part.patternProperties).forEach(key => patterns.add(key))
       if (isSchema(part.additionalProperties)) map = true
+      // These schemas apply to the same instance, but their properties can
+      // depend on which branch matches. Closing a static list can reject
+      // valid responses. Leave this scope open and still close child objects.
+      if (
+        ['oneOf', 'anyOf', 'if', 'then', 'else', 'not', 'dependentSchemas'].some(
+          key => part[key] !== undefined
+        ) ||
+        (isSchema(part.dependencies) && Object.values(part.dependencies).some(isSchema))
+      )
+        conditional = true
       if (typeof part.$ref === 'string') visit(resolvePointer(root, part.$ref))
       if (Array.isArray(part.allOf)) part.allOf.forEach(visit)
     }
     visit(node)
-    return { properties, patterns, map }
+    return { properties, patterns, map, conditional }
   }
 
   const transform = (node: unknown, open = false): unknown => {
@@ -89,17 +101,20 @@ function closeObjects<T>(source: T): T {
         out[key] = openReference(value)
       } else if (schemaMaps.has(key) && isSchema(value)) {
         out[key] = Object.fromEntries(
-          Object.entries(value).map(([name, child]) => [name, transform(child)])
+          Object.entries(value).map(([name, child]) => [
+            name,
+            transform(child, key === 'dependentSchemas')
+          ])
         )
       } else if ((schemaArrays.has(key) || key === 'items') && Array.isArray(value)) {
-        out[key] = value.map(child => transform(child, key === 'allOf'))
+        out[key] = value.map(child => transform(child, ['allOf', 'oneOf', 'anyOf'].includes(key)))
       } else if (schemaValues.has(key)) {
-        out[key] = transform(value)
+        out[key] = transform(value, ['if', 'then', 'else', 'not'].includes(key))
       } else if (key === 'dependencies' && isSchema(value)) {
         out[key] = Object.fromEntries(
           Object.entries(value).map(([name, child]) => [
             name,
-            Array.isArray(child) ? child : transform(child)
+            Array.isArray(child) ? child : transform(child, true)
           ])
         )
       }
@@ -109,7 +124,12 @@ function closeObjects<T>(source: T): T {
     // separately, or as an open copy when the reference is an allOf member.
     if (open || typeof node.$ref === 'string') return out
     const declared = scope(node)
-    if (declared.map || (!declared.properties.size && !declared.patterns.size)) return out
+    if (
+      declared.map ||
+      declared.conditional ||
+      (!declared.properties.size && !declared.patterns.size)
+    )
+      return out
 
     const properties = isSchema(out.properties) ? { ...out.properties } : {}
     for (const name of declared.properties)
