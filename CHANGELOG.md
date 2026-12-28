@@ -1,18 +1,33 @@
+## [Unreleased] v2.0.0
+
+- feat: introduce OpenCollection-based Portman pipeline
+- feat: introduce basic OpenAPI 3.2 conversion (HTTP Query, additionalOperations)
+- feat: support schema-based OpenAPI request values
+- feat: generate native Bruno collections from Portman
+- feat: export portable HTTP request files
+- feat: execute Portman requests with the native CLI runner
+- feat: expose native Portman execution reports in CLI and library
+- feat: generate deterministic request examples
+- feat: add Portman ASCII banner to native test output
+- refactor: replace node-emoji with literal characters
+- refactor: replace chalk with native ANSI colors
+- refactor: replace ora spinners with plain progress output
+- refactor: remove bundled Newman execution
+- example: add Scalar Galaxy OpenAPI 3.2 example
+
+### OpenAPI 3.2 support
+
+Querystring parameters, streaming `itemSchema` and `$self` remain unsupported. Strict Bruno export requires uppercase custom methods.
+
+### Breaking changes
+
+- Config - The retired `overwriteRequestPathIdVariables` option is rejected. Use `overwriteRequestPathVariables` with an explicit key and value.
+
 ## [Unreleased]
 
 - Security - Add an OWASP API Top 10 regression test example.
 - Schema - Preserve free-form objects, maps and `allOf` members in strict validation.
 - CLI - Store temporary artifacts under the system temp directory and the Postman cache in `.portman/cache.json`.
-- OpenCollection - Use the loaded OpenAPI servers for `--checkTls` when no base URL is provided
-- OpenCollection - Add basic OpenAPI 3.2 support for standard methods, QUERY and additional HTTP operations. Querystring parameters, streaming `itemSchema` and `$self` remain unsupported. Strict Bruno export requires uppercase custom methods.
-- OpenCollection - Report a clear error when the OpenAPI `paths` object is missing or invalid
-- Bruno - Disable redirect following by default and preserve explicit request settings
-- OpenCollection - Select an `Accept` media type from responses with content, while preserving explicit headers
-- Config - The retired `overwriteRequestPathIdVariables` option is rejected. Use `overwriteRequestPathVariables` with an explicit key and value.
-- OpenCollection - Respect configured server variables in generated environments and exports
-- Postman - Define collection variables for embedded path parameters
-- Native runner - Return redirects by default and allow opt-in redirect following
-- Newman - Document external execution with redirects disabled and failures collected by default
 - CLI - Add `--checkTls` option to test the base URL for post-quantum TLS key exchange (X25519MLKEM768)
 - CLI - Add `--jsonReport` option to write a machine-readable JSON report of the Newman run
 
