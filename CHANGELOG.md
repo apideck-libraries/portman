@@ -1,7 +1,12 @@
 ## [Unreleased]
 
-- CLI - Add `--jsonReport` option to write a machine-readable JSON report of the Newman run
 - MCP - Add the `portman-mcp` MCP server (stdio) with tools to list operations, validate and scaffold Portman configs, generate collections, run contract tests and explain failures
+- feat: Validate responses with circular `$ref`s when using `ignoreCircularRefs`, by embedding the referenced schemas as JSON schema definitions (#680)
+- fix: Generate content-type, JSON body and schema tests for responses that stay a `$ref` when `ignoreCircularRefs` is set
+- feat: Security regression test example mapped to the OWASP API Top 10 (`examples/testsuite-security-tests`)
+- fix: Strict schema validation (`additionalProperties: false`) no longer closes free-form objects, maps and `allOf` members, which made valid responses fail
+- CLI - Add `--checkTls` option to test the base URL for post-quantum TLS key exchange (X25519MLKEM768)
+- CLI - Add `--jsonReport` option to write a machine-readable JSON report of the Newman run
 
 ## v1.35.3 - (2026-11-25)
 

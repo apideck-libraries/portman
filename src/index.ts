@@ -37,6 +37,11 @@ require('dotenv').config()
       describe: 'Run Newman on newly created collection',
       type: 'boolean'
     })
+    .option('checkTls', {
+      alias: 'checkTls',
+      describe: 'Test the base URL for post-quantum TLS key exchange (X25519MLKEM768)',
+      type: 'boolean'
+    })
     .option('newmanRunOptions', {
       describe: 'JSON stringified object to pass options for configuring Newman',
       type: 'string'

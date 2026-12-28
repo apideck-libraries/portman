@@ -8,8 +8,7 @@ import { Writable } from 'stream'
  * process.exit() would kill the server. `isolate()` runs a function with:
  *  - process.exit replaced by a function that throws a PortmanExitError,
  *  - console.* captured (and mirrored to stderr), so log lines can be returned to the agent.
- * Calls are serialised, because the patches are process-global and Portman uses a shared
- * ./tmp working directory.
+ * Calls are serialised, because the patches are process-global.
  */
 
 export class PortmanExitError extends Error {
