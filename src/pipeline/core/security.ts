@@ -2,6 +2,34 @@ import type { Auth } from './openCollectionTypes'
 import type { SecurityOverwrite } from '../../types'
 import type { RuntimeAuthentication } from './model'
 
+export type NormalizedSecurity =
+  | { kind: 'remove' }
+  | { kind: 'set'; auth?: Auth; runtimeAuth?: RuntimeAuthentication }
+
+// Normalize the common configuration once. Callers apply the result at the
+// collection or request scope, where inheritance and removal differ.
+export function normalizeSecurity(
+  setting: SecurityOverwrite,
+  current?: Auth
+): NormalizedSecurity | undefined {
+  if (setting.remove) return { kind: 'remove' }
+  if (setting.bearer) return { kind: 'set', auth: { type: 'bearer', ...setting.bearer } }
+  if (setting.basic) return { kind: 'set', auth: { type: 'basic', ...setting.basic } }
+  const key = setting.apikey || setting.apiKey
+  if (key)
+    return {
+      kind: 'set',
+      auth: {
+        type: 'apikey',
+        key: key.key,
+        value: key.value,
+        placement: key.in === 'query' ? 'query' : 'header'
+      }
+    }
+  const advanced = advancedSecurity(setting, current)
+  return advanced ? { kind: 'set', ...advanced } : undefined
+}
+
 export function advancedSecurity(
   setting: SecurityOverwrite,
   current?: Auth
