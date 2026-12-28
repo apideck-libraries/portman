@@ -11,6 +11,19 @@ export interface EmbedRefDefinitionsResult {
 // Keys whose values are data, not schemas, so a "$ref" string inside them must not be followed
 const DATA_KEYS = new Set(['example', 'examples', 'enum', 'const', 'default'])
 
+// Keys whose values map arbitrary names to schemas. The names are not keywords, so a property
+// called "default" or "x-foo" is a schema like any other
+const SCHEMA_MAP_KEYS = new Set([
+  'properties',
+  'patternProperties',
+  'dependentSchemas',
+  'definitions',
+  '$defs'
+])
+
+// Vendor extensions hold arbitrary metadata, just like the data keywords
+const isDataKey = (key: string): boolean => DATA_KEYS.has(key) || key.startsWith('x-')
+
 const DEFINITIONS_KEY = 'definitions'
 
 export const resolvePointer = (doc: AnyObject, ref: string): unknown => {
@@ -107,8 +120,12 @@ export const embedRefDefinitions = (
           pending.push({ ref: value, name })
         }
         out[key] = `#/${DEFINITIONS_KEY}/${encodeURIComponent(name)}`
-      } else if (DATA_KEYS.has(key)) {
+      } else if (isDataKey(key)) {
         out[key] = value
+      } else if (SCHEMA_MAP_KEYS.has(key) && value && typeof value === 'object') {
+        out[key] = Object.fromEntries(
+          Object.entries(value).map(([name, subSchema]) => [name, rewrite(subSchema)])
+        )
       } else {
         out[key] = rewrite(value)
       }
