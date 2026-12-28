@@ -1,0 +1,41 @@
+CHANGELOG.md
+  s_2e18918ded2d38::t_3793e82eab7071 3-4
+__tests__/fixtures/circular-response-ref.yml
+  s_2e18918ded2d38::t_6c50f16d74cd93 1-36
+docs/ERRORS.md
+  s_2e18918ded2d38::t_b31144f0203a80 7,11,13,15-17,19,21
+src/Portman.ts
+  s_2e18918ded2d38::t_097784b63add8d 29,185
+src/application/TestSuite.ts
+  s_2e18918ded2d38::t_208ce9e850ad2e 42,322-326,425-426
+src/application/TestSuiteCircularRefs.test.ts
+  s_2e18918ded2d38::t_4d2ed005068ead 1,6-13,15-37,39,41,43-49
+src/application/tests/__snapshots__/testResponseJsonSchema.test.ts.snap
+  s_2e18918ded2d38::t_a1fdb52967b1d5 187-199
+src/application/tests/testResponseJsonSchema.test.ts
+  s_2e18918ded2d38::t_ad8bc3ea51a39f 71-108
+src/application/tests/testResponseJsonSchema.ts
+  s_2e18918ded2d38::t_f10b97fcf5cfaf 9,18-19,21-25,58
+src/utils/embedRefDefinitions.test.ts
+  s_2e18918ded2d38::t_6f0da8c7e98ec4 1-149
+src/utils/embedRefDefinitions.ts
+  s_2e18918ded2d38::t_cc0e9656d6427b 1-146
+src/utils/index.ts
+  s_2e18918ded2d38::t_0e77bf4f7639e0 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fdbf72d2e6d385f8fc41d38af2745ec2c000b1e2",
+  "prompts": {},
+  "sessions": {
+    "s_2e18918ded2d38": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f629cfa6-28d0-40d3-a403-4c53f7b0221b",
+        "model": "unknown"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    }
+  }
+}
