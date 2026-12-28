@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- MCP - Add the `portman-mcp` MCP server (stdio) with tools to list operations, validate and scaffold Portman configs, generate collections, run contract tests and explain failures
 - feat: Validate responses with circular `$ref`s when using `ignoreCircularRefs`, by embedding the referenced schemas as JSON schema definitions (#680)
 - fix: Generate content-type, JSON body and schema tests for responses that stay a `$ref` when `ignoreCircularRefs` is set
 - feat: Security regression test example mapped to the OWASP API Top 10 (`examples/testsuite-security-tests`)
