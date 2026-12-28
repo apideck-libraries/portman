@@ -596,9 +596,9 @@ export class Portman {
     // --- Portman - Show which OpenAPI operations have generated tests
     if (!this.options.coverageReport) return
     const { consoleLine, oasParser, pathRefByItemId } = this
-    // Map the final collection, which includes the variation and integration tests
+    // Map the collection as written to the file, after the replacements
     const { mappedOperations } = new PostmanParser({
-      collection: this.postmanParser.collection,
+      collection: new Collection(this.portmanCollection),
       oasParser
     })
     const report = getCoverageReport(oasParser.mappedOperations, mappedOperations, pathRefByItemId)

@@ -102,14 +102,18 @@ describe('formatCoverageReport', () => {
 })
 
 describe('Portman --coverageReport', () => {
-  const run = async (coverageReport?: boolean): Promise<string> => {
+  const configFile = '__tests__/fixtures/portman.coverage-report.json'
+
+  const run = async (coverageReport?: boolean, globals = {}): Promise<string> => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'portman-coverage-'))
+    const portmanConfig = path.join(dir, 'portman-config.json')
+    fs.writeJsonSync(portmanConfig, { ...fs.readJsonSync(configFile), globals })
     const log = jest.spyOn(console, 'log').mockImplementation(() => undefined)
     try {
       await new Portman({
         oaLocal: '__tests__/fixtures/coverage-report.yml',
-        portmanConfigFile: '__tests__/fixtures/portman.coverage-report.json',
-        portmanConfigPath: '__tests__/fixtures/portman.coverage-report.json',
+        portmanConfigFile: portmanConfig,
+        portmanConfigPath: portmanConfig,
         postmanConfigPath: 'postman-config.default.json',
         output: path.join(dir, 'collection.json'),
         includeTests: true,
@@ -131,6 +135,19 @@ describe('Portman --coverageReport', () => {
     expect(output).toContain('Operations with tests: 3')
     expect(output).toContain('Coverage:              60.0%')
     expect(output).toContain('Missing coverage:\n  POST /orders\n  DELETE /orders/{id}')
+  })
+
+  it('should report on the collection after the Portman replacements', async () => {
+    const output = await run(true, {
+      portmanReplacements: [
+        {
+          searchFor: 'pm.test("[GET]::/orders -',
+          replaceWith: 'pm.test.skip("[GET]::/orders -'
+        }
+      ]
+    })
+    expect(output).toContain('Operations with tests: 2')
+    expect(output).toContain('Missing coverage:\n  GET /orders\n  POST /orders')
   })
 
   it('should not show the report by default', async () => {
