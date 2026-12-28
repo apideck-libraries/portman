@@ -53,6 +53,8 @@ See the [Scalar Galaxy example](examples/openapi-3.2/readme.md) for a runnable `
 
 ## [Unreleased] v1.36.0
 
+- Require Node.js 22.13 or later for @faker-js/faker v10.
+
 - Fix wildcard response content types when a response remains a reference.
 - Schema - Validate recursive response schemas using embedded definitions with `ignoreCircularRefs`.
 - Fix contract checks for response objects that remain references after loading.
