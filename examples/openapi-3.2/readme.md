@@ -19,18 +19,16 @@ current working directory.
 
 ### CLI options
 
-[portman-cli-options.json](./portman-cli-options.json) controls the conversion.
+[portman-cli-options.yml](./portman-cli-options.yml) controls the conversion.
 
-```json
-{
-  "local": "./examples/openapi-3.2/scalar-galaxy.openapi.yml",
-  "output": "./examples/openapi-3.2/scalar-galaxy.postman.json",
-  "portmanConfigFile": "./examples/openapi-3.2/portman-openapi32-config.json",
-  "pipeline": "opencollection",
-  "ignoreCircularRefs": true,
-  "includeTests": true,
-  "syncPostman": false
-}
+```yaml
+local: ./examples/openapi-3.2/scalar-galaxy.openapi.yml
+output: ./examples/openapi-3.2/scalar-galaxy.postman.json
+portmanConfigFile: ./examples/openapi-3.2/portman-openapi32-config.yml
+pipeline: opencollection
+ignoreCircularRefs: true
+includeTests: true
+syncPostman: false
 ```
 
 - `local` selects the adapted OpenAPI document.
@@ -43,25 +41,19 @@ current working directory.
 
 ### Contract checks
 
-[portman-openapi32-config.json](./portman-openapi32-config.json) defines the
+[portman-openapi32-config.yml](./portman-openapi32-config.yml) defines the
 checks Portman adds to the requests.
 
-```json
-{
-  "version": 1.0,
-  "tests": {
-    "contractTests": [
-      {
-        "openApiOperation": "*::/planets*",
-        "statusSuccess": { "enabled": true }
-      },
-      {
-        "openApiOperation": "*::/planets*",
-        "contentType": { "enabled": true }
-      }
-    ]
-  }
-}
+```yaml
+version: 1.0
+tests:
+  contractTests:
+    - openApiOperation: "*::/planets*"
+      statusSuccess:
+        enabled: true
+    - openApiOperation: "*::/planets*"
+      contentType:
+        enabled: true
 ```
 
 `version` identifies the Portman configuration version. Each
@@ -76,14 +68,14 @@ media type in the OpenAPI definition when one is available. The example leaves
 From the repository root, regenerate the Postman collection.
 
 ```sh
-portman --cliOptionsFile examples/openapi-3.2/portman-cli-options.json
+portman --cliOptionsFile examples/openapi-3.2/portman-cli-options.yml
 ```
 
 To generate the Bruno collection, use the same options with a directory output.
 The destination must be absent or empty.
 
 ```sh
-portman --cliOptionsFile examples/openapi-3.2/portman-cli-options.json \
+portman --cliOptionsFile examples/openapi-3.2/portman-cli-options.yml \
   --format bruno --output examples/openapi-3.2/scalar-galaxy.bruno
 ```
 

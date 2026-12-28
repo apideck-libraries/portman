@@ -1,6 +1,7 @@
 import os from 'os'
 import path from 'path'
 import { readFileSync, readdirSync } from 'fs'
+import { parse } from 'yaml'
 import fs from '../../utils/filesystem'
 import { Portman } from '../../Portman'
 import type { BrunoArtifact } from '../generators/bruno'
@@ -12,7 +13,7 @@ it('converts the Scalar Galaxy 3.2 example with QUERY and COPY', async () => {
   const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
   let portman: Portman | undefined
   try {
-    const cliOptions = await fs.readJson(path.join(example, 'portman-cli-options.json'))
+    const cliOptions = parse(readFileSync(path.join(example, 'portman-cli-options.yml'), 'utf8'))
     const source = path.join(example, 'scalar-galaxy.openapi.yml')
     const output = path.join(directory, 'collection.json')
     portman = new Portman({
