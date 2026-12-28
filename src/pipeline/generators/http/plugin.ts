@@ -2,13 +2,15 @@ import { ExportOptions, ExportResult, OutputPlugin, PortmanCollection } from '..
 import { textArtifact } from '../shared/artifacts'
 import {
   bodyContentType,
+  prepareAuthentication,
+  prepareHeaders,
+  textBody,
   effectiveAuth,
   selectedBody,
   variableValueString
 } from '../../utils/requestParts'
 import { finish, newReport, unsupported } from '../shared/render'
-import { rawJsonTemplate } from '../../utils/jsonTemplates'
-import { replacePathParameter, sourcePathTemplate } from '../../utils/pathParameters'
+import { preparePathParameters } from '../../utils/pathParameters'
 import { orderedReplacements, replaceText } from '../../core/replacements'
 import { aliasRequestServers } from '../../core/servers'
 
@@ -151,7 +153,13 @@ export class HttpPlugin implements OutputPlugin {
           issue('request-settings', 'Request settings cannot be represented in portable .http', id)
         // Resolve path parameters, query values, headers and authentication
         // into the request line and headers understood by .http clients.
-        let url: string = sourcePathTemplate(http.url || '', op.source?.path)
+        let url = preparePathParameters(
+          http.url || '',
+          http.params || [],
+          op.source?.path,
+          value => value,
+          encode
+        )
         const query: { key: string; value: string; disabled?: boolean }[] = []
         for (const param of http.params || []) {
           if (param.type === 'query') {
@@ -162,40 +170,14 @@ export class HttpPlugin implements OutputPlugin {
             })
             continue
           }
-          if (param.disabled) continue
-          if (param.type === 'path') {
-            url = replacePathParameter(url, param.name, encode(param.value))
-          }
         }
-        const headers = new Map<string, { name: string; value: string }>()
-        for (const header of [...(defaults.headers || []), ...(http.headers || [])]) {
-          const key = header.name.toLowerCase()
-          if (header.disabled) headers.delete(key)
-          else headers.set(key, header)
-        }
-        const auth = effectiveAuth(http.auth, defaults.auth, op.disableAuth)
-        if (auth && auth !== 'inherit') {
-          if (auth.type === 'bearer')
-            headers.set('authorization', {
-              name: 'Authorization',
-              value: 'Bearer ' + (auth.token || '')
-            })
-          else if (
-            auth.type === 'basic' &&
-            !/\{\{/.test((auth.username || '') + (auth.password || ''))
-          )
-            headers.set('authorization', {
-              name: 'Authorization',
-              value:
-                'Basic ' +
-                Buffer.from((auth.username || '') + ':' + (auth.password || '')).toString('base64')
-            })
-          else if (auth.type === 'apikey' && auth.key) {
-            if (auth.placement === 'query')
-              query.push({ key: encode(auth.key), value: encode(auth.value || '') })
-            else headers.set(auth.key.toLowerCase(), { name: auth.key, value: auth.value || '' })
-          } else issue('authentication', 'Unsupported .http authentication: ' + auth.type, id)
-        }
+        const headers = prepareHeaders([...(defaults.headers || []), ...(http.headers || [])])
+        const auth = prepareAuthentication(effectiveAuth(http.auth, defaults.auth, op.disableAuth))
+        if (auth.header) headers.set(auth.header.name.toLowerCase(), auth.header)
+        if (auth.query)
+          query.push({ key: encode(auth.query.name), value: encode(auth.query.value) })
+        if (auth.unsupported)
+          issue('authentication', 'Unsupported .http authentication: ' + auth.unsupported, id)
         const hash = url.indexOf('#')
         const fragment = hash < 0 ? '' : url.slice(hash)
         if (hash >= 0) url = url.slice(0, hash)
@@ -228,7 +210,7 @@ export class HttpPlugin implements OutputPlugin {
         const body = selectedBody(http.body)
         let payload = ''
         if (body && ['json', 'text', 'xml', 'sparql'].includes(body.type)) {
-          payload = body.type === 'json' ? rawJsonTemplate(body.data) : body.data
+          payload = textBody(body.type, body.data)
           if (!headers.has('content-type'))
             headers.set('content-type', {
               name: 'Content-Type',

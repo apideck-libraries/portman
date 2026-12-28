@@ -1,16 +1,14 @@
 import { get } from 'lodash'
-import { rawJsonTemplate } from '../utils/jsonTemplates'
-import {
-  replacePathParameter,
-  sourcePathTemplate,
-  unresolvedPathParameter
-} from '../utils/pathParameters'
+import { preparePathParameters, unresolvedPathParameter } from '../utils/pathParameters'
 import { orderedReplacements, replaceValues } from '../core/replacements'
 import { clone, PortmanCollection, PortmanOperation, VariableAssignment } from '../core/model'
 import { AssertionResult, evaluateAssertion, NativeResponse } from './nativeAssertions'
 import { describeExecutionFailure, describeNetworkFailure } from './errorDetails'
 import {
   bodyContentType,
+  prepareAuthentication,
+  prepareHeaders,
+  textBody,
   effectiveAuth,
   selectedBody,
   variableValueString
@@ -98,15 +96,13 @@ function requestSpec(
   const method = op.source?.additional
     ? String(http.method || op.source.method)
     : String(http.method || 'GET').toUpperCase()
-  let address = interpolate(sourcePathTemplate(http.url || '', op.source?.path), variables)
-  for (const param of http.params || []) {
-    if (param.type !== 'path' || param.disabled) continue
-    const value = encodeURIComponent(interpolate(param.value, variables))
-    const placeholder = '{' + param.name + '}'
-    address = address.includes(placeholder)
-      ? address.split(placeholder).join(value)
-      : replacePathParameter(address, param.name, value)
-  }
+  const address = preparePathParameters(
+    http.url || '',
+    http.params || [],
+    op.source?.path,
+    value => interpolate(value, variables),
+    encodeURIComponent
+  )
   const unresolved = unresolvedPathParameter(
     address,
     (http.params || []).filter(param => param.type === 'path').map(param => param.name),
@@ -131,34 +127,27 @@ function requestSpec(
     }
     if (!param.disabled) url.searchParams.append(key, interpolate(param.value, variables))
   }
-  const headers = new Headers()
-  for (const header of [...(defaults.headers || []), ...(http.headers || [])]) {
-    const key = interpolate(header.name, variables)
-    if (header.disabled) headers.delete(key)
-    else headers.set(key, interpolate(header.value, variables))
-  }
-  const auth = effectiveAuth(http.auth, defaults.auth, op.disableAuth)
-  if (auth && auth !== 'inherit') {
-    if (auth.type === 'bearer')
-      headers.set('Authorization', 'Bearer ' + interpolate(auth.token || '', variables))
-    else if (auth.type === 'basic') {
-      const credentials =
-        interpolate(auth.username || '', variables) +
-        ':' +
-        interpolate(auth.password || '', variables)
-      headers.set('Authorization', 'Basic ' + Buffer.from(credentials).toString('base64'))
-    } else if (auth.type === 'apikey' && auth.key) {
-      const key = interpolate(auth.key, variables)
-      const value = interpolate(auth.value || '', variables)
-      if (auth.placement === 'query') url.searchParams.set(key, value)
-      else headers.set(key, value)
-    } else throw new ExecutionError('Unsupported native authentication: ' + auth.type)
-  }
+  const preparedHeaders = prepareHeaders(
+    [...(defaults.headers || []), ...(http.headers || [])],
+    value => interpolate(value, variables)
+  )
+  const headers = new Headers(
+    Array.from(preparedHeaders.values(), h => [h.name, h.value] as [string, string])
+  )
+  const auth = prepareAuthentication(
+    effectiveAuth(http.auth, defaults.auth, op.disableAuth),
+    value => interpolate(value, variables),
+    true
+  )
+  if (auth.unsupported)
+    throw new ExecutionError('Unsupported native authentication: ' + auth.unsupported)
+  if (auth.header) headers.set(auth.header.name, auth.header.value)
+  if (auth.query) url.searchParams.set(auth.query.name, auth.query.value)
   const bodySpec = selectedBody(http.body)
   let body: string | undefined
   let requestBody: unknown
   if (bodySpec && ['json', 'text', 'xml', 'sparql'].includes(bodySpec.type)) {
-    const template = bodySpec.type === 'json' ? rawJsonTemplate(bodySpec.data) : bodySpec.data
+    const template = textBody(bodySpec.type, bodySpec.data)
     body = interpolate(template, variables)
     try {
       requestBody = JSON.parse(body)

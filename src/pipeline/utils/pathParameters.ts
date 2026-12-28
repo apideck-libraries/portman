@@ -42,3 +42,24 @@ export function replacePathParameter(url: string, name: string, value: string): 
     .split('{' + name + '}')
     .join(value)
 }
+
+// Render the original template before substituting path parameters. Runtime
+// execution and portable exports supply their own interpolation and encoding.
+export function preparePathParameters(
+  url: string,
+  params: { type: string; name: string; value: string; disabled?: boolean }[],
+  sourcePath: string | undefined,
+  render: (value: string) => string,
+  encode: (value: string) => string
+): string {
+  let address = render(sourcePathTemplate(url, sourcePath))
+  for (const param of params) {
+    if (param.type !== 'path' || param.disabled) continue
+    const value = encode(render(param.value))
+    const placeholder = '{' + param.name + '}'
+    address = address.includes(placeholder)
+      ? address.split(placeholder).join(value)
+      : replacePathParameter(address, param.name, value)
+  }
+  return address
+}
