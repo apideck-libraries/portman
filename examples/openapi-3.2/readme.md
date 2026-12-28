@@ -82,7 +82,7 @@ portman --cliOptionsFile examples/openapi-3.2/portman-cli-options.yml \
   --format bruno --output examples/openapi-3.2/scalar-galaxy.bruno
 ```
 
-Open `scalar-galaxy.bruno` as a collection in Bruno.
+Open the generated `scalar-galaxy.bruno` directory as a collection in Bruno.
 
 For a single Bruno collection JSON file, use `bruno-json` instead.
 
@@ -97,7 +97,7 @@ Bruno generates fresh IDs on each conversion, so those IDs can change when
 you regenerate the file.
 
 The generated [Postman collection](./scalar-galaxy.postman.json) and
-[Bruno collection](./scalar-galaxy.bruno) contain the same seven requests.
+[Bruno JSON collection](./scalar-galaxy.bruno.json) contain the same seven requests.
 Inspect the test scripts on `Query planets` or `Copy a planet` to see how the
 checks are exported for each runtime. Authentication uses a bearer token
 variable, which must be supplied for an authenticated request.
