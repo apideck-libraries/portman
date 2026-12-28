@@ -1,0 +1,25 @@
+__tests__/fixtures/circular-response-ref.yml
+  s_2e18918ded2d38::t_d32082819cc09e 1-36
+src/application/TestSuiteCircularRefs.test.ts
+  s_2e18918ded2d38::t_e439d4d26a43bf 1-51
+src/utils/embedRefDefinitions.test.ts
+  s_2e18918ded2d38::t_2e54f92d6d5788 98-138
+src/utils/embedRefDefinitions.ts
+  s_2e18918ded2d38::t_0e8ce377c2b1f5 14-26,123,125-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "951774bd7ca3cb1654127a13a83a7dd9195fdc45",
+  "prompts": {},
+  "sessions": {
+    "s_2e18918ded2d38": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f629cfa6-28d0-40d3-a403-4c53f7b0221b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    }
+  }
+}
