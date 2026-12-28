@@ -93,9 +93,11 @@ function primitive(schema: any): unknown {
   const pattern = schema.pattern ? parseSafePattern(schema.pattern) : undefined
   if (schema.pattern && !pattern) return undefined
   const preferred = formats[schema.format] || 'string'
+  const generated = pattern ? generateSafePattern(pattern, min, max) : undefined
   const candidates = [
+    ...(!schema.format ? [generated] : []),
     preferred,
-    ...(pattern ? [generateSafePattern(pattern, min, max)] : []),
+    ...(schema.format ? [generated] : []),
     'value',
     'abc',
     'ABC',

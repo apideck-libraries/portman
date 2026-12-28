@@ -10,7 +10,15 @@ it.each([
   ['^\\d{2}-\\w+$', '00-A'],
   ['^[a-zA-Z0-9_-]+$', 'A'],
   ['^a?b{2,4}$', 'bb'],
-  ['^hello\\.world$', 'hello.world']
+  ['^hello\\.world$', 'hello.world'],
+  ['^(abc|def)$', 'abc'],
+  ['^\\S+@\\S+$', 'A@A'],
+  ['^[^\\s]+$', 'A'],
+  ['^.+$', 'A'],
+  ['^(?:EUR|USD)$', 'EUR'],
+  ['^\\W\\D$', '-A'],
+  ['^[^A-Z0-9]+$', 'a'],
+  ['^prefix(?:one|two)suffix$', 'prefixonesuffix']
 ])('generates a bounded candidate for %s', (pattern, expected) => {
   const tokens = parseSafePattern(pattern)
   expect(tokens).toBeDefined()
@@ -23,8 +31,16 @@ it.each([
   '^(a+)+b$',
   '^(a|aa)+$',
   '(?=a)a',
-  '^.*$',
-  '^[^a]+$',
+  '^(a(b|c))$',
+  '^(?:a|b)+$',
+  '^(a|b){2}$',
+  '^(?<=a)b$',
+  '^(a)\\1$',
+  '^(a|b)(a|b)(a|b)(a|b)(a|b)$',
+  '^(a|)$',
+  '^(a|+b)$',
+  '^(a|b)(?=c)c$',
+  '^[^a',
   '^\\1$',
   '^a{99999}$',
   '^a{4097}$',
@@ -33,6 +49,16 @@ it.each([
   'a'.repeat(129)
 ])('rejects unsupported or oversized pattern %s', pattern => {
   expect(parseSafePattern(pattern)).toBeUndefined()
+})
+
+it('matches only supported alternatives and negated classes', () => {
+  const tokens = parseSafePattern('^(?:EUR|USD)-[^\\s]+$')!
+  expect(matchesSafePattern(tokens, 'EUR-A')).toBe(true)
+  expect(matchesSafePattern(tokens, 'USD-B')).toBe(true)
+  expect(matchesSafePattern(tokens, 'GBP-A')).toBe(false)
+  expect(matchesSafePattern(tokens, 'EUR- ')).toBe(false)
+  expect(generateSafePattern(parseSafePattern('^(a|bbb)$')!, 3, 3)).toBe('bbb')
+  expect(generateSafePattern(parseSafePattern('^.+$')!, 5000, 10000)).toBeUndefined()
 })
 
 it('matches adjacent repetitions without backtracking', () => {

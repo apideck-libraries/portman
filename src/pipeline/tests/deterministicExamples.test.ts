@@ -134,3 +134,29 @@ it('skips unsafe patterns and bounds generated string examples', () => {
   expect(warnings).toHaveLength(2)
   expect(warnings.every(warning => warning.includes('provide an explicit example'))).toBe(true)
 })
+
+it('generates examples for supported alternatives and character classes', () => {
+  const patterns = ['^(abc|def)$', '^\\S+@\\S+$', '^[^\\s]+$', '^.+$', '^(?:EUR|USD)$']
+  const properties = Object.fromEntries(
+    patterns.map((pattern, index) => ['field' + index, { type: 'string', pattern }])
+  )
+  const input = {
+    paths: {
+      '/test': {
+        post: {
+          requestBody: {
+            content: { 'application/json': { schema: { type: 'object', properties } } }
+          }
+        }
+      }
+    }
+  }
+  expect(addDeterministicExamples(input)).toEqual([])
+  expect(Object.values(properties).map((schema: any) => schema.example)).toEqual([
+    'abc',
+    'A@A',
+    'A',
+    'A',
+    'EUR'
+  ])
+})
