@@ -2,12 +2,22 @@
 
 ### Portman v2
 
-- The CLI defaults to the OpenCollection pipeline. Postman remains the default output format.
-- Portman Collection stores requests, structured assertions, variable assignments and source operation references independently of the output format.
-- Export Postman, Bruno, OpenCollection or portable `.http` files through output plugins.
-- Run requests with the native Portman runner and read the CLI summary or JSON report with `--runPortman --portmanReport <path>`.
-- Library callers can access `getOpenApi()`, `getOpenCollection()` and `getPortmanCollection()`, and register custom converters and output plugins.
-- Generate deterministic request examples from schema constraints when examples are absent.
+- feat: introduce OpenCollection-based Portman pipeline
+- feat: introduce basic OpenAPI 3.2 conversion (HTTP Query, additionalOperations)
+- feat: support schema-based OpenAPI request values
+- feat: export generated output formats using plugins
+- feat: export native Bruno collections
+- feat: export portable HTTP request files
+- feat: export OpenCollection files
+- feat: execute requests with the native Portman runner
+- feat: report Portman runner results as summary or JSON report
+- feat: generate deterministic request examples
+- feat: add Portman ASCII banner to native test output
+- refactor: replace node-emoji with literal characters
+- refactor: replace chalk with native ANSI colors
+- refactor: replace ora spinners with plain progress output
+- refactor: remove bundled Newman execution
+- example: add Scalar Galaxy OpenAPI 3.2 example
 
 ### OpenAPI 3.2 support
 
@@ -29,8 +39,6 @@ See the [Scalar Galaxy example](examples/openapi-3.2/README.md) for a runnable `
 - **Export compatibility** - Unsupported generated assertions, assignments and execution settings can fail export. Review the conversion report. Use `--compatibility warn` to allow omitted assertions where supported.
 - **Runtime scripts** - Custom Postman scripts are preserved in Postman exports, produce warnings for Bruno and cannot run in the native runner.
 - **Config** - The retired `overwriteRequestPathIdVariables` option is rejected. Use `overwriteRequestPathVariables` with an explicit key and value.
-- **Output paths** - Default generated files now live in a per-run system temporary directory. Set `--output` to keep artifacts at a predictable location.
-- **Postman cache** - The default cache moves from `tmp/.portman.cache.json` to `.portman/cache.json`.
 
 ### Improvements and fixes
 
@@ -42,7 +50,7 @@ See the [Scalar Galaxy example](examples/openapi-3.2/README.md) for a runnable `
 - Report missing or invalid OpenAPI `paths` clearly.
 - Generate pattern examples with bounded parsing and matching. Warn when a pattern cannot be handled and request an explicit example.
 
-## v1.36.0
+## [Unreleased] v1.36.0
 
 - Security - Add an OWASP API Top 10 regression test example.
 - Schema - Preserve free-form objects, maps and `allOf` members in strict validation.
