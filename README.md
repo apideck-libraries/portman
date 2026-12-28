@@ -124,6 +124,7 @@ Options:
  --checkTls                 Test the base URL for post-quantum TLS key exchange (X25519MLKEM768)            [boolean]
  --newmanRunOptions         JSON stringified object to pass options for configuring Newman                   [string]
  --newmanOptionsFile        Path/URL to Newman options file to pass options for configuring Newman           [string]
+ --coverageReport           Show which OpenAPI operations have generated tests (default: false)             [boolean]
  --jsonReport               Write a machine-readable JSON report of the Newman run to this file path          [string]
  --newmanIterationData, -d  Iteration data to run Newman with newly created collection                       [string]
  --localPostman             Use local Postman collection, skips OpenAPI conversion                           [string]
@@ -334,6 +335,30 @@ becomes practical. In December 2026 the NSA advised organisations to move to pos
 - It tests the key exchange of the host that the client reaches. Behind a CDN, that is the CDN, not the origin server.
   It does not test certificates or signatures.
 - It skips `http` URLs, relative server URLs and base URLs that are Postman variables. Set `--baseUrl` for those.
+
+###### Show the contract test coverage
+
+Use `--coverageReport` to see which operations of your OpenAPI document have tests in the generated collection.
+
+```
+portman -l ./tmp/specs/crm.yml -c ./tmp/crm/portman-config.json --coverageReport
+```
+
+```
+Contract test coverage
+  Operations:            42
+  Operations with tests: 39
+  Coverage:              92.9%
+
+Missing coverage:
+  GET /orders
+  POST /invoices
+  DELETE /customers/{id}
+```
+
+An operation counts as tested when the collection has at least one test (`pm.test`) for it, including variation and
+integration tests. The report reads the generated collection, not the Portman config, so a check that is enabled but not
+generated does not count. The report does not change the exit code.
 
 ###### Write a JSON report of the Newman run
 

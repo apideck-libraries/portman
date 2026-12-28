@@ -1,0 +1,53 @@
+openapi: 3.0.3
+info:
+  title: Coverage report
+  version: 1.0.0
+servers:
+  - url: http://localhost
+paths:
+  /orders:
+    get:
+      operationId: ordersAll
+      responses:
+        '200':
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: object
+    post:
+      operationId: ordersAdd
+      responses:
+        '201':
+          description: Created
+  /orders/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: ordersOne
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                type: object
+    delete:
+      operationId: ordersDelete
+      responses:
+        '204':
+          description: Deleted
+  /invoices:
+    get:
+      operationId: invoicesAll
+      responses:
+        '200':
+          description: Invoices
+          content:
+            application/json:
+              schema:
+                type: object
