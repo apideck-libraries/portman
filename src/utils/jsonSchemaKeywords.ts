@@ -36,7 +36,7 @@ const isSchemaObject = (value: unknown): value is Record<string, unknown> =>
 
 export function mapSchemaChildren(
   schema: Record<string, unknown>,
-  map: (child: unknown, keyword: string) => unknown
+  map: (child: unknown, keyword: string, name?: string) => unknown
 ): Record<string, unknown> {
   const result = { ...schema }
   for (const [key, value] of Object.entries(schema)) {
@@ -44,7 +44,7 @@ export function mapSchemaChildren(
       result[key] = Object.fromEntries(
         Object.entries(value).map(([name, child]) => [
           name,
-          isSchemaObject(child) ? map(child, key) : child
+          isSchemaObject(child) ? map(child, key, name) : child
         ])
       )
     } else if ((schemaArrayKeywords.has(key) || key === 'items') && Array.isArray(value)) {

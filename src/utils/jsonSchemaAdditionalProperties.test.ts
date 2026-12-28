@@ -281,3 +281,115 @@ it('keeps alternatives open when another allOf member contributes fields', () =>
   expect(validate({ id: '1', kind: 'b', b: 2 })).toBe(true)
   expect(validate({ id: '1', kind: 'a', a: 'ok', extra: 1 })).toBe(false)
 })
+
+it('validates standalone variants with optional fields', () => {
+  const validate = validator({
+    oneOf: [
+      { type: 'object', properties: { value: { type: 'string' }, a: { type: 'boolean' } } },
+      { type: 'object', properties: { value: { type: 'number' }, b: { type: 'boolean' } } }
+    ]
+  })
+  expect(validate({ value: 'text', a: true })).toBe(true)
+  expect(validate({ value: 3, b: true })).toBe(true)
+  expect(validate({ value: 'text', a: true, b: true })).toBe(false)
+})
+
+it('rejects fields from the other standalone variant and extras in its data', () => {
+  const validate = validator({
+    oneOf: [
+      {
+        properties: {
+          kind: { const: 'a' },
+          a: { type: 'string' },
+          data: { properties: { x: { type: 'string' } } }
+        },
+        required: ['kind']
+      },
+      {
+        properties: {
+          kind: { const: 'b' },
+          b: { type: 'number' },
+          data: { properties: { y: { type: 'number' } } }
+        },
+        required: ['kind']
+      }
+    ]
+  })
+  expect(validate({ kind: 'a', a: 'ok', data: { x: 'ok' } })).toBe(true)
+  expect(validate({ kind: 'a', a: 'ok', b: 2 })).toBe(false)
+  expect(validate({ kind: 'a', data: { x: 'ok', extra: 1 } })).toBe(false)
+})
+
+it('handles a 40-type recursive graph without searching combinations of branches', () => {
+  const definitions: Record<string, object> = {}
+  for (let i = 0; i < 40; i++) {
+    const next = { $ref: `#/definitions/Type${(i + 1) % 40}` }
+    const other = { $ref: `#/definitions/Type${(i + 7) % 40}` }
+    definitions[`Type${i}`] = {
+      type: 'object',
+      properties: { id: { type: 'string' }, next },
+      oneOf: [
+        { properties: { next }, required: ['next'] },
+        { properties: { next: other }, required: ['next'] },
+        { properties: { next: { $ref: `#/definitions/Type${(i + 13) % 40}` } }, required: ['next'] }
+      ]
+    }
+  }
+  const result = withAdditionalProperties({ $ref: '#/definitions/Type0', definitions }, false)
+  expect(result.definitions.Type0).toBeDefined()
+  expect(JSON.stringify(result).length).toBeLessThan(500000)
+})
+
+it('warns once when overlapping property schemas must remain open', () => {
+  const warnings: string[] = []
+  const schema = {
+    allOf: [
+      { properties: { data: { properties: { id: { type: 'string' } } } } },
+      { properties: { data: { properties: { label: { type: 'string' } } } } }
+    ]
+  }
+  const strict = withAdditionalProperties(schema, false, message => warnings.push(message))
+  const validate = new Ajv({ strict: false }).compile(strict)
+  expect(validate({ data: { id: 'a', label: 'b' } })).toBe(true)
+  expect(validate({ data: { id: 'a', label: 'b', extra: 1 } })).toBe(true)
+  expect(validate({ data: { id: 'a' }, extra: 1 })).toBe(false)
+  expect(warnings).toHaveLength(1)
+  expect(warnings[0]).toContain('overlapping property schemas')
+})
+
+it('leaves scopes with unresolved references open and warns', () => {
+  const warnings: string[] = []
+  const strict = withAdditionalProperties(
+    {
+      properties: { id: { type: 'string' } },
+      allOf: [{ $ref: 'external.json#/Thing' }]
+    },
+    false,
+    message => warnings.push(message)
+  )
+  expect(strict).not.toHaveProperty('additionalProperties')
+  expect(warnings).toEqual([expect.stringContaining('unresolved references')])
+})
+
+it('preserves overlapping referenced fields in composed schemas', () => {
+  const doc = {
+    components: {
+      schemas: {
+        A: { properties: { data: { properties: { id: { type: 'string' } } } } },
+        B: { properties: { data: { properties: { label: { type: 'string' } } } } }
+      }
+    }
+  }
+  const embedded = embedRefDefinitions(
+    {
+      allOf: [{ $ref: '#/components/schemas/A' }, { $ref: '#/components/schemas/B' }]
+    },
+    doc
+  )
+  const validate = new Ajv({ strict: false }).compile(
+    withAdditionalProperties(embedded.schema, false, () => {})
+  )
+  expect(validate({ data: { id: 'a', label: 'b' } })).toBe(true)
+  expect(validate({ data: { id: 1, label: 'b' } })).toBe(false)
+  expect(validate({ data: { id: 'a', label: 'b' }, extra: 1 })).toBe(false)
+})

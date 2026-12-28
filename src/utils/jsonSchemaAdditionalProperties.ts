@@ -7,6 +7,14 @@ type Schema = Record<string, unknown>
 const isSchema = (value: unknown): value is Schema =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
+// Scalars cannot contain nested fields that need closing.
+const mayContainObject = (schema: Schema): boolean => {
+  const types = Array.isArray(schema.type) ? schema.type : [schema.type]
+  if (schema.type !== undefined) return types.includes('object') || types.includes('array')
+  if ('const' in schema) return isSchema(schema.const) || Array.isArray(schema.const)
+  return true
+}
+
 // Only delegate closure when no sibling can contribute fields at this scope.
 const scopeKeywords = [
   'properties',
@@ -37,9 +45,6 @@ const transparentAllOf = (node: Schema): boolean =>
   node.allOf.length === 1 &&
   scopeKeywords.every(key => key === 'allOf' || !(key in node))
 
-const transparentRef = (node: Schema): boolean =>
-  typeof node.$ref === 'string' && scopeKeywords.every(key => key === '$ref' || !(key in node))
-
 // Add placeholders without replacing existing schemas or invoking prototype setters.
 function addMissingKeys(value: unknown, keys: Set<string>): Schema {
   const result = isSchema(value) ? { ...value } : {}
@@ -54,178 +59,164 @@ function addMissingKeys(value: unknown, keys: Set<string>): Schema {
   return result
 }
 
-// Close objects where their declared properties are visible. Composition
-// members stay open at the current scope, while predicates retain their
-// original meaning. Nested response objects are still checked.
-function closeObjects<T>(source: T): T {
+// Close only scopes whose fields can be determined locally. Composition
+// members stay open at the current scope. Shared nested fields are preserved
+// as written because several members may constrain the same value.
+function closeObjects<T>(source: T, warn: (message: string) => void): T {
   if (!isSchema(source)) return source
   const root = source
-  const openRefs = new Map<string, string>()
-  const rawRefs = new Map<string, string>()
-  const pending: { target: unknown; name: string; raw: boolean }[] = []
+  const references = new Map<string, string>()
+  const pending: { target: Schema; name: string; raw: boolean; overlap: string[] }[] = []
   const definitions = isSchema(root.definitions) ? root.definitions : {}
   const taken = new Set(Object.keys(definitions))
-
-  const shared = new WeakSet<Schema>()
-
-  // Several composition members can constrain the same property. Keep
-  // overlapping scopes open so independent constraints do not reject each
-  // other's fields. This also applies through references.
-  const ids = new WeakMap<Schema, number>()
-  const visitedGroups = new Set<string>()
-  let nextId = 0
-  const inspectGroup = (group: Schema[]): void => {
-    const id = (node: Schema): number => {
-      if (!ids.has(node)) ids.set(node, nextId++)
-      return ids.get(node)!
-    }
-    const key = [...new Set(group.map(id))].sort((a, b) => a - b).join(',')
-    if (visitedGroups.has(key)) return
-    visitedGroups.add(key)
-    const seen = new Set<Schema>()
-    const children = new Map<string, Set<Schema>>()
-    const visit = (part: unknown): void => {
-      if (!isSchema(part) || seen.has(part)) return
-      seen.add(part)
-      const independent = group.length === 1 && group[0] === part
-      if (isSchema(part.properties))
-        for (const [name, child] of Object.entries(part.properties)) {
-          if (!isSchema(child)) continue
-          const entries = children.get(name) || new Set<Schema>()
-          entries.add(child)
-          children.set(name, entries)
-        }
-      if (typeof part.$ref === 'string') {
-        const target = resolvePointer(root, part.$ref)
-        if (independent && transparentRef(part) && isSchema(target)) inspectGroup([target])
-        else visit(target)
-      }
-      for (const keyword of ['allOf', 'oneOf', 'anyOf'])
-        if (Array.isArray(part[keyword]))
-          for (const child of part[keyword]) {
-            if (
-              independent &&
-              isSchema(child) &&
-              ((keyword === 'allOf' && transparentAllOf(part)) ||
-                (keyword !== 'allOf' && standaloneChoice(part)))
-            )
-              inspectGroup([child])
-            else visit(child)
-          }
-      for (const keyword of ['then', 'else']) visit(part[keyword])
-      for (const keyword of ['dependentSchemas', 'dependencies'])
-        if (isSchema(part[keyword])) Object.values(part[keyword]).forEach(visit)
-    }
-    group.forEach(visit)
-    for (const entries of children.values()) {
-      if (entries.size > 1) entries.forEach(child => shared.add(child))
-      inspectGroup([...entries])
-    }
-    for (const part of seen) {
-      for (const keyword of ['items', 'additionalProperties', 'contains'])
-        if (isSchema(part[keyword])) inspectGroup([part[keyword]])
-      for (const keyword of ['patternProperties', 'definitions', '$defs'])
-        if (isSchema(part[keyword]))
-          for (const child of Object.values(part[keyword]))
-            if (isSchema(child)) inspectGroup([child])
-      if (Array.isArray(part.prefixItems))
-        for (const child of part.prefixItems) if (isSchema(child)) inspectGroup([child])
+  const warnings = new Set<string>()
+  const warning = (message: string): void => {
+    if (!warnings.has(message)) {
+      warnings.add(message)
+      warn(message)
     }
   }
-  inspectGroup([root])
 
-  const reference = (ref: string, raw: boolean): string => {
+  const reference = (ref: string, raw: boolean, overlap: string[]): string => {
     const target = resolvePointer(root, ref)
     if (!isSchema(target)) return ref
-    const refs = raw ? rawRefs : openRefs
-    const existing = refs.get(ref)
+    const key = JSON.stringify([ref, raw, overlap])
+    const existing = references.get(key)
     if (existing) return existing
-    let index = refs.size
+    let index = references.size
     const prefix = raw ? '__portman_original_' : '__portman_open_'
     let name = `${prefix}${index}`
     while (taken.has(name)) name = `${prefix}${++index}`
     taken.add(name)
     const pointer = `#/definitions/${name}`
-    refs.set(ref, pointer)
-    pending.push({ target, name, raw })
+    references.set(key, pointer)
+    pending.push({ target, name, raw, overlap })
     return pointer
   }
 
+  // Inspect only schemas applying to this instance. Never descend into
+  // property schemas here, so recursive models cannot expand into groups.
   const scope = (
-    node: Schema,
-    seen = new Set<Schema>()
+    node: Schema
   ): {
     properties: Set<string>
     patterns: Set<string>
+    overlap: string[]
     map: boolean
     hasDeclarations: boolean
+    unresolved: boolean
   } => {
     const properties = new Set<string>()
     const patterns = new Set<string>()
+    const declarations = new Map<string, Set<Schema>>()
+    const seen = new Set<Schema>()
+    const predicates = new Set<Schema>()
+    const pendingNodes: { node: unknown; predicate: boolean }[] = [{ node, predicate: false }]
     let map = false
     let hasDeclarations = false
-    const predicates = new Set<Schema>()
-    const visit = (part: unknown, predicate = false): void => {
+    let unresolved = false
+    while (pendingNodes.length) {
+      const current = pendingNodes.pop()!
+      const part = current.node
+      const predicate = current.predicate
       const visited = predicate ? predicates : seen
-      if (!isSchema(part) || visited.has(part)) return
+      if (!isSchema(part) || visited.has(part)) continue
       visited.add(part)
       if (isSchema(part.properties)) {
-        if (!predicate && Object.keys(part.properties).length) hasDeclarations = true
-        Object.keys(part.properties).forEach(key => properties.add(key))
+        const entries = Object.entries(part.properties)
+        if (!predicate && entries.length) hasDeclarations = true
+        for (const [name, child] of entries) {
+          properties.add(name)
+          if (!predicate && isSchema(child) && mayContainObject(child)) {
+            const schemas = declarations.get(name) || new Set<Schema>()
+            schemas.add(child)
+            declarations.set(name, schemas)
+          }
+        }
       }
       if (isSchema(part.patternProperties)) {
-        if (!predicate && Object.keys(part.patternProperties).length) hasDeclarations = true
-        Object.keys(part.patternProperties).forEach(key => patterns.add(key))
+        const names = Object.keys(part.patternProperties)
+        if (!predicate && names.length) hasDeclarations = true
+        names.forEach(name => patterns.add(name))
       }
       if (!predicate && isSchema(part.additionalProperties)) map = true
-      // Collect the union of possible fields. Conditions and negations
-      // must not be tightened as part of strict validation.
       if (Array.isArray(part.required))
-        for (const key of part.required) if (typeof key === 'string') properties.add(key)
-      if (typeof part.$ref === 'string') visit(resolvePointer(root, part.$ref), predicate)
-      for (const key of ['allOf', 'oneOf', 'anyOf'])
-        if (Array.isArray(part[key])) part[key].forEach(child => visit(child, predicate))
-      visit(part.if, true)
-      for (const key of ['then', 'else']) visit(part[key], predicate)
-      for (const key of ['dependentSchemas', 'dependencies'])
-        if (isSchema(part[key])) Object.values(part[key]).forEach(child => visit(child, predicate))
+        for (const name of part.required) if (typeof name === 'string') properties.add(name)
+      for (const keyword of ['dependentRequired', 'dependencies'])
+        if (isSchema(part[keyword]))
+          for (const [name, dependency] of Object.entries(part[keyword])) {
+            properties.add(name)
+            if (Array.isArray(dependency))
+              for (const item of dependency) if (typeof item === 'string') properties.add(item)
+          }
+      const add = (child: unknown, isPredicate = predicate): void => {
+        pendingNodes.push({ node: child, predicate: isPredicate })
+      }
+      if (typeof part.$ref === 'string') {
+        const target = resolvePointer(root, part.$ref)
+        if (target === undefined) unresolved = true
+        else add(target)
+      }
+      for (const keyword of ['allOf', 'oneOf', 'anyOf'])
+        if (Array.isArray(part[keyword])) part[keyword].forEach(child => add(child))
+      add(part.if, true)
+      add(part.then)
+      add(part.else)
+      for (const keyword of ['dependentSchemas', 'dependencies'])
+        if (isSchema(part[keyword]))
+          for (const child of Object.values(part[keyword])) if (isSchema(child)) add(child)
     }
-    visit(node)
-    return { properties, patterns, map, hasDeclarations }
+    const overlap = [...declarations]
+      .filter(([, schemas]) => schemas.size > 1)
+      .map(([name]) => name)
+      .sort()
+    return { properties, patterns, overlap, map, hasDeclarations, unresolved }
   }
 
-  const transform = (node: unknown, open = false, raw = false): unknown => {
+  const transform = (node: unknown, open = false, raw = false, overlap: string[] = []): unknown => {
     if (!isSchema(node)) return node
-    open ||= shared.has(node)
     const choice = !open && !raw && standaloneChoice(node)
     const delegate = !open && !raw && transparentAllOf(node)
-    const out = mapSchemaChildren(node, (child, key) =>
-      transform(
-        child,
-        !(choice && ['oneOf', 'anyOf'].includes(key)) &&
-          !(delegate && key === 'allOf') &&
-          [
-            'allOf',
-            'oneOf',
-            'anyOf',
-            'if',
-            'then',
-            'else',
-            'not',
-            'dependentSchemas',
-            'dependencies'
-          ].includes(key),
-        raw || ['if', 'not'].includes(key)
+    const declared =
+      !open && !raw && !choice && !delegate && typeof node.$ref !== 'string'
+        ? scope(node)
+        : undefined
+    const shared = declared?.overlap || overlap
+    if (shared.length)
+      warning(
+        'Portman strict schema validation leaves overlapping property schemas open to avoid false failures.'
       )
-    )
-    if (typeof node.$ref === 'string' && (open || raw)) out.$ref = reference(node.$ref, raw)
+    if (declared?.unresolved)
+      warning('Portman strict schema validation leaves objects with unresolved references open.')
+    const out = mapSchemaChildren(node, (child, key, name) => {
+      const childRaw =
+        raw ||
+        ['if', 'not'].includes(key) ||
+        (key === 'properties' && name !== undefined && shared.includes(name))
+      const sameScope = [
+        'allOf',
+        'oneOf',
+        'anyOf',
+        'if',
+        'then',
+        'else',
+        'not',
+        'dependentSchemas',
+        'dependencies'
+      ].includes(key)
+      const independent =
+        (choice && ['oneOf', 'anyOf'].includes(key)) || (delegate && key === 'allOf')
+      return transform(
+        child,
+        sameScope && !independent,
+        childRaw,
+        sameScope && !independent && !childRaw ? shared : []
+      )
+    })
+    if (typeof node.$ref === 'string' && (open || raw))
+      out.$ref = reference(node.$ref, raw, raw ? [] : overlap)
 
-    // Draft 7 validators ignore siblings of $ref. Its target is transformed
-    // separately, or as an open copy when the reference is an allOf member.
-    if (open || raw || choice || delegate || typeof node.$ref === 'string') return out
-    const declared = scope(node)
-    if (declared.map || !declared.hasDeclarations) return out
-
+    if (!declared || declared.map || declared.unresolved || !declared.hasDeclarations) return out
     if (declared.properties.size)
       out.properties = addMissingKeys(out.properties, declared.properties)
     if (declared.patterns.size)
@@ -235,22 +226,25 @@ function closeObjects<T>(source: T): T {
   }
 
   const result = transform(root) as Schema
-  if (pending.length) {
-    const copies: Schema = {}
-    while (pending.length) {
-      const { target, name, raw } = pending.shift()!
-      copies[name] = transform(target, true, raw)
-    }
-    result.definitions = { ...(isSchema(result.definitions) ? result.definitions : {}), ...copies }
+  const copies: Schema = {}
+  for (let i = 0; i < pending.length; i++) {
+    const { target, name, raw, overlap } = pending[i]
+    copies[name] = transform(target, true, raw, overlap)
   }
+  if (pending.length)
+    result.definitions = { ...(isSchema(result.definitions) ? result.definitions : {}), ...copies }
   return result as T
 }
 
 // Keep maps and free-form objects open. Non-strict settings retain their
 // existing behavior.
-export function withAdditionalProperties<T>(schema: T, allowed: unknown): T {
+export function withAdditionalProperties<T>(
+  schema: T,
+  allowed: unknown,
+  warn: (message: string) => void = message => console.warn(message)
+): T {
   const result = JSON.parse(JSON.stringify(schema)) as T
-  if (allowed === false) return closeObjects(result)
+  if (allowed === false) return closeObjects(result, warn)
   traverse(result).forEach(function (node) {
     const isObject =
       node?.type === 'object' || (Array.isArray(node?.type) && node.type.includes('object'))
