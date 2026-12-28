@@ -1,6 +1,12 @@
 import { resolveRef } from '../utils/openapiReferences'
 import { pathOperations } from '../utils/openapiOperations'
 import { fullFormats, FormatName } from 'ajv-formats/dist/formats'
+import {
+  generateSafePattern,
+  matchesSafePattern,
+  MAX_EXAMPLE_LENGTH,
+  parseSafePattern
+} from './safePattern'
 
 // Populate missing primitive examples in the converter's private input copy.
 const formats: Record<string, string> = {
@@ -15,44 +21,6 @@ const formats: Record<string, string> = {
   ipv4: '192.0.2.1',
   ipv6: '2001:db8::1',
   byte: 'c3RyaW5n'
-}
-
-// Generate a minimal candidate for common anchored character-class patterns.
-function simplePattern(pattern: string): string | undefined {
-  const source = pattern.replace(/^\^/, '').replace(/\$$/, '')
-  let result = ''
-  for (let i = 0; i < source.length; i++) {
-    let token = source[i]
-    if (token === '[') {
-      const end = source.indexOf(']', i + 1)
-      if (end < 0 || source[i + 1] === '^') return undefined
-      let match: string | undefined
-      try {
-        const characterClass = new RegExp('^' + source.slice(i, end + 1) + '$')
-        match = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-').find(
-          character => characterClass.test(character)
-        )
-      } catch {
-        return undefined
-      }
-      if (!match) return undefined
-      token = match
-      i = end
-    } else if (token === '\\') {
-      const escaped = source[++i]
-      if (!escaped) return undefined
-      token = escaped === 'd' ? '0' : escaped === 'w' ? 'a' : escaped
-    } else if ('()|.^$'.includes(token)) return undefined
-    let count = 1
-    const quantifier = /^(?:\{(\d+)(?:,\d*)?\}|([+*?]))/.exec(source.slice(i + 1))
-    if (quantifier) {
-      count = quantifier[1] !== undefined ? Number(quantifier[1]) : quantifier[2] === '+' ? 1 : 0
-      if (count > 4096) return undefined
-      i += quantifier[0].length
-    }
-    result += token.repeat(count)
-  }
-  return result
 }
 
 function primitive(schema: any): unknown {
@@ -119,12 +87,15 @@ function primitive(schema: any): unknown {
   }
   if (type !== 'string' && !schema.format && type !== undefined) return undefined
   if (type === undefined && !schema.format && !schema.pattern) return undefined
-  const min = Math.max(0, Math.min(schema.minLength ?? 0, 4096))
-  const max = Math.max(0, Math.min(schema.maxLength ?? 4096, 4096))
+  const min = schema.minLength ?? 0
+  const max = Math.min(schema.maxLength ?? MAX_EXAMPLE_LENGTH, MAX_EXAMPLE_LENGTH)
+  if (!Number.isInteger(min) || !Number.isInteger(max) || min < 0 || max < min) return undefined
+  const pattern = schema.pattern ? parseSafePattern(schema.pattern) : undefined
+  if (schema.pattern && !pattern) return undefined
   const preferred = formats[schema.format] || 'string'
   const candidates = [
     preferred,
-    ...(schema.pattern ? [simplePattern(schema.pattern)] : []),
+    ...(pattern ? [generateSafePattern(pattern, min, max)] : []),
     'value',
     'abc',
     'ABC',
@@ -134,12 +105,6 @@ function primitive(schema: any): unknown {
     '0',
     ''
   ].filter((value): value is string => value !== undefined)
-  let pattern: RegExp | undefined
-  try {
-    if (schema.pattern) pattern = new RegExp(schema.pattern)
-  } catch {
-    return undefined
-  }
   for (const candidate of candidates) {
     const padded = candidate.padEnd(min, candidate[0] || 'a').slice(0, max)
     const format = fullFormats[schema.format as FormatName]
@@ -153,9 +118,10 @@ function primitive(schema: any): unknown {
         : validator instanceof RegExp
           ? validator.test(padded)
           : true)
-    if (padded.length >= min && (!pattern || pattern.test(padded)) && validFormat) return padded
+    if (padded.length >= min && (!pattern || matchesSafePattern(pattern, padded)) && validFormat)
+      return padded
   }
-  // Leave unsupported patterns to the converter instead of inventing a matching example.
+  // Leave unsupported patterns to the converter and report the missing example.
   return undefined
 }
 
@@ -194,7 +160,9 @@ export function addDeterministicExamples(input: unknown): string[] {
     if (value !== undefined) schema.example = value
     else
       warnings.push(
-        'Could not generate a deterministic example for ' +
+        (schema.pattern
+          ? 'Unsupported or unsatisfied pattern for '
+          : 'Could not generate a deterministic example for ') +
           (schema.title || schema.type || 'schema') +
           '; provide an explicit example'
       )

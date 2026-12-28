@@ -107,3 +107,30 @@ it('respects numeric bounds and common patterns and warns for unsupported patter
   expect(warnings).toHaveLength(1)
   expect(warnings[0]).toContain('provide an explicit example')
 })
+
+it('skips unsafe patterns and bounds generated string examples', () => {
+  const properties = {
+    nested: { type: 'string', pattern: '^(a+)+b$', minLength: 32 },
+    tooLong: { type: 'string', minLength: 4097 },
+    atLimit: { type: 'string', pattern: '^[a-z]+$', minLength: 4096 },
+    explicit: { type: 'string', pattern: '^(a+)+b$', example: 'ab' }
+  }
+  const input = {
+    paths: {
+      '/test': {
+        post: {
+          requestBody: {
+            content: { 'application/json': { schema: { type: 'object', properties } } }
+          }
+        }
+      }
+    }
+  }
+  const warnings = addDeterministicExamples(input)
+  expect(properties.nested).not.toHaveProperty('example')
+  expect(properties.tooLong).not.toHaveProperty('example')
+  expect((properties.atLimit as any).example).toHaveLength(4096)
+  expect(properties.explicit.example).toBe('ab')
+  expect(warnings).toHaveLength(2)
+  expect(warnings.every(warning => warning.includes('provide an explicit example'))).toBe(true)
+})

@@ -84,6 +84,8 @@ See the [Scalar Galaxy OpenAPI 3.2 example](examples/openapi-3.2/README.md) for 
 
 The `Example` and `Schema` parameter resolution modes are supported. In Example mode, missing request examples use defaults, enum values and deterministic values for common types, formats and constraints. The converter warns when it cannot generate a suitable value. Schema mode uses deterministic enum selection and typed placeholders. The converter repairs a single media type whose `schema`, `example`, `examples` or `encoding` fields were indented beside it, and records a warning. Ambiguous malformed media types still fail validation.
 
+Pattern-based examples support literals, ASCII character classes, `\d`, `\w` and bounded repetitions. Generated strings are limited to 4,096 characters. Complex or unsupported patterns produce a warning requesting an explicit example.
+
 Authentication settings representable in OpenCollection are mapped into the request model. Postman-only authentication settings are retained for Postman exports and cause an error for OpenCollection exports when they cannot be represented.
 
 Library callers can supply an input converter to `convert(options, baseUrl, converter)` or register an output plugin with `registerOutputPlugin(name, plugin)`. The exported `InputConverter` and `OutputPlugin` interfaces define these boundaries.

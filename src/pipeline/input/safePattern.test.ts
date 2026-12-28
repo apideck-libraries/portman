@@ -1,0 +1,50 @@
+import {
+  generateSafePattern,
+  matchesSafePattern,
+  MAX_EXAMPLE_LENGTH,
+  parseSafePattern
+} from './safePattern'
+
+it.each([
+  ['^[A-Z]{2}[0-9]{3}$', 'AA000'],
+  ['^\\d{2}-\\w+$', '00-A'],
+  ['^[a-zA-Z0-9_-]+$', 'A'],
+  ['^a?b{2,4}$', 'bb'],
+  ['^hello\\.world$', 'hello.world']
+])('generates a bounded candidate for %s', (pattern, expected) => {
+  const tokens = parseSafePattern(pattern)
+  expect(tokens).toBeDefined()
+  const value = generateSafePattern(tokens!, 0, MAX_EXAMPLE_LENGTH)
+  expect(value).toBe(expected)
+  expect(matchesSafePattern(tokens!, value!)).toBe(true)
+})
+
+it.each([
+  '^(a+)+b$',
+  '^(a|aa)+$',
+  '(?=a)a',
+  '^.*$',
+  '^[^a]+$',
+  '^\\1$',
+  '^a{99999}$',
+  '^a{4097}$',
+  '^a{4,2}$',
+  'a'.repeat(513),
+  'a'.repeat(129)
+])('rejects unsupported or oversized pattern %s', pattern => {
+  expect(parseSafePattern(pattern)).toBeUndefined()
+})
+
+it('matches adjacent repetitions without backtracking', () => {
+  const tokens = parseSafePattern('^a+a+b$')!
+  expect(matchesSafePattern(tokens, 'a'.repeat(4095) + 'b')).toBe(true)
+  expect(matchesSafePattern(tokens, 'a'.repeat(4096))).toBe(false)
+  expect(matchesSafePattern(tokens, 'a'.repeat(4096) + 'b')).toBe(false)
+})
+
+it('honors length limits when generating candidates', () => {
+  const tokens = parseSafePattern('^[A-Z]+$')!
+  expect(generateSafePattern(tokens, 4, 4)).toBe('AAAA')
+  expect(generateSafePattern(tokens, 4097, 4096)).toBeUndefined()
+  expect(generateSafePattern(parseSafePattern('^a{3}$')!, 0, 2)).toBeUndefined()
+})

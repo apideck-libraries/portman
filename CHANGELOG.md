@@ -40,6 +40,7 @@ See the [Scalar Galaxy example](examples/openapi-3.2/README.md) for a runnable `
 - Preserve explicit `Accept` headers and improve server variable handling.
 - Return redirect responses by default in native runs and Bruno exports.
 - Report missing or invalid OpenAPI `paths` clearly.
+- Generate pattern examples with bounded parsing and matching. Warn when a pattern cannot be handled and request an explicit example.
 
 ## v1.36.0
 
