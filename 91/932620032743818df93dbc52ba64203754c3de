@@ -1,0 +1,99 @@
+.gitignore
+  s_2ae0148e0922d0::t_6554b6dda38c37 5
+CHANGELOG.md
+  s_2e18918ded2d38::t_c9914ed7dbb816 4-9
+README.md
+  s_2e18918ded2d38::t_6d8d3d885e5f59 42,125,255,310-338,396,469-470,554
+__tests__/fixtures/circular-response-ref.yml
+  s_2ae0148e0922d0::t_235846754103ea 1-36
+docs/ERRORS.md
+  s_2ae0148e0922d0::t_220f3e863a3f44 7,11,13,15-17,19,21
+examples/testsuite-security-tests/crm.openapi.yml
+  s_2ae0148e0922d0::t_3182e5dd7c2f0e 1-1075
+examples/testsuite-security-tests/crm.postman.json
+  s_2ae0148e0922d0::t_ba217fba5a501a 1-7808
+examples/testsuite-security-tests/portman-cli-options.json
+  s_2ae0148e0922d0::t_d44d6aac389e1f 1-9
+examples/testsuite-security-tests/portman-config.security.json
+  s_2ae0148e0922d0::t_ae4e9c45b7a865 1-172
+examples/testsuite-security-tests/readme.md
+  s_2ae0148e0922d0::t_5de80ad7554ffc 1-57
+src/Portman.test.ts
+  s_2ae0148e0922d0::t_edf954e7fb0a16 2,5,79-154
+src/Portman.ts
+  s_2ae0148e0922d0::t_0db997f239eaea 2-7,25,50,57-68,90,185,191,214-216,243,273-275,332,526,536-541,586-604,622,624
+src/__tests__/ExamplesNormalizedSnapshots.test.ts
+  s_2ae0148e0922d0::t_e8634a1a3f26f5 25
+src/__tests__/__snapshots__/ExamplesNormalizedSnapshots.test.ts.snap
+  s_2ae0148e0922d0::t_a59be7f94d96b4 31586-44028
+src/application/TestSuite.ts
+  s_2ae0148e0922d0::t_9cd2062e0aef99 42,322-326,425-426
+src/application/TestSuiteCircularRefs.test.ts
+  s_2ae0148e0922d0::t_3ccbd1c113381f 1-51
+src/application/newman/runNewmanWith.test.ts
+  s_2ae0148e0922d0::t_40b4bd1c9c4192 33,41
+src/application/newman/runNewmanWith.ts
+  s_2ae0148e0922d0::t_148848b86feb1d 31
+src/application/tests/__snapshots__/testResponseJsonSchema.test.ts.snap
+  s_2ae0148e0922d0::t_3f35b9178ea97c 187-199
+src/application/tests/testResponseJsonSchema.test.ts
+  s_2ae0148e0922d0::t_c632c2d5eb8187 4-9,71-108,684-737
+src/application/tests/testResponseJsonSchema.ts
+  s_2ae0148e0922d0::t_cc6e0fcc08969a 9,18-19,21-25,58,162-169,181-185,188,190-201
+src/application/tls/checkTls.test.ts
+  s_2ae0148e0922d0::t_50ecca81fa570b 1-192
+src/application/tls/checkTls.ts
+  s_2ae0148e0922d0::t_0c19f8c58a9992 1-198
+src/index.ts
+  s_2ae0148e0922d0::t_6e7e5083aa51fe 40-44
+src/lib/clearTmpDirectory.ts
+  s_2ae0148e0922d0::t_c798a2439a2d2b 4,6-7
+src/lib/index.ts
+  s_2ae0148e0922d0::t_3f44d7f94738a2 2
+src/lib/portmanTmpDir.test.ts
+  s_2ae0148e0922d0::t_0694ba44f7a61a 1-19
+src/lib/portmanTmpDir.ts
+  s_2ae0148e0922d0::t_948e25c6325a05 1-9
+src/mcp/isolation.ts
+  s_2e18918ded2d38::t_3b4fb082d0686e 11
+src/services/PostmanRepo.test.ts
+  s_2ae0148e0922d0::t_7ce53f2f75ac95 3,36-55
+src/services/PostmanRepo.ts
+  s_2ae0148e0922d0::t_0a9d2308634aba 3,63
+src/services/PostmanSyncService.test.ts
+  s_2ae0148e0922d0::t_c66cc3eecc16b2 5,293-312
+src/services/PostmanSyncService.ts
+  s_2ae0148e0922d0::t_68e379a15ea69c 10,59
+src/types/PortmanOptions.ts
+  s_2ae0148e0922d0::t_54e0baed208080 9
+src/utils/embedRefDefinitions.test.ts
+  s_2ae0148e0922d0::t_d324d43b7cee29 1-149
+src/utils/embedRefDefinitions.ts
+  s_2ae0148e0922d0::t_d52c536d9f493b 1-146
+src/utils/index.ts
+  s_2ae0148e0922d0::t_e4981169b087dd 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "91932620032743818df93dbc52ba64203754c3de",
+  "prompts": {},
+  "sessions": {
+    "s_2ae0148e0922d0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37438186-a1ac-4610-b39c-ae1e1e9b965f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    },
+    "s_2e18918ded2d38": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f629cfa6-28d0-40d3-a403-4c53f7b0221b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    }
+  }
+}
