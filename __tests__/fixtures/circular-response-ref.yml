@@ -1,0 +1,36 @@
+openapi: 3.0.3
+info:
+  title: Circular response reference
+  version: 1.0.0
+servers:
+  - url: http://localhost
+paths:
+  /nodes:
+    get:
+      operationId: nodesAll
+      responses:
+        '200':
+          $ref: '#/components/responses/NodeResponse'
+components:
+  responses:
+    NodeResponse:
+      description: A recursive node
+      headers:
+        X-Request-Id:
+          required: true
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Node'
+  schemas:
+    Node:
+      type: object
+      properties:
+        id:
+          type: string
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/Node'

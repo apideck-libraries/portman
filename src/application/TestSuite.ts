@@ -23,7 +23,6 @@ import { PostmanMappedOperation, PostmanParser } from '../postman'
 import {
   AssignVariablesConfig,
   ContentTestConfig,
-  ContractTestCheck,
   ContractTestConfig,
   ExtendTestsConfig,
   IntegrationTestConfig,
@@ -40,7 +39,7 @@ import {
   Track,
   VariationTestConfig
 } from '../types'
-import { inRange } from '../utils'
+import { inRange, resolveLocalRef } from '../utils'
 import { inOperations } from '../utils/inOperations'
 import {
   parseOpenApiResponse,
@@ -184,34 +183,6 @@ export class TestSuite {
     })
   }
 
-  // List the required contract test checks that are not enabled for each targeted operation
-  public getMissingRequiredChecks = (
-    requiredChecks: ContractTestCheck[]
-  ): { pmOperation: PostmanMappedOperation; missingChecks: ContractTestCheck[] }[] => {
-    const enabledChecks = new Map<PostmanMappedOperation, Set<ContractTestCheck>>()
-    const contractTests = this.options?.includeTests === false ? [] : this.contractTests || []
-
-    contractTests.map(contractTest => {
-      this.getOperationsFromSetting(contractTest).map(pmOperation => {
-        const checks = enabledChecks.get(pmOperation) || new Set<ContractTestCheck>()
-        requiredChecks.map(check => {
-          const optCheck = contractTest[check]
-          if (optCheck?.enabled && !inOperations(pmOperation, optCheck?.excludeForOperations)) {
-            checks.add(check)
-          }
-        })
-        enabledChecks.set(pmOperation, checks)
-      })
-    })
-
-    return this.postmanParser.mappedOperations
-      .map(pmOperation => ({
-        pmOperation,
-        missingChecks: requiredChecks.filter(check => !enabledChecks.get(pmOperation)?.has(check))
-      }))
-      .filter(({ missingChecks }) => missingChecks.length > 0)
-  }
-
   public generateVariationTests = (): void => {
     const { variationTests } = this
     if (!variationTests) return
@@ -348,7 +319,11 @@ export class TestSuite {
 
     const responseKey = response[0][0]
     const responseCode = parseInt(responseKey) as number
-    const responseObject = response[0][1] as OpenAPIV3.ResponseObject
+    // With ignoreCircularRefs, a response that contains a circular schema can stay a $ref
+    const responseObject = resolveLocalRef(
+      response[0][1],
+      this.oasParser?.oas as unknown as Record<string, unknown>
+    ) as OpenAPIV3.ResponseObject
 
     // List excludeForOperations
     const optStatusSuccess = contractTest['statusSuccess']
@@ -447,7 +422,8 @@ export class TestSuite {
             pmOperation,
             oaOperation,
             this.options?.extraUnknownFormats ?? [],
-            this.config?.globals
+            this.config?.globals,
+            this.oasParser?.oas
           )
         }
       }
