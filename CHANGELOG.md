@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- feat: Add `--initAgents` option to write Portman instructions for coding agents to AGENTS.md/CLAUDE.md
 - feat: Validate responses with circular `$ref`s when using `ignoreCircularRefs`, by embedding the referenced schemas as JSON schema definitions (#680)
 - fix: Generate content-type, JSON body and schema tests for responses that stay a `$ref` when `ignoreCircularRefs` is set
 - feat: Security regression test example mapped to the OWASP API Top 10 (`examples/testsuite-security-tests`)
