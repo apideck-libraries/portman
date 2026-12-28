@@ -31,7 +31,7 @@ flowchart TD
   BrunoFiles -. "Run separately" .-> BrunoCLI["Bruno CLI"]
 ```
 
-The diagram shows the OpenCollection pipeline. The CLI currently defaults to the legacy pipeline, which generates and modifies Postman collections directly. Select `--pipeline opencollection` to use the flow above. Postman is still the default export format.
+The diagram shows the default OpenCollection pipeline. Select `--pipeline legacy` to generate and modify Postman collections directly with the legacy converter. Postman remains the default export format.
 
 ## Code layout
 

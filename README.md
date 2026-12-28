@@ -418,7 +418,7 @@ The deprecated `--jsonReport` option no longer writes a Newman report. Use Newma
 
 ### Output
 
-Without specifying the output location, your generated Postman Collection is written to `./tmp/converted/${specName}.json` if you are manually importing to Postman or need to inspect for debugging.
+Without an explicit output location, Portman writes the generated collection to a `converted` directory inside a unique system temporary directory, such as `<system-temp>/portman-<id>/converted/<collectionName>.json`. The CLI prints the output path. Use `--output` to keep the collection at a known location.
 
 By using `-o` or `--output` parameter, you can define the location where the Postman collection will be written.
 
