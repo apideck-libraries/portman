@@ -7,6 +7,39 @@ type Schema = Record<string, unknown>
 const isSchema = (value: unknown): value is Schema =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
+// Only delegate closure when no sibling can contribute fields at this scope.
+const scopeKeywords = [
+  'properties',
+  'patternProperties',
+  'required',
+  '$ref',
+  'allOf',
+  'oneOf',
+  'anyOf',
+  'if',
+  'then',
+  'else',
+  'not',
+  'dependentSchemas',
+  'dependencies',
+  'dependentRequired',
+  'additionalProperties',
+  'unevaluatedProperties'
+]
+
+const standaloneChoice = (node: Schema): boolean =>
+  ['oneOf', 'anyOf'].filter(key => Array.isArray(node[key])).length === 1 &&
+  scopeKeywords.every(key => key === 'oneOf' || key === 'anyOf' || !(key in node)) &&
+  !('oneOf' in node && 'anyOf' in node)
+
+const transparentAllOf = (node: Schema): boolean =>
+  Array.isArray(node.allOf) &&
+  node.allOf.length === 1 &&
+  scopeKeywords.every(key => key === 'allOf' || !(key in node))
+
+const transparentRef = (node: Schema): boolean =>
+  typeof node.$ref === 'string' && scopeKeywords.every(key => key === '$ref' || !(key in node))
+
 // Add placeholders without replacing existing schemas or invoking prototype setters.
 function addMissingKeys(value: unknown, keys: Set<string>): Schema {
   const result = isSchema(value) ? { ...value } : {}
@@ -54,6 +87,7 @@ function closeObjects<T>(source: T): T {
     const visit = (part: unknown): void => {
       if (!isSchema(part) || seen.has(part)) return
       seen.add(part)
+      const independent = group.length === 1 && group[0] === part
       if (isSchema(part.properties))
         for (const [name, child] of Object.entries(part.properties)) {
           if (!isSchema(child)) continue
@@ -61,9 +95,23 @@ function closeObjects<T>(source: T): T {
           entries.add(child)
           children.set(name, entries)
         }
-      if (typeof part.$ref === 'string') visit(resolvePointer(root, part.$ref))
+      if (typeof part.$ref === 'string') {
+        const target = resolvePointer(root, part.$ref)
+        if (independent && transparentRef(part) && isSchema(target)) inspectGroup([target])
+        else visit(target)
+      }
       for (const keyword of ['allOf', 'oneOf', 'anyOf'])
-        if (Array.isArray(part[keyword])) part[keyword].forEach(visit)
+        if (Array.isArray(part[keyword]))
+          for (const child of part[keyword]) {
+            if (
+              independent &&
+              isSchema(child) &&
+              ((keyword === 'allOf' && transparentAllOf(part)) ||
+                (keyword !== 'allOf' && standaloneChoice(part)))
+            )
+              inspectGroup([child])
+            else visit(child)
+          }
       for (const keyword of ['then', 'else']) visit(part[keyword])
       for (const keyword of ['dependentSchemas', 'dependencies'])
         if (isSchema(part[keyword])) Object.values(part[keyword]).forEach(visit)
@@ -149,20 +197,24 @@ function closeObjects<T>(source: T): T {
   const transform = (node: unknown, open = false, raw = false): unknown => {
     if (!isSchema(node)) return node
     open ||= shared.has(node)
+    const choice = !open && !raw && standaloneChoice(node)
+    const delegate = !open && !raw && transparentAllOf(node)
     const out = mapSchemaChildren(node, (child, key) =>
       transform(
         child,
-        [
-          'allOf',
-          'oneOf',
-          'anyOf',
-          'if',
-          'then',
-          'else',
-          'not',
-          'dependentSchemas',
-          'dependencies'
-        ].includes(key),
+        !(choice && ['oneOf', 'anyOf'].includes(key)) &&
+          !(delegate && key === 'allOf') &&
+          [
+            'allOf',
+            'oneOf',
+            'anyOf',
+            'if',
+            'then',
+            'else',
+            'not',
+            'dependentSchemas',
+            'dependencies'
+          ].includes(key),
         raw || ['if', 'not'].includes(key)
       )
     )
@@ -170,7 +222,7 @@ function closeObjects<T>(source: T): T {
 
     // Draft 7 validators ignore siblings of $ref. Its target is transformed
     // separately, or as an open copy when the reference is an allOf member.
-    if (open || raw || typeof node.$ref === 'string') return out
+    if (open || raw || choice || delegate || typeof node.$ref === 'string') return out
     const declared = scope(node)
     if (declared.map || !declared.hasDeclarations) return out
 

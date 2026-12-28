@@ -183,3 +183,101 @@ it('does not close a free-form object just because a predicate has properties', 
   expect(validate({ kind: 'x', id: 'a', other: 1 })).toBe(true)
   expect(validate({ kind: 'x' })).toBe(false)
 })
+
+it.each(['oneOf', 'anyOf'])(
+  'rejects fields belonging only to another standalone %s variant',
+  keyword => {
+    const validate = validator({
+      [keyword]: [
+        {
+          type: 'object',
+          properties: { kind: { const: 'a' }, a: { type: 'string' } },
+          required: ['kind', 'a']
+        },
+        {
+          type: 'object',
+          properties: { kind: { const: 'b' }, b: { type: 'number' } },
+          required: ['kind', 'b']
+        }
+      ]
+    })
+    expect(validate({ kind: 'a', a: 'ok' })).toBe(true)
+    expect(validate({ kind: 'b', b: 2 })).toBe(true)
+    expect(validate({ kind: 'a', a: 'ok', b: 2 })).toBe(false)
+  }
+)
+
+it.each(['oneOf', 'anyOf'])(
+  'closes nested objects independently in standalone %s variants',
+  keyword => {
+    const validate = validator({
+      [keyword]: [
+        {
+          properties: {
+            kind: { const: 'a' },
+            data: { type: 'object', properties: { a: { type: 'string' } } }
+          },
+          required: ['kind', 'data']
+        },
+        {
+          properties: {
+            kind: { const: 'b' },
+            data: { type: 'object', properties: { b: { type: 'number' } } }
+          },
+          required: ['kind', 'data']
+        }
+      ]
+    })
+    expect(validate({ kind: 'a', data: { a: 'ok' } })).toBe(true)
+    expect(validate({ kind: 'b', data: { b: 2 } })).toBe(true)
+    expect(validate({ kind: 'a', data: { a: 'ok', extra: 1 } })).toBe(false)
+    expect(validate({ kind: 'a', data: { a: 'ok', b: 2 } })).toBe(false)
+  }
+)
+
+it('closes referenced standalone variants through the embedded root wrapper', () => {
+  const doc = {
+    components: {
+      schemas: {
+        A: {
+          properties: { kind: { const: 'a' }, data: { properties: { a: { type: 'string' } } } },
+          required: ['kind', 'data']
+        },
+        B: {
+          properties: { kind: { const: 'b' }, data: { properties: { b: { type: 'number' } } } },
+          required: ['kind', 'data']
+        }
+      }
+    }
+  }
+  const embedded = embedRefDefinitions(
+    {
+      oneOf: [{ $ref: '#/components/schemas/A' }, { $ref: '#/components/schemas/B' }]
+    },
+    doc
+  )
+  const validate = new Ajv({ strict: false }).compile(
+    withAdditionalProperties(embedded.schema, false)
+  )
+  expect(validate({ kind: 'a', data: { a: 'ok' } })).toBe(true)
+  expect(validate({ kind: 'b', data: { b: 2 } })).toBe(true)
+  expect(validate({ kind: 'a', data: { a: 'ok', b: 2 } })).toBe(false)
+  expect(validate({ kind: 'a', data: { a: 'ok' }, extra: 1 })).toBe(false)
+})
+
+it('keeps alternatives open when another allOf member contributes fields', () => {
+  const validate = validator({
+    allOf: [
+      { properties: { id: { type: 'string' } }, required: ['id'] },
+      {
+        oneOf: [
+          { properties: { kind: { const: 'a' }, a: { type: 'string' } }, required: ['kind', 'a'] },
+          { properties: { kind: { const: 'b' }, b: { type: 'number' } }, required: ['kind', 'b'] }
+        ]
+      }
+    ]
+  })
+  expect(validate({ id: '1', kind: 'a', a: 'ok' })).toBe(true)
+  expect(validate({ id: '1', kind: 'b', b: 2 })).toBe(true)
+  expect(validate({ id: '1', kind: 'a', a: 'ok', extra: 1 })).toBe(false)
+})
