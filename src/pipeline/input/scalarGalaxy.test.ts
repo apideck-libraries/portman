@@ -1,4 +1,3 @@
-import { execFileSync } from 'child_process'
 import os from 'os'
 import path from 'path'
 import fs from '../../utils/filesystem'
@@ -9,11 +8,11 @@ it('converts the Scalar Galaxy 3.2 example with QUERY and COPY', async () => {
   const example = path.resolve('examples/openapi-3.2')
   const log = jest.spyOn(console, 'log').mockImplementation(() => undefined)
   const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+  let portman: Portman | undefined
   try {
-    const source = path.join(directory, 'scalar.yaml')
+    const source = path.join(example, 'scalar-galaxy.openapi.yml')
     const output = path.join(directory, 'collection.json')
-    execFileSync(process.execPath, [path.join(example, 'prepare.cjs'), source])
-    const portman = new Portman({
+    portman = new Portman({
       oaLocal: source,
       portmanConfigPath: path.join(example, 'portman-config.json'),
       ignoreCircularRefs: true,
@@ -30,7 +29,20 @@ it('converts the Scalar Galaxy 3.2 example with QUERY and COPY', async () => {
     expect(
       items.find(item => item.request.method === 'QUERY').event[0].script.exec.join('\n')
     ).toContain('Status code is 2xx')
+    const checkedIn = await fs.readJson(path.join(example, 'scalar-galaxy.postman.json'))
+    const summarize = (items: any[]) =>
+      requests(items)
+        .map(item => ({
+          name: item.name,
+          method: item.request.method,
+          checks: (item.event || [])
+            .flatMap((event: any) => event.script?.exec || [])
+            .filter((line: string) => line.includes('pm.test('))
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name) || a.method.localeCompare(b.method))
+    expect(summarize(collection.item)).toEqual(summarize(checkedIn.item))
   } finally {
+    if (portman?.portmanTmpRoot) await fs.remove(portman.portmanTmpRoot)
     log.mockRestore()
     warn.mockRestore()
     await fs.remove(directory)

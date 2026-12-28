@@ -13994,6 +13994,484 @@ exports[`OpenCollection normalized example snapshots examples/config-references/
 }
 `;
 
+exports[`OpenCollection normalized example snapshots examples/openapi-3.2/portman-cli-options.json 1`] = `
+{
+  "defaults": {},
+  "folders": [
+    "Planets",
+  ],
+  "name": "Scalar Galaxy",
+  "requests": [
+    {
+      "assertions": [
+        {
+          "code": "2xx",
+          "name": "[GET]::/planets - Status code is 2xx",
+          "type": "status",
+        },
+        {
+          "check": {
+            "contains": "application/json",
+          },
+          "header": "Content-Type",
+          "name": "[GET]::/planets - Content-Type is application/json",
+          "type": "header",
+        },
+      ],
+      "assignments": [],
+      "disableAuth": true,
+      "http": {
+        "headers": [
+          {
+            "name": "Accept",
+            "value": "application/json",
+          },
+        ],
+        "method": "GET",
+        "params": [
+          {
+            "description": "The number of items to return",
+            "disabled": true,
+            "name": "limit",
+            "type": "query",
+            "value": "10",
+          },
+          {
+            "description": "The number of items to skip before starting to collect the result set",
+            "disabled": true,
+            "name": "offset",
+            "type": "query",
+            "value": "0",
+          },
+        ],
+        "url": "{{baseUrl}}/planets",
+      },
+      "name": "Get all planets",
+      "runtimeAuth": undefined,
+      "scripts": [],
+      "source": {
+        "method": "GET",
+        "operationId": "getAllData",
+        "path": "/planets",
+      },
+    },
+    {
+      "assertions": [
+        {
+          "code": "2xx",
+          "name": "[QUERY]::/planets - Status code is 2xx",
+          "type": "status",
+        },
+        {
+          "check": {
+            "contains": "application/json",
+          },
+          "header": "Content-Type",
+          "name": "[QUERY]::/planets - Content-Type is application/json",
+          "type": "header",
+        },
+      ],
+      "assignments": [],
+      "disableAuth": true,
+      "http": {
+        "body": {
+          "data": "{
+  "name": "",
+  "type": [
+    "terrestrial"
+  ],
+  "minHabitabilityIndex": 0,
+  "sort": "name"
+}",
+          "type": "json",
+        },
+        "headers": [
+          {
+            "name": "Accept",
+            "value": "application/json",
+          },
+          {
+            "name": "Content-Type",
+            "value": "application/json",
+          },
+        ],
+        "method": "QUERY",
+        "url": "{{baseUrl}}/planets",
+      },
+      "name": "Query planets",
+      "runtimeAuth": undefined,
+      "scripts": [],
+      "source": {
+        "method": "QUERY",
+        "operationId": "queryPlanets",
+        "path": "/planets",
+      },
+    },
+    {
+      "assertions": [
+        {
+          "code": "2xx",
+          "name": "[POST]::/planets - Status code is 2xx",
+          "type": "status",
+        },
+        {
+          "check": {
+            "contains": "application/json",
+          },
+          "header": "Content-Type",
+          "name": "[POST]::/planets - Content-Type is application/json",
+          "type": "header",
+        },
+      ],
+      "assignments": [],
+      "disableAuth": undefined,
+      "http": {
+        "auth": {
+          "token": "{{bearerToken}}",
+          "type": "bearer",
+        },
+        "body": {
+          "data": "{
+  "name": "",
+  "description": "",
+  "type": "terrestrial",
+  "habitabilityIndex": 0,
+  "physicalProperties": {
+    "mass": 0,
+    "radius": 0,
+    "gravity": 0,
+    "temperature": {
+      "min": 0,
+      "max": 0,
+      "average": 0
+    }
+  },
+  "atmosphere": [
+    {
+      "compound": "",
+      "percentage": 0
+    },
+    {
+      "compound": "",
+      "percentage": 0
+    }
+  ],
+  "discoveredAt": "",
+  "image": "",
+  "satellites": [
+    {
+      "name": "",
+      "description": "",
+      "diameter": 0,
+      "type": "moon",
+      "orbit": {
+        "planet": "",
+        "orbitalPeriod": 0,
+        "distance": 0
+      }
+    },
+    {
+      "name": "",
+      "description": "",
+      "diameter": 0,
+      "type": "moon",
+      "orbit": {
+        "planet": "",
+        "orbitalPeriod": 0,
+        "distance": 0
+      }
+    }
+  ],
+  "creator": {
+    "name": ""
+  },
+  "tags": [],
+  "successCallbackUrl": "",
+  "failureCallbackUrl": ""
+}",
+          "type": "json",
+        },
+        "headers": [
+          {
+            "name": "Accept",
+            "value": "application/json",
+          },
+          {
+            "name": "Content-Type",
+            "value": "application/json",
+          },
+        ],
+        "method": "POST",
+        "url": "{{baseUrl}}/planets",
+      },
+      "name": "Create a planet",
+      "runtimeAuth": undefined,
+      "scripts": [],
+      "source": {
+        "method": "POST",
+        "operationId": "createPlanet",
+        "path": "/planets",
+      },
+    },
+    {
+      "assertions": [
+        {
+          "code": "2xx",
+          "name": "[GET]::/planets/:planetId - Status code is 2xx",
+          "type": "status",
+        },
+        {
+          "check": {
+            "contains": "application/json",
+          },
+          "header": "Content-Type",
+          "name": "[GET]::/planets/:planetId - Content-Type is application/json",
+          "type": "header",
+        },
+      ],
+      "assignments": [],
+      "disableAuth": true,
+      "http": {
+        "headers": [
+          {
+            "name": "Accept",
+            "value": "application/json",
+          },
+        ],
+        "method": "GET",
+        "params": [
+          {
+            "description": "(Required) The ID of the planet to get",
+            "name": "planetId",
+            "type": "path",
+            "value": "1",
+          },
+        ],
+        "url": "{{baseUrl}}/planets/:planetId",
+      },
+      "name": "Get a planet",
+      "runtimeAuth": undefined,
+      "scripts": [],
+      "source": {
+        "method": "GET",
+        "operationId": "getPlanet",
+        "path": "/planets/{planetId}",
+      },
+    },
+    {
+      "assertions": [
+        {
+          "code": "2xx",
+          "name": "[COPY]::/planets/:planetId - Status code is 2xx",
+          "type": "status",
+        },
+        {
+          "check": {
+            "contains": "application/json",
+          },
+          "header": "Content-Type",
+          "name": "[COPY]::/planets/:planetId - Content-Type is application/json",
+          "type": "header",
+        },
+      ],
+      "assignments": [],
+      "disableAuth": undefined,
+      "http": {
+        "auth": {
+          "token": "{{bearerToken}}",
+          "type": "bearer",
+        },
+        "headers": [
+          {
+            "description": "(Required) The location where the copied planet should be created",
+            "name": "Destination",
+            "value": "/planets/999",
+          },
+          {
+            "name": "Accept",
+            "value": "application/json",
+          },
+        ],
+        "method": "COPY",
+        "params": [
+          {
+            "description": "(Required) The ID of the planet to get",
+            "name": "planetId",
+            "type": "path",
+            "value": "1",
+          },
+        ],
+        "url": "{{baseUrl}}/planets/:planetId",
+      },
+      "name": "Copy a planet",
+      "runtimeAuth": undefined,
+      "scripts": [],
+      "source": {
+        "additional": true,
+        "method": "COPY",
+        "operationId": "copyPlanet",
+        "path": "/planets/{planetId}",
+      },
+    },
+    {
+      "assertions": [
+        {
+          "code": "2xx",
+          "name": "[PUT]::/planets/:planetId - Status code is 2xx",
+          "type": "status",
+        },
+        {
+          "check": {
+            "contains": "application/json",
+          },
+          "header": "Content-Type",
+          "name": "[PUT]::/planets/:planetId - Content-Type is application/json",
+          "type": "header",
+        },
+      ],
+      "assignments": [],
+      "disableAuth": undefined,
+      "http": {
+        "auth": {
+          "token": "{{bearerToken}}",
+          "type": "bearer",
+        },
+        "body": {
+          "data": "{
+  "name": "",
+  "description": "",
+  "type": "terrestrial",
+  "habitabilityIndex": 0,
+  "physicalProperties": {
+    "mass": 0,
+    "radius": 0,
+    "gravity": 0,
+    "temperature": {
+      "min": 0,
+      "max": 0,
+      "average": 0
+    }
+  },
+  "atmosphere": [
+    {
+      "compound": "",
+      "percentage": 0
+    },
+    {
+      "compound": "",
+      "percentage": 0
+    }
+  ],
+  "discoveredAt": "",
+  "image": "",
+  "satellites": [
+    {
+      "name": "",
+      "description": "",
+      "diameter": 0,
+      "type": "moon",
+      "orbit": {
+        "planet": "",
+        "orbitalPeriod": 0,
+        "distance": 0
+      }
+    },
+    {
+      "name": "",
+      "description": "",
+      "diameter": 0,
+      "type": "moon",
+      "orbit": {
+        "planet": "",
+        "orbitalPeriod": 0,
+        "distance": 0
+      }
+    }
+  ],
+  "creator": {
+    "name": ""
+  },
+  "tags": [],
+  "successCallbackUrl": "",
+  "failureCallbackUrl": ""
+}",
+          "type": "json",
+        },
+        "headers": [
+          {
+            "name": "Accept",
+            "value": "application/json",
+          },
+          {
+            "name": "Content-Type",
+            "value": "application/json",
+          },
+        ],
+        "method": "PUT",
+        "params": [
+          {
+            "description": "(Required) The ID of the planet to get",
+            "name": "planetId",
+            "type": "path",
+            "value": "1",
+          },
+        ],
+        "url": "{{baseUrl}}/planets/:planetId",
+      },
+      "name": "Update a planet",
+      "runtimeAuth": undefined,
+      "scripts": [],
+      "source": {
+        "method": "PUT",
+        "operationId": "updatePlanet",
+        "path": "/planets/{planetId}",
+      },
+    },
+    {
+      "assertions": [
+        {
+          "code": "2xx",
+          "name": "[DELETE]::/planets/:planetId - Status code is 2xx",
+          "type": "status",
+        },
+      ],
+      "assignments": [],
+      "disableAuth": undefined,
+      "http": {
+        "auth": {
+          "token": "{{bearerToken}}",
+          "type": "bearer",
+        },
+        "headers": [
+          {
+            "name": "Accept",
+            "value": "application/json",
+          },
+        ],
+        "method": "DELETE",
+        "params": [
+          {
+            "description": "(Required) The ID of the planet to get",
+            "name": "planetId",
+            "type": "path",
+            "value": "1",
+          },
+        ],
+        "url": "{{baseUrl}}/planets/:planetId",
+      },
+      "name": "Delete a planet",
+      "runtimeAuth": undefined,
+      "scripts": [],
+      "source": {
+        "method": "DELETE",
+        "operationId": "deletePlanet",
+        "path": "/planets/{planetId}",
+      },
+    },
+  ],
+}
+`;
+
 exports[`OpenCollection normalized example snapshots examples/portman-globals/portman-cli-options.json 1`] = `
 {
   "defaults": {

@@ -1,0 +1,9 @@
+{
+  "local": "./examples/openapi-3.2/scalar-galaxy.openapi.yml",
+  "output": "./examples/openapi-3.2/scalar-galaxy.postman.json",
+  "portmanConfigFile": "./examples/openapi-3.2/portman-config.json",
+  "pipeline": "opencollection",
+  "ignoreCircularRefs": true,
+  "includeTests": true,
+  "syncPostman": false
+}

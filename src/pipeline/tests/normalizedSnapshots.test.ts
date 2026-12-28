@@ -54,7 +54,8 @@ function snapshotCollection(model: PortmanCollection) {
 }
 
 describe('OpenCollection normalized example snapshots', () => {
-  it.each(exampleOptionFiles)(
+  // OpenAPI 3.2 is supported by the OpenCollection pipeline only.
+  it.each([...exampleOptionFiles, 'examples/openapi-3.2/portman-cli-options.json'])(
     '%s',
     async file => {
       const options = exampleOptions(file)

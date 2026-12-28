@@ -25,7 +25,7 @@ The OpenCollection pipeline supports basic OpenAPI 3.2 conversion, including sta
 
 Querystring parameters, streaming `itemSchema` and `$self` reference resolution are unsupported and produce errors. Strict Bruno export requires uppercase custom method names. The loader requires a `paths` object and does not perform full specification validation.
 
-See the [Scalar Galaxy example](examples/openapi-3.2/README.md) for a runnable `QUERY` and custom method conversion.
+See the [Scalar Galaxy example](examples/openapi-3.2/readme.md) for a runnable `QUERY` and custom method conversion.
 
 ### Breaking changes
 
