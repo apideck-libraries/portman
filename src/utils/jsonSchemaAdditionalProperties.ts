@@ -1,33 +1,25 @@
 import traverse from 'neotraverse/legacy'
 import { resolvePointer } from './jsonPointer'
+import { mapSchemaChildren } from './jsonSchemaKeywords'
 
 type Schema = Record<string, unknown>
 
 const isSchema = (value: unknown): value is Schema =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
-const schemaMaps = new Set([
-  'properties',
-  'patternProperties',
-  'definitions',
-  '$defs',
-  'dependentSchemas'
-])
-const schemaArrays = new Set(['allOf', 'anyOf', 'oneOf', 'prefixItems'])
-const schemaValues = new Set([
-  'items',
-  'additionalProperties',
-  'additionalItems',
-  'contains',
-  'not',
-  'if',
-  'then',
-  'else',
-  'propertyNames',
-  'unevaluatedProperties',
-  'unevaluatedItems',
-  'contentSchema'
-])
+// Add placeholders without replacing existing schemas or invoking prototype setters.
+function addMissingKeys(value: unknown, keys: Set<string>): Schema {
+  const result = isSchema(value) ? { ...value } : {}
+  for (const key of keys)
+    if (!Object.prototype.hasOwnProperty.call(result, key))
+      Object.defineProperty(result, key, {
+        value: {},
+        enumerable: true,
+        configurable: true,
+        writable: true
+      })
+  return result
+}
 
 // Close objects where their declared properties are visible. Composition
 // members stay open at the current scope, while predicates retain their
@@ -157,36 +149,24 @@ function closeObjects<T>(source: T): T {
   const transform = (node: unknown, open = false, raw = false): unknown => {
     if (!isSchema(node)) return node
     open ||= shared.has(node)
-    const out: Schema = { ...node }
-    for (const [key, value] of Object.entries(node)) {
-      if (key === '$ref' && (open || raw) && typeof value === 'string') {
-        out[key] = reference(value, raw)
-      } else if (schemaMaps.has(key) && isSchema(value)) {
-        out[key] = Object.fromEntries(
-          Object.entries(value).map(([name, child]) => [
-            name,
-            transform(child, key === 'dependentSchemas', raw)
-          ])
-        )
-      } else if ((schemaArrays.has(key) || key === 'items') && Array.isArray(value)) {
-        out[key] = value.map(child =>
-          transform(child, ['allOf', 'oneOf', 'anyOf'].includes(key), raw)
-        )
-      } else if (schemaValues.has(key)) {
-        out[key] = transform(
-          value,
-          ['if', 'then', 'else', 'not'].includes(key),
-          raw || ['if', 'not'].includes(key)
-        )
-      } else if (key === 'dependencies' && isSchema(value)) {
-        out[key] = Object.fromEntries(
-          Object.entries(value).map(([name, child]) => [
-            name,
-            Array.isArray(child) ? child : transform(child, true, raw)
-          ])
-        )
-      }
-    }
+    const out = mapSchemaChildren(node, (child, key) =>
+      transform(
+        child,
+        [
+          'allOf',
+          'oneOf',
+          'anyOf',
+          'if',
+          'then',
+          'else',
+          'not',
+          'dependentSchemas',
+          'dependencies'
+        ].includes(key),
+        raw || ['if', 'not'].includes(key)
+      )
+    )
+    if (typeof node.$ref === 'string' && (open || raw)) out.$ref = reference(node.$ref, raw)
 
     // Draft 7 validators ignore siblings of $ref. Its target is transformed
     // separately, or as an open copy when the reference is an allOf member.
@@ -194,28 +174,10 @@ function closeObjects<T>(source: T): T {
     const declared = scope(node)
     if (declared.map || !declared.hasDeclarations) return out
 
-    const properties = isSchema(out.properties) ? { ...out.properties } : {}
-    for (const name of declared.properties)
-      if (!Object.prototype.hasOwnProperty.call(properties, name))
-        Object.defineProperty(properties, name, {
-          value: {},
-          enumerable: true,
-          configurable: true,
-          writable: true
-        })
-    if (declared.properties.size) out.properties = properties
-    if (declared.patterns.size) {
-      const patterns = isSchema(out.patternProperties) ? { ...out.patternProperties } : {}
-      for (const name of declared.patterns)
-        if (!Object.prototype.hasOwnProperty.call(patterns, name))
-          Object.defineProperty(patterns, name, {
-            value: {},
-            enumerable: true,
-            configurable: true,
-            writable: true
-          })
-      out.patternProperties = patterns
-    }
+    if (declared.properties.size)
+      out.properties = addMissingKeys(out.properties, declared.properties)
+    if (declared.patterns.size)
+      out.patternProperties = addMissingKeys(out.patternProperties, declared.patterns)
     out.additionalProperties = false
     return out
   }

@@ -1,4 +1,5 @@
 import { resolvePointer } from './jsonPointer'
+import { mapSchemaChildren } from './jsonSchemaKeywords'
 export { resolvePointer, resolveLocalRef } from './jsonPointer'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -10,22 +11,6 @@ export interface EmbedRefDefinitionsResult {
   // true when every $ref in the schema now points at an embedded definition
   resolved: boolean
 }
-
-// Keys whose values are data, not schemas, so a "$ref" string inside them must not be followed
-const DATA_KEYS = new Set(['example', 'examples', 'enum', 'const', 'default'])
-
-// Keys whose values map arbitrary names to schemas. The names are not keywords, so a property
-// called "default" or "x-foo" is a schema like any other
-const SCHEMA_MAP_KEYS = new Set([
-  'properties',
-  'patternProperties',
-  'dependentSchemas',
-  'definitions',
-  '$defs'
-])
-
-// Vendor extensions hold arbitrary metadata, just like the data keywords
-const isDataKey = (key: string): boolean => DATA_KEYS.has(key) || key.startsWith('x-')
 
 const DEFINITIONS_KEY = 'definitions'
 
@@ -73,30 +58,20 @@ export const embedRefDefinitions = (
     if (Array.isArray(node)) return node.map(rewrite)
     if (node === null || typeof node !== 'object') return node
 
-    const out: AnyObject = {}
-    for (const [key, value] of Object.entries(node)) {
-      if (key === '$ref' && typeof value === 'string') {
-        if (!value.startsWith('#/') || resolvePointer(oasDoc, value) === undefined) {
-          resolved = false
-          out[key] = value
-          continue
-        }
-        let name = nameByRef.get(value)
-        if (!name) {
-          name = definitionNameFor(value, taken)
-          nameByRef.set(value, name)
-          pending.push({ ref: value, name })
-        }
-        out[key] = `#/${DEFINITIONS_KEY}/${encodeURIComponent(name)}`
-      } else if (isDataKey(key)) {
-        out[key] = value
-      } else if (SCHEMA_MAP_KEYS.has(key) && value && typeof value === 'object') {
-        out[key] = Object.fromEntries(
-          Object.entries(value).map(([name, subSchema]) => [name, rewrite(subSchema)])
-        )
-      } else {
-        out[key] = rewrite(value)
+    const out = mapSchemaChildren(node, child => rewrite(child)) as AnyObject
+    const ref = node.$ref
+    if (typeof ref === 'string') {
+      if (!ref.startsWith('#/') || resolvePointer(oasDoc, ref) === undefined) {
+        resolved = false
+        return out
       }
+      let name = nameByRef.get(ref)
+      if (!name) {
+        name = definitionNameFor(ref, taken)
+        nameByRef.set(ref, name)
+        pending.push({ ref, name })
+      }
+      out.$ref = `#/${DEFINITIONS_KEY}/${encodeURIComponent(name)}`
     }
     return out
   }
