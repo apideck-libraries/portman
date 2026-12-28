@@ -13,6 +13,8 @@ import path from 'path'
 import { Collection, CollectionDefinition, Item, ItemGroup, Version } from 'postman-collection'
 import {
   CollectionWriter,
+  formatCoverageReport,
+  getCoverageReport,
   IntegrationTestWriter,
   renamePostmanCollection,
   runNewmanWith,
@@ -48,6 +50,8 @@ export class Portman {
 
   public collectionFile: string
   portmanTmpRoot: string
+  // OpenAPI operation of each converted request, before overwrites can change the request path
+  pathRefByItemId: Record<string, string> = {}
 
   constructor(options: PortmanOptions) {
     this.options = options
@@ -87,6 +91,7 @@ export class Portman {
     this.injectIntegrationTests()
     this.moveContractTestsToFolder()
     this.writePortmanCollectionToFile()
+    this.showCoverageReport()
     await this.checkTlsSuite()
     await this.runNewmanSuite()
     await this.syncCollectionToPostman()
@@ -356,6 +361,10 @@ export class Portman {
       oasParser: this.oasParser
     })
 
+    this.pathRefByItemId = Object.fromEntries(
+      this.postmanParser.mappedOperations.map(({ item, pathRef }) => [item.id, pathRef])
+    )
+
     this.portmanCollection = this.postmanParser.collection.toJSON()
   }
 
@@ -581,6 +590,22 @@ export class Portman {
       )
       process.exit(1)
     }
+  }
+
+  showCoverageReport(): void {
+    // --- Portman - Show which OpenAPI operations have generated tests
+    if (!this.options.coverageReport) return
+    const { consoleLine, oasParser, pathRefByItemId } = this
+    // Map the collection as written to the file, after the replacements
+    const { mappedOperations } = new PostmanParser({
+      collection: new Collection(this.portmanCollection),
+      oasParser
+    })
+    const report = getCoverageReport(oasParser.mappedOperations, mappedOperations, pathRefByItemId)
+
+    const color = report.missing.length > 0 ? chalk.yellow : chalk.green
+    console.log(color(formatCoverageReport(report)))
+    console.log(chalk.green(consoleLine))
   }
 
   async checkTlsSuite(): Promise<void> {

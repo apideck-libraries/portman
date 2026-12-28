@@ -11,6 +11,7 @@ export interface PortmanOptions {
   newmanRunOptions?: string | Partial<NewmanRunOptions>
   newmanOptionsFile?: string
   jsonReport?: string
+  coverageReport?: boolean
   postmanUid?: string
   postmanWorkspaceName?: string
   postmanRefreshCache?: boolean

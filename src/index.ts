@@ -50,6 +50,10 @@ require('dotenv').config()
       describe: 'Path/URL to Newman options file to pass options for configuring Newman',
       type: 'string'
     })
+    .option('coverageReport', {
+      describe: 'Show which OpenAPI operations have generated tests (default: false)',
+      type: 'boolean'
+    })
     .option('jsonReport', {
       describe: 'Write a machine-readable JSON report of the Newman run to this file path',
       type: 'string'

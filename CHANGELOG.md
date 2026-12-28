@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- CLI - Add `--coverageReport` option to show which OpenAPI operations have generated tests
 - feat: Validate responses with circular `$ref`s when using `ignoreCircularRefs`, by embedding the referenced schemas as JSON schema definitions (#680)
 - fix: Generate content-type, JSON body and schema tests for responses that stay a `$ref` when `ignoreCircularRefs` is set
 - fix: Match wildcard content types in `openApiResponse` (e.g. `200::application/*`) for responses that stay a `$ref` when `ignoreCircularRefs` is set
