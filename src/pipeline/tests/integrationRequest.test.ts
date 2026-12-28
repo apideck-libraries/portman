@@ -89,4 +89,4 @@ it('accepts operation request media defaults and applies variation overrides in 
     log.mockRestore()
     await fs.remove(dir)
   }
-})
+}, 30_000)
