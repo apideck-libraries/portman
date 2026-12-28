@@ -1,4 +1,6 @@
 import { resolveRef } from '../utils/openapiReferences'
+import { pathOperations } from '../utils/openapiOperations'
+
 // Generate schema-based values without depending on the Postman converter.
 export function schemaExample(
   schemaInput: unknown,
@@ -124,4 +126,3 @@ export function expandGeneratedArrays(
   }
   return visit(value, schemaInput, 0)
 }
-import { pathOperations } from '../utils/openapiOperations'
