@@ -1,4 +1,5 @@
 import traverse from 'neotraverse/legacy'
+import { isDeepStrictEqual } from 'util'
 import { resolvePointer } from './jsonPointer'
 import { mapSchemaChildren } from './jsonSchemaKeywords'
 
@@ -35,10 +36,10 @@ const scopeKeywords = [
   'unevaluatedProperties'
 ]
 
+// anyOf permits several branches to match at once. Its fields must be
+// collected at the enclosing scope rather than closing each branch.
 const standaloneChoice = (node: Schema): boolean =>
-  ['oneOf', 'anyOf'].filter(key => Array.isArray(node[key])).length === 1 &&
-  scopeKeywords.every(key => key === 'oneOf' || key === 'anyOf' || !(key in node)) &&
-  !('oneOf' in node && 'anyOf' in node)
+  Array.isArray(node.oneOf) && scopeKeywords.every(key => key === 'oneOf' || !(key in node))
 
 const transparentAllOf = (node: Schema): boolean =>
   Array.isArray(node.allOf) &&
@@ -167,7 +168,10 @@ function closeObjects<T>(source: T, warn: (message: string) => void): T {
           for (const child of Object.values(part[keyword])) if (isSchema(child)) add(child)
     }
     const overlap = [...declarations]
-      .filter(([, schemas]) => schemas.size > 1)
+      .filter(([, schemas]) => {
+        const [first, ...others] = schemas
+        return others.some(schema => !isDeepStrictEqual(first, schema))
+      })
       .map(([name]) => name)
       .sort()
     return { properties, patterns, overlap, map, hasDeclarations, unresolved }
@@ -215,6 +219,14 @@ function closeObjects<T>(source: T, warn: (message: string) => void): T {
     })
     if (typeof node.$ref === 'string' && (open || raw))
       out.$ref = reference(node.$ref, raw, raw ? [] : overlap)
+
+    // Tightening branches can turn an originally ambiguous oneOf into
+    // exactly one match. Keep the original match count as an additional
+    // constraint, including when the branches contain references.
+    if (!raw && Array.isArray(node.oneOf)) {
+      const original = transform({ oneOf: node.oneOf }, true, true)
+      out.allOf = [...(Array.isArray(out.allOf) ? out.allOf : []), original]
+    }
 
     if (!declared || declared.map || declared.unresolved || !declared.hasDeclarations) return out
     if (declared.properties.size)

@@ -24,7 +24,9 @@ export const testResponseJsonSchema = (
   if (typeof schemaValidation.additionalProperties === 'boolean') {
     jsonSchema = convertJsonSchemaAdditionalProperties(
       jsonSchema,
-      schemaValidation.additionalProperties
+      schemaValidation.additionalProperties,
+      message =>
+        console.warn(`${message} [${pmOperation.method.toUpperCase()} ${pmOperation.path}]`)
     )
   }
 
@@ -169,7 +171,8 @@ export const convertUnsupportedJsonSchemaProperties = (oaSchema: any): any => {
  */
 export const convertJsonSchemaAdditionalProperties = (
   oaSchema: OpenAPIV3.SchemaObject,
-  additionalProperties: additionalProperties | boolean
+  additionalProperties: additionalProperties | boolean,
+  warn?: (message: string) => void
 ): OpenAPIV3.SchemaObject => {
-  return withAdditionalProperties(oaSchema, additionalProperties)
+  return withAdditionalProperties(oaSchema, additionalProperties, warn)
 }

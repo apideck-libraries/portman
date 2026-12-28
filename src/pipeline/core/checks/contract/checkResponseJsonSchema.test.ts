@@ -73,3 +73,24 @@ it('generates strict checks for composed recursive responses', () => {
   expect(validate({ id: 'a', extra: 1 })).toBe(false)
   expect(validate({ id: 'a', child: { id: 'b', extra: 1 } })).toBe(false)
 })
+
+it('includes the operation in strict schema warnings', () => {
+  const { op } = enrichmentFixture()
+  op.source = { method: 'get', path: '/companies' }
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    checkResponseJsonSchema(
+      op,
+      { schemaValidation: { enabled: true, additionalProperties: false } },
+      {
+        allOf: [
+          { properties: { data: { properties: { id: { type: 'string' } } } } },
+          { properties: { data: { properties: { name: { type: 'string' } } } } }
+        ]
+      }
+    )
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[GET /companies]'))
+  } finally {
+    warn.mockRestore()
+  }
+})

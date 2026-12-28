@@ -717,6 +717,28 @@ describe('testResponseJsonSchema', () => {
     expect(validate({ id: 'a', child: { id: 'b', extra: 1 } })).toBe(false)
   })
 
+  it('includes the operation in strict schema warnings', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      testResponseJsonSchema(
+        { enabled: true, additionalProperties: false },
+        {
+          allOf: [
+            { properties: { data: { properties: { id: { type: 'string' } } } } },
+            { properties: { data: { properties: { name: { type: 'string' } } } } }
+          ]
+        },
+        pmOperation,
+        oasOperation
+      )
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining(`[${pmOperation.method.toUpperCase()} ${pmOperation.path}]`)
+      )
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
   describe('convertJsonSchemaAdditionalProperties with additionalProperties false', () => {
     const validate = (schema: object, data: unknown): boolean =>
       new Ajv({ strict: false }).compile(

@@ -184,56 +184,50 @@ it('does not close a free-form object just because a predicate has properties', 
   expect(validate({ kind: 'x' })).toBe(false)
 })
 
-it.each(['oneOf', 'anyOf'])(
-  'rejects fields belonging only to another standalone %s variant',
-  keyword => {
-    const validate = validator({
-      [keyword]: [
-        {
-          type: 'object',
-          properties: { kind: { const: 'a' }, a: { type: 'string' } },
-          required: ['kind', 'a']
-        },
-        {
-          type: 'object',
-          properties: { kind: { const: 'b' }, b: { type: 'number' } },
-          required: ['kind', 'b']
-        }
-      ]
-    })
-    expect(validate({ kind: 'a', a: 'ok' })).toBe(true)
-    expect(validate({ kind: 'b', b: 2 })).toBe(true)
-    expect(validate({ kind: 'a', a: 'ok', b: 2 })).toBe(false)
-  }
-)
+it.each(['oneOf'])('rejects fields belonging only to another standalone %s variant', keyword => {
+  const validate = validator({
+    [keyword]: [
+      {
+        type: 'object',
+        properties: { kind: { const: 'a' }, a: { type: 'string' } },
+        required: ['kind', 'a']
+      },
+      {
+        type: 'object',
+        properties: { kind: { const: 'b' }, b: { type: 'number' } },
+        required: ['kind', 'b']
+      }
+    ]
+  })
+  expect(validate({ kind: 'a', a: 'ok' })).toBe(true)
+  expect(validate({ kind: 'b', b: 2 })).toBe(true)
+  expect(validate({ kind: 'a', a: 'ok', b: 2 })).toBe(false)
+})
 
-it.each(['oneOf', 'anyOf'])(
-  'closes nested objects independently in standalone %s variants',
-  keyword => {
-    const validate = validator({
-      [keyword]: [
-        {
-          properties: {
-            kind: { const: 'a' },
-            data: { type: 'object', properties: { a: { type: 'string' } } }
-          },
-          required: ['kind', 'data']
+it.each(['oneOf'])('closes nested objects independently in standalone %s variants', keyword => {
+  const validate = validator({
+    [keyword]: [
+      {
+        properties: {
+          kind: { const: 'a' },
+          data: { type: 'object', properties: { a: { type: 'string' } } }
         },
-        {
-          properties: {
-            kind: { const: 'b' },
-            data: { type: 'object', properties: { b: { type: 'number' } } }
-          },
-          required: ['kind', 'data']
-        }
-      ]
-    })
-    expect(validate({ kind: 'a', data: { a: 'ok' } })).toBe(true)
-    expect(validate({ kind: 'b', data: { b: 2 } })).toBe(true)
-    expect(validate({ kind: 'a', data: { a: 'ok', extra: 1 } })).toBe(false)
-    expect(validate({ kind: 'a', data: { a: 'ok', b: 2 } })).toBe(false)
-  }
-)
+        required: ['kind', 'data']
+      },
+      {
+        properties: {
+          kind: { const: 'b' },
+          data: { type: 'object', properties: { b: { type: 'number' } } }
+        },
+        required: ['kind', 'data']
+      }
+    ]
+  })
+  expect(validate({ kind: 'a', data: { a: 'ok' } })).toBe(true)
+  expect(validate({ kind: 'b', data: { b: 2 } })).toBe(true)
+  expect(validate({ kind: 'a', data: { a: 'ok', extra: 1 } })).toBe(false)
+  expect(validate({ kind: 'a', data: { a: 'ok', b: 2 } })).toBe(false)
+})
 
 it('closes referenced standalone variants through the embedded root wrapper', () => {
   const doc = {
@@ -392,4 +386,73 @@ it('preserves overlapping referenced fields in composed schemas', () => {
   expect(validate({ data: { id: 'a', label: 'b' } })).toBe(true)
   expect(validate({ data: { id: 1, label: 'b' } })).toBe(false)
   expect(validate({ data: { id: 'a', label: 'b' }, extra: 1 })).toBe(false)
+})
+
+it('allows fields from multiple anyOf variants while rejecting unknown root fields', () => {
+  const validate = validator({
+    anyOf: [
+      {
+        properties: {
+          kind: { const: 'a' },
+          a: { type: 'string' },
+          data: { properties: { x: { type: 'string' } } }
+        },
+        required: ['kind']
+      },
+      {
+        properties: {
+          kind: { const: 'b' },
+          b: { type: 'number' },
+          data: { properties: { y: { type: 'number' } } }
+        },
+        required: ['kind']
+      }
+    ]
+  })
+  expect(validate({ kind: 'a', a: 'ok', b: 2 })).toBe(true)
+  expect(validate({ kind: 'a', data: { x: 'ok', extra: 1 } })).toBe(true)
+  expect(validate({ kind: 'a', extra: 1 })).toBe(false)
+  expect(validate({ kind: 'a', a: 2 })).toBe(false)
+})
+
+it('does not turn an originally ambiguous oneOf into a valid response', () => {
+  const schema = {
+    oneOf: [{ properties: { a: { type: 'string' } } }, { properties: { b: { type: 'number' } } }]
+  }
+  const original = new Ajv({ strict: false }).compile(schema)
+  const validate = validator(schema)
+  expect(original({ a: 'ok' })).toBe(false)
+  expect(validate({ a: 'ok' })).toBe(false)
+})
+
+it('closes identical overlapping property definitions', () => {
+  const warnings: string[] = []
+  const validate = new Ajv({ strict: false }).compile(
+    withAdditionalProperties(
+      {
+        allOf: [
+          { properties: { data: { type: 'object', properties: { id: { type: 'string' } } } } },
+          { properties: { data: { properties: { id: { type: 'string' } }, type: 'object' } } }
+        ]
+      },
+      false,
+      message => warnings.push(message)
+    )
+  )
+  expect(validate({ data: { id: 'a' } })).toBe(true)
+  expect(validate({ data: { id: 'a', extra: 1 } })).toBe(false)
+  expect(warnings).toEqual([])
+})
+
+it('accepts a response matching multiple anyOf branches and nullable alternatives', () => {
+  const validate = validator({
+    anyOf: [
+      { type: 'null' },
+      { type: 'object', properties: { a: { type: 'string' } }, required: ['a'] },
+      { type: 'object', properties: { b: { type: 'number' } }, required: ['b'] }
+    ]
+  })
+  expect(validate(null)).toBe(true)
+  expect(validate({ a: 'ok', b: 2 })).toBe(true)
+  expect(validate({ a: 'ok', extra: 1 })).toBe(false)
 })

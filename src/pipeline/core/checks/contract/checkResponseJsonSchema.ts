@@ -20,7 +20,16 @@ export function checkResponseJsonSchema(
   )
   let schema = embedded.schema
   if (setting.schemaValidation?.additionalProperties !== undefined)
-    schema = withAdditionalProperties(schema, setting.schemaValidation.additionalProperties)
+    schema = withAdditionalProperties(
+      schema,
+      setting.schemaValidation.additionalProperties,
+      message => {
+        const location = op.source
+          ? `${op.source.method.toUpperCase()} ${op.source.path}`
+          : op.requestId
+        console.warn(`${message} [${location}]`)
+      }
+    )
   if (!embedded.resolved) {
     if (setting.schemaValidation?.enabled)
       op.skippedSchemaValidation = 'response is not being validated against your spec!'
