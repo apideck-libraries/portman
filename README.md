@@ -371,12 +371,13 @@ For more details, review the [cli-options example](https://github.com/apideck-li
 
 Portman no longer bundles Newman. Export a Postman collection and run Newman in your own project.
 
-```
+```sh
+npm install --save-dev newman
 portman -l api.yaml -o collection.json
-npx newman run collection.json
+npx newman run collection.json --ignore-redirects --reporters cli,json --reporter-json-export newman-report.json
 ```
 
-Pass Newman options and reporters directly to Newman. Newman continues after failures by default. Avoid `--bail` to collect all failures. Use `--ignore-redirects` to test 3xx responses directly. Portman warns and skips execution when the deprecated `--runNewman` flag is used. Use `--runPortman` with the OpenCollection pipeline for native execution.
+Pass Newman options and reporters directly to Newman. Newman continues after failures by default. Avoid `--bail` to collect all failures. Use `--ignore-redirects` to test 3xx responses directly. The deprecated `--runNewman` flag exits with an error after export. Use `--runPortman` with the OpenCollection pipeline for native execution.
 
 The deprecated flag exits with an error after exporting because no tests were run. Bruno exports disable redirect following by default. An explicit request setting is preserved, including `followRedirects: true`. Embedded path values containing URL delimiters require encoding before running in Bruno. Portman reports a warning when it detects such values during export.
 

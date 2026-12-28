@@ -31,6 +31,17 @@ See the [Scalar Galaxy example](examples/openapi-3.2/README.md) for a runnable `
 
 - **Default pipeline** - The CLI now uses OpenCollection. Select `--pipeline legacy` for the previous Postman conversion behavior.
 - **Newman execution** - Portman no longer bundles or runs Newman. `--runNewman` fails after export. Remove the flag from CI and run Newman separately against the exported collection.
+
+  Install Newman in your project and run it with `npx`.
+
+  ```sh
+  npm install --save-dev newman
+  portman -l api.yaml -o collection.json
+  npx newman run collection.json --ignore-redirects \
+    --reporters cli,json --reporter-json-export newman-report.json
+  ```
+
+  Omit `--ignore-redirects` if you want Newman to follow redirects.
 - **Newman reports** - `--jsonReport` no longer writes a report. Use Newman's JSON reporter or use `--runPortman --portmanReport <path>` for native reports.
 - **Postman input** - `localPostman` requires `--pipeline legacy`.
 - **Converter options** - Some legacy Postman converter options are unsupported by the OpenCollection converter and produce warnings. Review the warnings or select the legacy pipeline.
