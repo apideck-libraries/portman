@@ -1,0 +1,21 @@
+README.md
+  s_2ae0148e0922d0::t_29f3d500de4345 301,303-305
+src/application/TestSuiteRequiredChecks.test.ts
+  s_2ae0148e0922d0::t_3fc8c5b8e4459b 51-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6cad9f1a0863da99d2f783a96214c45db4cb4fe3",
+  "prompts": {},
+  "sessions": {
+    "s_2ae0148e0922d0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37438186-a1ac-4610-b39c-ae1e1e9b965f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    }
+  }
+}
