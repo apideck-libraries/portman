@@ -1,0 +1,33 @@
+.github/workflows/tests.yml
+  s_2e18918ded2d38::t_ebe74b784b27fe 13
+CHANGELOG.md
+  s_d874e28c4cfa51::t_e98b9b31523402 3
+package-lock.json
+  s_d874e28c4cfa51::t_597214dcd6fc9f 14,57,711-713,722-723
+package.json
+  s_d874e28c4cfa51::t_f01702f910cb8e 49,102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d3439b76012a1083ca0ad334b1b2ce4ad7257f73",
+  "prompts": {},
+  "sessions": {
+    "s_2e18918ded2d38": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f629cfa6-28d0-40d3-a403-4c53f7b0221b",
+        "model": "unknown"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    },
+    "s_d874e28c4cfa51": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b38558ba-6826-4245-b123-82d9e859af3d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    }
+  }
+}
