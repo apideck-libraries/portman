@@ -1,0 +1,33 @@
+src/application/coverageReport/coverageReport.test.ts
+  s_2e18918ded2d38::t_ca0754b3060903 1-139
+src/application/coverageReport/coverageReport.ts
+  s_d874e28c4cfa51::t_062cbff1b157ce 1-74
+src/application/coverageReport/index.ts
+  s_2e18918ded2d38::t_b0db55a3d39b66 1
+src/application/index.ts
+  s_2e18918ded2d38::t_6ee261cef66d18 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b72a231e525c74574396c1d2bfc6701c391fa892",
+  "prompts": {},
+  "sessions": {
+    "s_2e18918ded2d38": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f629cfa6-28d0-40d3-a403-4c53f7b0221b",
+        "model": "unknown"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    },
+    "s_d874e28c4cfa51": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b38558ba-6826-4245-b123-82d9e859af3d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    }
+  }
+}
