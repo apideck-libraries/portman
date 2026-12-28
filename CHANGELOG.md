@@ -1,35 +1,53 @@
 ## [Unreleased] v2.0.0
 
-- feat: introduce OpenCollection-based Portman pipeline
-- feat: introduce basic OpenAPI 3.2 conversion (HTTP Query, additionalOperations)
-- feat: support schema-based OpenAPI request values
-- feat: generate native Bruno collections from Portman
-- feat: export portable HTTP request files
-- feat: execute Portman requests with the native CLI runner
-- feat: expose native Portman execution reports in CLI and library
-- feat: generate deterministic request examples
-- feat: add Portman ASCII banner to native test output
-- refactor: replace node-emoji with literal characters
-- refactor: replace chalk with native ANSI colors
-- refactor: replace ora spinners with plain progress output
-- refactor: remove bundled Newman execution
-- example: add Scalar Galaxy OpenAPI 3.2 example
+### Portman v2
+
+- The CLI defaults to the OpenCollection pipeline. Postman remains the default output format.
+- Portman Collection stores requests, structured assertions, variable assignments and source operation references independently of the output format.
+- Export Postman, Bruno, OpenCollection or portable `.http` files through output plugins.
+- Run requests with the native Portman runner and read the CLI summary or JSON report with `--runPortman --portmanReport <path>`.
+- Library callers can access `getOpenApi()`, `getOpenCollection()` and `getPortmanCollection()`, and register custom converters and output plugins.
+- Generate deterministic request examples from schema constraints when examples are absent.
 
 ### OpenAPI 3.2 support
 
-Querystring parameters, streaming `itemSchema` and `$self` remain unsupported. Strict Bruno export requires uppercase custom methods.
+The OpenCollection pipeline supports basic OpenAPI 3.2 conversion, including standard HTTP methods, `QUERY`, custom methods in `additionalOperations` and external references. The legacy pipeline does not support OpenAPI 3.2.
+
+Querystring parameters, streaming `itemSchema` and `$self` reference resolution are unsupported and produce errors. Strict Bruno export requires uppercase custom method names. The loader requires a `paths` object and does not perform full specification validation.
+
+See the [Scalar Galaxy example](examples/openapi-3.2/README.md) for a runnable `QUERY` and custom method conversion.
 
 ### Breaking changes
 
-- Config - The retired `overwriteRequestPathIdVariables` option is rejected. Use `overwriteRequestPathVariables` with an explicit key and value.
+- **Default pipeline** - The CLI now uses OpenCollection. Select `--pipeline legacy` for the previous Postman conversion behavior.
+- **Newman execution** - Portman no longer bundles or runs Newman. `--runNewman` fails after export. Remove the flag from CI and run Newman separately against the exported collection.
+- **Newman reports** - `--jsonReport` no longer writes a report. Use Newman's JSON reporter or use `--runPortman --portmanReport <path>` for native reports.
+- **Postman input** - `localPostman` requires `--pipeline legacy`.
+- **Converter options** - Some legacy Postman converter options are unsupported by the OpenCollection converter and produce warnings. Review the warnings or select the legacy pipeline.
+- **Authentication variables** - Basic and digest authentication use `{{username}}` and `{{password}}` in the OpenCollection pipeline. Update environments that use the legacy authentication variable names.
+- **Tag folders** - When grouping by tags, operations with multiple tags appear under the first tag. The legacy pipeline copies them into every tag folder.
+- **Export compatibility** - Unsupported generated assertions, assignments and execution settings can fail export. Review the conversion report. Use `--compatibility warn` to allow omitted assertions where supported.
+- **Runtime scripts** - Custom Postman scripts are preserved in Postman exports, produce warnings for Bruno and cannot run in the native runner.
+- **Config** - The retired `overwriteRequestPathIdVariables` option is rejected. Use `overwriteRequestPathVariables` with an explicit key and value.
+- **Output paths** - Default generated files now live in a per-run system temporary directory. Set `--output` to keep artifacts at a predictable location.
+- **Postman cache** - The default cache moves from `tmp/.portman.cache.json` to `.portman/cache.json`.
 
-## [Unreleased]
+### Improvements and fixes
+
+- Add a Scalar Galaxy OpenAPI 3.2 example.
+- Replace node-emoji, chalk and ora with native output utilities.
+- Add a Portman banner, grouped request output and detailed native run summaries.
+- Preserve explicit `Accept` headers and improve server variable handling.
+- Return redirect responses by default in native runs and Bruno exports.
+- Report missing or invalid OpenAPI `paths` clearly.
+
+## v1.36.0
 
 - Security - Add an OWASP API Top 10 regression test example.
 - Schema - Preserve free-form objects, maps and `allOf` members in strict validation.
 - CLI - Store temporary artifacts under the system temp directory and the Postman cache in `.portman/cache.json`.
-- CLI - Add `--checkTls` option to test the base URL for post-quantum TLS key exchange (X25519MLKEM768)
-- CLI - Add `--jsonReport` option to write a machine-readable JSON report of the Newman run
+- CLI - Add `--checkTls` to test the base URL for post-quantum TLS key exchange (X25519MLKEM768).
+- CLI - Add `--jsonReport` to write a machine-readable JSON report of the Newman run.
 
 ## v1.35.3 - (2026-11-25)
 
