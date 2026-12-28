@@ -1,0 +1,109 @@
+.gitignore
+  s_2ae0148e0922d0::t_4ce3999983fc2c 5
+CHANGELOG.md
+  s_2e18918ded2d38::t_185c8868a7a3b3 4-9
+README.md
+  s_2ae0148e0922d0::t_69be87a42f9a0e 42,124,127,271,326-413,504
+__tests__/fixtures/circular-response-ref.yml
+  s_2ae0148e0922d0::t_2c67c26fd858ec 1-36
+docs/ERRORS.md
+  s_2ae0148e0922d0::t_f032d13376112e 7,11,13,15-17,19,21
+examples/testsuite-security-tests/crm.openapi.yml
+  s_2ae0148e0922d0::t_384b5c8f2ec132 1-1075
+examples/testsuite-security-tests/crm.postman.json
+  s_2ae0148e0922d0::t_76f8b4a57128d6 1-7808
+examples/testsuite-security-tests/portman-cli-options.json
+  s_2ae0148e0922d0::t_05468e1f1073cd 1-9
+examples/testsuite-security-tests/portman-config.security.json
+  s_2ae0148e0922d0::t_29a6d49d40ae78 1-172
+examples/testsuite-security-tests/readme.md
+  s_2ae0148e0922d0::t_7ea773bc089448 1-57
+src/Portman.test.ts
+  s_2ae0148e0922d0::t_5811dddf528019 2,5,79-154
+src/Portman.ts
+  s_2ae0148e0922d0::t_6b0bc439e4320e 2-7,25,50,57-68,90,137-138,169,185,191,214-216,243,273-275,332,526,536-541,586-604,609-618,622,624,636-643
+src/__tests__/ExamplesNormalizedSnapshots.test.ts
+  s_2ae0148e0922d0::t_8ce5a7db93425e 25
+src/__tests__/PortmanNewmanExitCode.test.ts
+  s_2ae0148e0922d0::t_8b27a62c27f100 45-46
+src/__tests__/__snapshots__/ExamplesNormalizedSnapshots.test.ts.snap
+  s_2ae0148e0922d0::t_45839e7edc6264 31586-44028
+src/application/TestSuite.ts
+  s_2ae0148e0922d0::t_069bd4d3945f20 42,322-326,425-426
+src/application/TestSuiteCircularRefs.test.ts
+  s_2ae0148e0922d0::t_4f444eb9660022 1-51
+src/application/newman/index.ts
+  s_2ae0148e0922d0::t_4eb8e921191f89 3
+src/application/newman/jsonReport.test.ts
+  s_2ae0148e0922d0::t_29d0f8bd8dd47a 1-299
+src/application/newman/jsonReport.ts
+  s_2ae0148e0922d0::t_ad24b9934e1aa7 1-325
+src/application/newman/runNewmanWith.test.ts
+  s_2ae0148e0922d0::t_7d4700e4af3685 1,3-4,33,41,53-126
+src/application/newman/runNewmanWith.ts
+  s_2ae0148e0922d0::t_09a926d5c46a37 5-10,16-17,30,55-66
+src/application/tests/__snapshots__/testResponseJsonSchema.test.ts.snap
+  s_2ae0148e0922d0::t_9cfad09fd9f6a6 187-199
+src/application/tests/testResponseJsonSchema.test.ts
+  s_2ae0148e0922d0::t_e06cbe368b455c 4-9,71-108,684-737
+src/application/tests/testResponseJsonSchema.ts
+  s_2ae0148e0922d0::t_0d0979b7b0c4da 9,18-19,21-25,58,162-169,181-185,188,190-201
+src/application/tls/checkTls.test.ts
+  s_2ae0148e0922d0::t_a94311690d3fd6 1-192
+src/application/tls/checkTls.ts
+  s_2ae0148e0922d0::t_7d30159c278b40 1-198
+src/index.ts
+  s_2ae0148e0922d0::t_7a7eeded277bed 41-45,54-57,242-252
+src/lib/clearTmpDirectory.ts
+  s_2ae0148e0922d0::t_9848fc7e4ea7e2 4,6-7
+src/lib/index.ts
+  s_2ae0148e0922d0::t_f7ea6f0958a75c 2
+src/lib/portmanTmpDir.test.ts
+  s_2ae0148e0922d0::t_b431faba5dac6a 1-19
+src/lib/portmanTmpDir.ts
+  s_2ae0148e0922d0::t_7e68c27470cd28 1-9
+src/services/PostmanRepo.test.ts
+  s_2ae0148e0922d0::t_f9dfb3d9bf17d3 3,36-55
+src/services/PostmanRepo.ts
+  s_2ae0148e0922d0::t_28a4afc5a4d6fc 3,63
+src/services/PostmanSyncService.test.ts
+  s_2ae0148e0922d0::t_981f1e20b2705c 5,293-312
+src/services/PostmanSyncService.ts
+  s_2ae0148e0922d0::t_acb75a1bfeb97e 10,59
+src/types/PortmanOptions.ts
+  s_2ae0148e0922d0::t_7e5559084ed916 9,13
+src/utils/embedRefDefinitions.test.ts
+  s_2ae0148e0922d0::t_ca4e1697e7509b 1-149
+src/utils/embedRefDefinitions.ts
+  s_2ae0148e0922d0::t_cac68dab930367 1-146
+src/utils/index.ts
+  s_2ae0148e0922d0::t_a74371f77131a6 19
+src/utils/initAgents.test.ts
+  s_2e18918ded2d38::t_0dd7cdb15d408d 28-29
+src/utils/initAgents.ts
+  s_2e18918ded2d38::t_c59e62cb4065cd 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e28d214c42a7266ecf7a1090a7f5c2bb517196d7",
+  "prompts": {},
+  "sessions": {
+    "s_2ae0148e0922d0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "37438186-a1ac-4610-b39c-ae1e1e9b965f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    },
+    "s_2e18918ded2d38": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f629cfa6-28d0-40d3-a403-4c53f7b0221b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "GJ <info@gertjandewilde.com>"
+    }
+  }
+}
