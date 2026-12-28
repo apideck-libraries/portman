@@ -158,7 +158,10 @@ export class TestSuite {
                 respContentType.includes('*') &&
                 operation.schema?.responses?.[respCode]
               ) {
-                const respObj = operation.schema.responses[respCode] as OpenAPIV3.ResponseObject
+                const respObj = resolveLocalRef(
+                  operation.schema.responses[respCode],
+                  this.oasParser?.oas as unknown as Record<string, unknown>
+                ) as OpenAPIV3.ResponseObject
                 const matchCt = Object.keys(respObj.content || {}).find(ct =>
                   matchWildcard(ct, respContentType as string)
                 )
