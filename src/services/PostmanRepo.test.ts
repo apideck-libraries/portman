@@ -1,5 +1,6 @@
 import * as Either from 'fp-ts/lib/Either'
 import fs from 'fs-extra'
+import path from 'path'
 import { PostmanApiService } from './PostmanApiService'
 import { PostmanRepo } from './PostmanRepo'
 import { omitKeys } from '../utils'
@@ -32,6 +33,26 @@ afterAll(() => {
 })
 
 describe('PostmanRepo', () => {
+  it('persistCache creates the parent directory when it does not exist', async () => {
+    const nestedCacheDir = path.join(process.cwd(), 'tmp', '.portman-persist-test')
+    const nestedCacheFile = path.join(nestedCacheDir, 'cache.json')
+    await fs.remove(nestedCacheDir)
+    expect(await fs.pathExists(nestedCacheDir)).toBe(false)
+
+    const nestedRepo = new PostmanRepo(nestedCacheFile, new PostmanApiService())
+    nestedRepo.cache = {
+      collectionsLastUpdated: 0,
+      workspacesLastUpdated: 0,
+      collections: [],
+      workspaces: []
+    }
+
+    await nestedRepo.persistCache()
+
+    expect(await fs.pathExists(nestedCacheFile)).toBe(true)
+    await fs.remove(nestedCacheDir)
+  })
+
   it('initializes cache when one does not exist', async () => {
     try {
       await fs.rm(cacheFile)
