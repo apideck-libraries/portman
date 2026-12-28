@@ -5,7 +5,7 @@ import { NewmanRunOptions } from 'newman'
 import { PortmanOptions } from 'types'
 import yargs from 'yargs'
 import { Portman } from './Portman'
-import { promptInit } from './utils/promptInit'
+import { ensureInteractiveInit, promptInit } from './utils/promptInit'
 import { OpenApiFormatter } from './oas'
 
 require('dotenv').config()
@@ -37,12 +37,21 @@ require('dotenv').config()
       describe: 'Run Newman on newly created collection',
       type: 'boolean'
     })
+    .option('checkTls', {
+      alias: 'checkTls',
+      describe: 'Test the base URL for post-quantum TLS key exchange (X25519MLKEM768)',
+      type: 'boolean'
+    })
     .option('newmanRunOptions', {
       describe: 'JSON stringified object to pass options for configuring Newman',
       type: 'string'
     })
     .option('newmanOptionsFile', {
       describe: 'Path/URL to Newman options file to pass options for configuring Newman',
+      type: 'string'
+    })
+    .option('jsonReport', {
+      describe: 'Write a machine-readable JSON report of the Newman run to this file path',
       type: 'string'
     })
     .option('d', {
@@ -151,6 +160,7 @@ require('dotenv').config()
   let cliOptions: Partial<PortmanOptions> = {}
 
   if (options.init) {
+    ensureInteractiveInit()
     console.log(
       '\x1b[32m',
       `
@@ -216,6 +226,17 @@ require('dotenv').config()
 
   // Merge CLI configuration file with CLI parameters
   options = { ...cliOptions, ...options }
+
+  if (options.jsonReport !== undefined) {
+    if (!options.jsonReport || options.jsonReport === '-') {
+      // stdout is shared with the Newman CLI reporter, so the report is only written to a file
+      console.error('\x1b[31m', 'Portman CLI Config error - jsonReport requires a file path')
+      process.exit(1)
+    }
+    if (!options.runNewman) {
+      console.warn('\x1b[33m', 'Portman CLI - jsonReport is ignored without runNewman')
+    }
+  }
 
   // Load all Portman CLI options & configuration files
   const oaUrl = options?.url || ''

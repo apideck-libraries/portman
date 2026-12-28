@@ -1,4 +1,10 @@
 import chalk from 'chalk'
+import {
+  checkTls,
+  formatTlsResult,
+  resolveTlsTarget,
+  TlsCheckResult
+} from './application/tls/checkTls'
 import * as Either from 'fp-ts/lib/Either'
 import fs from 'fs-extra'
 import { NewmanRunOptions } from 'newman'
@@ -16,7 +22,7 @@ import {
   writeNewmanEnv,
   writeRawReplacements
 } from './application'
-import { clearTmpDirectory, getConfig } from './lib'
+import { clearTmpDirectory, createPortmanTmpRoot, getConfig } from './lib'
 import { OpenApiFormatter, OpenApiParser } from './oas'
 import { PostmanParser } from './postman'
 import { IOpenApiToPostmanConfig, OpenApiToPostmanService, PostmanSyncService } from './services'
@@ -41,10 +47,23 @@ export class Portman {
   consoleLine: string
 
   public collectionFile: string
+  portmanTmpRoot: string
 
   constructor(options: PortmanOptions) {
     this.options = options
     this.consoleLine = process.stdout.columns ? '='.repeat(process.stdout.columns) : '='.repeat(80)
+  }
+
+  async ensurePortmanTmpRoot(): Promise<string> {
+    if (!this.portmanTmpRoot) {
+      this.portmanTmpRoot = await createPortmanTmpRoot()
+    }
+
+    await fs.ensureDir(path.join(this.portmanTmpRoot, 'working'))
+    await fs.ensureDir(path.join(this.portmanTmpRoot, 'converted'))
+    await fs.ensureDir(path.join(this.portmanTmpRoot, 'newman'))
+
+    return this.portmanTmpRoot
   }
 
   async run(): Promise<void> {
@@ -68,6 +87,7 @@ export class Portman {
     this.injectIntegrationTests()
     this.moveContractTestsToFolder()
     this.writePortmanCollectionToFile()
+    await this.checkTlsSuite()
     await this.runNewmanSuite()
     await this.syncCollectionToPostman()
 
@@ -114,7 +134,8 @@ export class Portman {
         bundleContractTests,
         runNewman,
         newmanIterationData,
-        syncPostman
+        syncPostman,
+        jsonReport
       }
     } = this
 
@@ -145,6 +166,7 @@ export class Portman {
     bundleContractTests &&
       console.log(chalk`{cyan  Bundle Tests: } \t{green ${bundleContractTests}}`)
     console.log(chalk`{cyan  Run Newman: } \t\t{green ${!!runNewman}}`)
+    runNewman && jsonReport && console.log(chalk`{cyan  JSON Report: } \t\t{green ${jsonReport}}`)
     console.log(
       chalk`{cyan  Newman Iteration Data: }{green ${
         newmanIterationData ? newmanIterationData : false
@@ -160,15 +182,13 @@ export class Portman {
       console.log(
         emoji.get(':see_no_evil:'),
         chalk.red(
-          `Ignoring circular references in OpenAPI Spec. Response validation is disabled for invalid schemas!`
+          `Ignoring circular references in OpenAPI Spec. Recursive schemas are validated using embedded definitions.`
         ),
         emoji.get(':see_no_evil:')
       )
       console.log(chalk.red(consoleLine))
     }
-    await fs.ensureDir('./tmp/working/')
-    await fs.ensureDir('./tmp/converted/')
-    await fs.ensureDir('./tmp/newman/')
+    await this.ensurePortmanTmpRoot()
 
     const configData = await getConfig(portmanConfigPath)
 
@@ -191,7 +211,9 @@ export class Portman {
   async after(): Promise<void> {
     const { consoleLine, collectionFile } = this
 
-    await clearTmpDirectory()
+    if (this.portmanTmpRoot) {
+      await clearTmpDirectory(path.join(this.portmanTmpRoot, 'working'))
+    }
     console.log(chalk.green(consoleLine))
 
     console.log(
@@ -218,7 +240,7 @@ export class Portman {
       try {
         const openApiObj = await oasFormatter.parseFile(oaUrl as string)
         const fileName = oaUrl.replace(/\/$/, '').split('?')[0].split('/').pop()
-        openApiSpec = `./tmp/${fileName}`
+        openApiSpec = path.join(this.portmanTmpRoot, fileName as string)
         await oasFormatter.writeFile(openApiSpec, openApiObj, { format: 'yaml' })
       } catch (err) {
         console.error('\x1b[31m', `OAS URL error - There is a problem with the url: "${oaUrl}"`)
@@ -248,7 +270,9 @@ export class Portman {
 
     if (filterFile) {
       try {
-        const openApiSpecPath = oaOutput ? oaOutput : './tmp/converted/filtered.yml'
+        const openApiSpecPath = oaOutput
+          ? oaOutput
+          : path.join(this.portmanTmpRoot, 'converted', 'filtered.yml')
 
         // Create oaOutput file if it doesn't exist
         fs.outputFileSync(openApiSpecPath, '', 'utf8')
@@ -305,7 +329,7 @@ export class Portman {
 
     const oaToPostmanConfig: IOpenApiToPostmanConfig = {
       openApiObj: oasCopy,
-      outputFile: `${process.cwd()}/tmp/working/tmpCollection.json`,
+      outputFile: path.join(this.portmanTmpRoot, 'working', 'tmpCollection.json'),
       configFile: postmanConfigPath as string
     }
 
@@ -499,7 +523,7 @@ export class Portman {
     const { globals } = this.config
     const fileName = this?.portmanCollection?.info?.name || 'portman-collection'
 
-    let postmanCollectionFile = `./tmp/converted/${changeCase(fileName, 'camelCase')}.json`
+    let postmanCollectionFile: string
     if (output) {
       postmanCollectionFile = output as string
       if (!postmanCollectionFile.includes('.json')) {
@@ -509,6 +533,12 @@ export class Portman {
         )
         process.exit(1)
       }
+    } else {
+      postmanCollectionFile = path.join(
+        this.portmanTmpRoot,
+        'converted',
+        `${changeCase(fileName, 'camelCase')}.json`
+      )
     }
 
     try {
@@ -553,16 +583,45 @@ export class Portman {
     }
   }
 
+  async checkTlsSuite(): Promise<void> {
+    // --- Portman - Post-quantum TLS check of the base URL
+    if (!this.options.checkTls) return
+    const { consoleLine } = this
+    const target = resolveTlsTarget(this.options.baseUrl, this.oasParser?.oas)
+    const result: TlsCheckResult =
+      'skipped' in target ? { status: 'skipped', reason: target.skipped } : await checkTls(target)
+
+    const color =
+      result.status === 'ready'
+        ? chalk.green
+        : result.status === 'unknown' || result.status === 'skipped'
+          ? chalk.yellow
+          : chalk.red
+    console.log(chalk.green(consoleLine))
+    console.log(chalk`{cyan  Post-quantum TLS: } ${color(formatTlsResult(result))}`)
+    console.log(chalk.green(consoleLine))
+  }
+
   async runNewmanSuite(): Promise<void> {
     // --- Portman - Execute Newman tests
     const {
       consoleLine,
-      options: { runNewman, baseUrl, newmanIterationData, newmanRunOptions = {} }
+      options: {
+        runNewman,
+        baseUrl,
+        newmanIterationData,
+        newmanRunOptions = {},
+        jsonReport,
+        oaLocal,
+        oaUrl,
+        localPostman
+      }
     } = this
 
     if (runNewman) {
+      const portmanTmpRoot = await this.ensurePortmanTmpRoot()
       const fileName = this?.portmanCollection?.info?.name || 'portman-collection'
-      const newmanEnvFile = `./tmp/newman/${fileName}-env.json`
+      const newmanEnvFile = path.join(portmanTmpRoot, 'newman', `${fileName}-env.json`)
       writeNewmanEnv(this.portmanCollection, newmanEnvFile)
 
       try {
@@ -574,7 +633,14 @@ export class Portman {
           this.collectionFile,
           newmanEnvFile,
           newmanIterationData,
-          newmanRunOptions as Partial<NewmanRunOptions>
+          newmanRunOptions as Partial<NewmanRunOptions>,
+          {
+            jsonReport,
+            spec: oaLocal || oaUrl || localPostman,
+            baseUrl,
+            operationIdMap: this.oasParser?.operationIdMap,
+            separatorSymbol: this.config?.globals?.separatorSymbol
+          }
         )
       } catch (error) {
         console.log(`\n`)
