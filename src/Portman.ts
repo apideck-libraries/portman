@@ -20,7 +20,7 @@ import {
   VariationWriter,
   writeRawReplacements
 } from './application'
-import { clearTmpDirectory, getConfig } from './lib'
+import { clearTmpDirectory, createPortmanTmpRoot, createPortmanTmpRootSync, getConfig } from './lib'
 import { OpenApiFormatter, OpenApiParser } from './oas'
 import { PostmanParser } from './postman'
 import { IOpenApiToPostmanConfig, OpenApiToPostmanService, PostmanSyncService } from './services'
@@ -66,12 +66,21 @@ export class Portman {
   consoleLine: string
 
   public collectionFile: string
+  portmanTmpRoot: string
 
   private readonly pipeline = new CollectionPipeline()
 
   constructor(options: PortmanOptions = {}) {
     this.options = options
     this.consoleLine = process.stdout.columns ? '='.repeat(process.stdout.columns) : '='.repeat(80)
+  }
+
+  async ensurePortmanTmpRoot(): Promise<string> {
+    if (!this.portmanTmpRoot) this.portmanTmpRoot = await createPortmanTmpRoot()
+    for (const directory of ['working', 'converted', 'newman']) {
+      await fs.ensureDir(path.join(this.portmanTmpRoot, directory))
+    }
+    return this.portmanTmpRoot
   }
 
   loadOpenApi(document: OpenApiDocument): void {
@@ -125,7 +134,7 @@ export class Portman {
     const compatibility = this.options.compatibility || 'strict'
     const result = await this.writeOpenCollectionOutput(format, layout, compatibility)
     const nativeFailure = await this.runOpenCollectionIntegrations(format, result, compatibility)
-    await clearTmpDirectory()
+    if (this.portmanTmpRoot) await clearTmpDirectory(path.join(this.portmanTmpRoot, 'working'))
     console.log('Collection written to: ' + this.collectionFile)
     if (nativeFailure) throw nativeFailure
   }
@@ -142,7 +151,7 @@ export class Portman {
     if (!source) throw new Error('Error initializing OpenApi Spec.')
     let input = source
     if (filterFile) {
-      input = oaOutput || './tmp/converted/filtered.yml'
+      input = oaOutput || path.join(this.portmanTmpRoot, 'converted', 'filtered.yml')
       fs.outputFileSync(input, '', 'utf8')
       await new OpenApiFormatter().filter({ inputFile: source, filterFile, outputFile: input })
     }
@@ -202,7 +211,8 @@ export class Portman {
     const exportOptions = { format, layout, compatibility }
     const extension = artifactWriter.extension(exportOptions)
     this.collectionFile =
-      this.options.output || './tmp/converted/' + changeCase(name, 'camelCase') + extension
+      this.options.output ||
+      path.join(this.portmanTmpRoot, 'converted', changeCase(name, 'camelCase') + extension)
     await artifactWriter.write(result.data, this.collectionFile, exportOptions)
     return result
   }
@@ -219,7 +229,7 @@ export class Portman {
         format === 'postman' ? result : this.export({ format: 'postman', compatibility })
       this.portmanCollection = new Collection(postman.data as any).toJSON()
       if (format !== 'postman') {
-        this.collectionFile = './tmp/working/postman-integration.json'
+        this.collectionFile = path.join(this.portmanTmpRoot, 'working', 'postman-integration.json')
         await fs.outputJson(this.collectionFile, this.portmanCollection)
       }
     }
@@ -386,8 +396,7 @@ export class Portman {
       )
       console.log(terminalColor.red(consoleLine))
     }
-    await fs.ensureDir('./tmp/working/')
-    await fs.ensureDir('./tmp/converted/')
+    await this.ensurePortmanTmpRoot()
 
     const configData = await getConfig(portmanConfigPath)
 
@@ -412,7 +421,7 @@ export class Portman {
   async after(): Promise<void> {
     const { consoleLine, collectionFile } = this
 
-    await clearTmpDirectory()
+    if (this.portmanTmpRoot) await clearTmpDirectory(path.join(this.portmanTmpRoot, 'working'))
     console.log(terminalColor.green(consoleLine))
 
     console.log(
@@ -439,7 +448,7 @@ export class Portman {
       try {
         const openApiObj = await oasFormatter.parseFile(oaUrl as string)
         const fileName = oaUrl.replace(/\/$/, '').split('?')[0].split('/').pop()
-        openApiSpec = `./tmp/${fileName}`
+        openApiSpec = path.join(this.portmanTmpRoot, fileName as string)
         await oasFormatter.writeFile(openApiSpec, openApiObj, { format: 'yaml' })
       } catch (err) {
         console.error('\x1b[31m', `OAS URL error - There is a problem with the url: "${oaUrl}"`)
@@ -469,7 +478,8 @@ export class Portman {
 
     if (filterFile) {
       try {
-        const openApiSpecPath = oaOutput ? oaOutput : './tmp/converted/filtered.yml'
+        const openApiSpecPath =
+          oaOutput || path.join(this.portmanTmpRoot, 'converted', 'filtered.yml')
 
         // Create oaOutput file if it doesn't exist
         fs.outputFileSync(openApiSpecPath, '', 'utf8')
@@ -526,7 +536,7 @@ export class Portman {
 
     const oaToPostmanConfig: IOpenApiToPostmanConfig = {
       openApiObj: oasCopy,
-      outputFile: `${process.cwd()}/tmp/working/tmpCollection.json`,
+      outputFile: path.join(this.portmanTmpRoot, 'working', 'tmpCollection.json'),
       configFile: postmanConfigPath as string
     }
 
@@ -720,7 +730,7 @@ export class Portman {
     const { globals } = this.config
     const fileName = this?.portmanCollection?.info?.name || 'portman-collection'
 
-    let postmanCollectionFile = `./tmp/converted/${changeCase(fileName, 'camelCase')}.json`
+    let postmanCollectionFile: string
     if (output) {
       postmanCollectionFile = output as string
       if (!postmanCollectionFile.includes('.json')) {
@@ -730,6 +740,13 @@ export class Portman {
         )
         process.exit(1)
       }
+    } else {
+      this.portmanTmpRoot ||= createPortmanTmpRootSync()
+      postmanCollectionFile = path.join(
+        this.portmanTmpRoot,
+        'converted',
+        `${changeCase(fileName, 'camelCase')}.json`
+      )
     }
 
     try {

@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+- Security - Add an OWASP API Top 10 regression test example.
+- Schema - Preserve free-form objects, maps and `allOf` members in strict validation.
+- CLI - Store temporary artifacts under the system temp directory and the Postman cache in `.portman/cache.json`.
 - OpenCollection - Use the loaded OpenAPI servers for `--checkTls` when no base URL is provided
 - OpenCollection - Add basic OpenAPI 3.2 support for standard methods, QUERY and additional HTTP operations. Querystring parameters, streaming `itemSchema` and `$self` remain unsupported. Strict Bruno export requires uppercase custom methods.
 - OpenCollection - Report a clear error when the OpenAPI `paths` object is missing or invalid

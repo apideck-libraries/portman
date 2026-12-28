@@ -2,10 +2,10 @@ import { writeOperationTestScript } from '../../application'
 import { OasMappedOperation } from '../../oas'
 import { PostmanMappedOperation } from '../../postman'
 import { additionalProperties, ContractTestConfig, GlobalConfig } from 'types'
-import traverse from 'neotraverse/legacy'
 import { OpenAPIV3 } from 'openapi-types'
 import Ajv from 'ajv'
 import * as terminalColor from '../../utils/terminalColors'
+import { withAdditionalProperties } from '../../utils/jsonSchemaAdditionalProperties'
 
 export const testResponseJsonSchema = (
   schemaValidation: ContractTestConfig | { enabled: boolean; additionalProperties?: boolean },
@@ -152,7 +152,14 @@ export const convertUnsupportedJsonSchemaProperties = (oaSchema: any): any => {
 }
 
 /**
- * function to convert all additional properties of the OpenAPI(3.0) JSON schema
+ * function to set additionalProperties on the object schemas of the OpenAPI(3.0) JSON schema
+ *
+ * `true` opens every object. `false` (strict mode) closes only the objects that declare their
+ * properties, so the check fails on undeclared response fields without breaking schemas that
+ * can't be closed:
+ * - free-form objects (no `properties`) would reject every key
+ * - maps (`additionalProperties` set to a schema in the spec) keep their value schema
+ * - `allOf` members are left open, since each member only declares part of the properties
  * @param {*} oaSchema openAPI schema
  * @param additionalProperties
  */
@@ -160,16 +167,5 @@ export const convertJsonSchemaAdditionalProperties = (
   oaSchema: OpenAPIV3.SchemaObject,
   additionalProperties: additionalProperties | boolean
 ): OpenAPIV3.SchemaObject => {
-  const jsonSchema = JSON.parse(JSON.stringify(oaSchema)) // Deep copy of the schema object
-
-  // Recurse through schema
-  traverse(jsonSchema).forEach(function (node) {
-    // Handle object
-    if (node?.type === 'object') {
-      node.additionalProperties = additionalProperties
-      this.update(node)
-    }
-  })
-
-  return jsonSchema
+  return withAdditionalProperties(oaSchema, additionalProperties)
 }

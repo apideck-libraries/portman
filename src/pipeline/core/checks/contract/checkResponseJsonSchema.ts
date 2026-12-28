@@ -1,43 +1,9 @@
+import { withAdditionalProperties } from '../../../../utils/jsonSchemaAdditionalProperties'
 import { resolveRef } from '../../../utils/openapiReferences'
 import type { ContractTestConfig } from '../../../../types'
 import { clone } from '../../model'
 import type { PortmanOperation } from '../../model'
 import { addContractCheck } from './addContractCheck'
-
-function withAdditionalProperties(schema: any, allowed: boolean): any {
-  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return schema
-  const result = { ...schema }
-  if (result.type === 'object' || (Array.isArray(result.type) && result.type.includes('object'))) {
-    result.additionalProperties = allowed
-  }
-  for (const key of [
-    'properties',
-    'patternProperties',
-    'definitions',
-    '$defs',
-    'dependentSchemas'
-  ]) {
-    if (result[key] && typeof result[key] === 'object') {
-      result[key] = Object.fromEntries(
-        Object.entries(result[key]).map(([name, child]) => [
-          name,
-          withAdditionalProperties(child, allowed)
-        ])
-      )
-    }
-  }
-  for (const key of ['items', 'additionalProperties', 'contains', 'not', 'if', 'then', 'else']) {
-    if (Array.isArray(result[key]))
-      result[key] = result[key].map(child => withAdditionalProperties(child, allowed))
-    else if (result[key] && typeof result[key] === 'object')
-      result[key] = withAdditionalProperties(result[key], allowed)
-  }
-  for (const key of ['allOf', 'anyOf', 'oneOf', 'prefixItems']) {
-    if (Array.isArray(result[key]))
-      result[key] = result[key].map(child => withAdditionalProperties(child, allowed))
-  }
-  return result
-}
 
 // Circular references remain in the document when they are ignored during parsing.
 function hasUnresolvedReference(root: any): boolean {
