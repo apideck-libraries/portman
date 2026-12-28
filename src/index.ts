@@ -17,7 +17,7 @@ require('dotenv').config()
     })
     .option('format', {
       describe: 'Output collection format',
-      choices: ['postman', 'opencollection', 'bruno', 'http']
+      choices: ['postman', 'opencollection', 'bruno', 'bruno-json', 'http']
     })
     .option('layout', {
       describe: 'OpenCollection file layout',

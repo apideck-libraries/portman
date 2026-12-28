@@ -81,6 +81,18 @@ portman --cliOptionsFile examples/openapi-3.2/portman-cli-options.yml \
 
 Open `scalar-galaxy.bruno` as a collection in Bruno.
 
+For a single Bruno collection JSON file, use `bruno-json` instead.
+
+```sh
+portman --cliOptionsFile examples/openapi-3.2/portman-cli-options.yml \
+  --format bruno-json --output examples/openapi-3.2/scalar-galaxy.bruno.json
+```
+
+Import [scalar-galaxy.bruno.json](./scalar-galaxy.bruno.json) using Bruno's
+collection import. The JSON includes the requests, scripts and environments.
+Bruno generates fresh IDs on each conversion, so those IDs can change when
+you regenerate the file.
+
 The generated [Postman collection](./scalar-galaxy.postman.json) and
 [Bruno collection](./scalar-galaxy.bruno) contain the same seven requests.
 Inspect the test scripts on `Query planets` or `Copy a planet` to see how the

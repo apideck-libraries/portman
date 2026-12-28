@@ -16,7 +16,7 @@ import { BrunoOpenApiConverter } from './input/openapi'
 import { validateOpenCollection } from './core/openCollectionValidation'
 import { OpenCollectionPlugin } from './generators/opencollection'
 import { PostmanPlugin } from './generators/postman'
-import { BrunoPlugin } from './generators/bruno'
+import { BrunoJsonPlugin, BrunoPlugin } from './generators/bruno'
 import { HttpPlugin } from './generators/http'
 import { repairMediaTypes } from './input/mediaTypes'
 import { jsonArtifact } from './generators/shared/artifacts'
@@ -32,6 +32,7 @@ export class CollectionPipeline {
     ['postman', new PostmanPlugin()],
     ['opencollection', new OpenCollectionPlugin()],
     ['bruno', new BrunoPlugin()],
+    ['bruno-json', new BrunoJsonPlugin()],
     ['http', new HttpPlugin()]
   ])
 

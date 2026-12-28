@@ -13,6 +13,7 @@ import type { OutputArtifact } from '../../core/model'
 import { safeFileSegment } from '../../utils/safeFileSegment'
 import { sourcePathTemplate } from '../../utils/pathParameters'
 import { finish } from '../shared/render'
+import { jsonArtifact } from '../shared/artifacts'
 
 export interface BrunoArtifact {
   files: Record<string, string>
@@ -176,6 +177,26 @@ export class BrunoPlugin implements OutputPlugin {
     combineScripts(collection)
     // Keep Bruno-specific models and serializers inside this adapter.
     const converted = bruno.openCollectionToBruno(collection)
+    if (options.format === 'bruno-json') {
+      const prepare = (items: any[] = []): void => {
+        for (const item of items) {
+          if (item.type === 'folder') prepare(item.items)
+          if (item.type !== 'http-request') continue
+          const request = item.request
+          request.url = brunoRequestUrl(request.url, request.params)
+          if (/\}\}:/.test(request.url.split(/[?#]/)[0])) {
+            item.settings = { ...item.settings, encodeUrl: false }
+          }
+        }
+      }
+      prepare(converted.items)
+      for (const environment of converted.environments || []) {
+        for (const variable of environment.variables || []) {
+          if (variable.secret) variable.value = ''
+        }
+      }
+      return { data: converted, report: rendered.report }
+    }
     const files: Record<string, string> = {
       'bruno.json': JSON.stringify(converted.brunoConfig, null, 2) + '\n',
       'collection.bru': bruno.jsonToCollectionBru(converted.root)
@@ -255,4 +276,9 @@ export class BrunoPlugin implements OutputPlugin {
     // the export or use the artifact writer separately.
     return { data: { files } satisfies BrunoArtifact, report: rendered.report }
   }
+}
+
+/** Bruno's single-file JSON export, suitable for importing into Bruno. */
+export class BrunoJsonPlugin extends BrunoPlugin {
+  readonly artifact: OutputArtifact = jsonArtifact
 }

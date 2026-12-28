@@ -59,6 +59,19 @@ it('converts the Scalar Galaxy 3.2 example with QUERY and COPY', async () => {
     for (const [file, content] of Object.entries(bruno.files)) {
       expect(readFileSync(path.join(brunoDirectory, file), 'utf8')).toBe(content)
     }
+    // Bruno assigns fresh IDs on conversion. Compare the rest of the bundle.
+    const withoutGeneratedIds = (value: any): any => {
+      if (Array.isArray(value)) return value.map(withoutGeneratedIds)
+      if (!value || typeof value !== 'object') return value
+      return Object.fromEntries(
+        Object.entries(value)
+          .filter(([key]) => key !== 'uid' && key !== 'itemUid')
+          .map(([key, child]) => [key, withoutGeneratedIds(child)])
+      )
+    }
+    const bundle = portman.export({ format: 'bruno-json' }).data
+    const checkedInBundle = await fs.readJson(path.join(example, 'scalar-galaxy.bruno.json'))
+    expect(withoutGeneratedIds(bundle)).toEqual(withoutGeneratedIds(checkedInBundle))
   } finally {
     if (portman?.portmanTmpRoot) await fs.remove(portman.portmanTmpRoot)
     log.mockRestore()
