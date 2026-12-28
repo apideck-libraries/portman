@@ -79,6 +79,14 @@ describe('resolveTlsTarget', () => {
     })
   })
 
+  it('handles long runs of opening braces and detects nonempty placeholders', () => {
+    const url = 'https://api.example.com/' + '{'.repeat(20000)
+    expect(resolveTlsTarget(url)).toEqual(target)
+    expect(resolveTlsTarget('https://api.example.com/{}{}' + '{name}')).toHaveProperty('skipped')
+    expect(resolveTlsTarget('https://api.example.com/{{}')).toHaveProperty('skipped')
+    expect(resolveTlsTarget('https://api.example.com/{}{}')).toEqual(target)
+  })
+
   it('skips a relative server URL instead of guessing a host', () => {
     const r = resolveTlsTarget(undefined, { servers: [{ url: '/api/v3' }] })
     expect(r).toHaveProperty('skipped')

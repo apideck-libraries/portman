@@ -42,6 +42,7 @@ See the [Scalar Galaxy example](examples/openapi-3.2/readme.md) for a runnable `
 
 ### Improvements and fixes
 
+- Security - Check TLS server URLs for unresolved variables in linear time.
 - Add a Scalar Galaxy OpenAPI 3.2 example.
 - Replace node-emoji, chalk and ora with native output utilities.
 - Add a Portman banner, grouped request output and detailed native run summaries.
