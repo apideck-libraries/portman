@@ -39,6 +39,7 @@ With Portman, you can:
   - [x] Inject Postman with Pre-request & Tests scripts on a collection or operation level - [learn more](./examples/testsuite-pre-request-scripts/readme.md)
   - [x] Modify Postman requests - learn more [here](./examples/testsuite-overwrites/readme.md) and [here](./examples/testsuite-assign-overwrite/readme.md)
   - [x] Fuzz Postman requests - [learn more](./examples/testsuite-fuzzing-tests/readme.md)
+  - [x] Security regression tests mapped to the OWASP API Top 10 - [learn more](./examples/testsuite-security-tests/readme.md)
 - [x] Upload the Postman collection to your Postman app - [learn more](#configure-automatic-upload-to-postman-app)
 - [x] Test the Postman collection with Newman - [learn more](#run-newman-with-newman-options)
 - [x] Split the configuration into multiple files using $ref
@@ -120,8 +121,10 @@ Options:
  --output, -o               Write the Postman collection to an output file                                   [string]
  --oaOutput                 Write the (filtered) OpenAPI file to an output file                              [string]
  --runNewman, -n            Run Newman on newly created collection                                           [boolean]
+ --checkTls                 Test the base URL for post-quantum TLS key exchange (X25519MLKEM768)            [boolean]
  --newmanRunOptions         JSON stringified object to pass options for configuring Newman                   [string]
  --newmanOptionsFile        Path/URL to Newman options file to pass options for configuring Newman           [string]
+ --jsonReport               Write a machine-readable JSON report of the Newman run to this file path          [string]
  --newmanIterationData, -d  Iteration data to run Newman with newly created collection                       [string]
  --localPostman             Use local Postman collection, skips OpenAPI conversion                           [string]
  --syncPostman              Upload generated collection to Postman (default: false)                          [boolean]
@@ -248,7 +251,7 @@ portman -l ./tmp/specs/crm.yml --syncPostman --postmanFastSync
 ```
 
 Portman caches a set of Postman API data to facilitate faster lookups and uploads, preventing unnecessary connecting to the Postman API.
-In case you need to reset the cache you simply remove the `.portman.cache.json` file or set the `--postmanRefreshCache` option when running the Postman sync.
+In case you need to reset the cache you simply remove the `.portman/cache.json` file or set the `--postmanRefreshCache` option when running the Postman sync.
 
 ```
 portman -l ./tmp/specs/crm.yml --syncPostman --postmanRefreshCache
@@ -302,6 +305,94 @@ portman -u https://specs.apideck.com/crm.yml -c ./tmp/crm/portman-config.json --
 ```
 
 For more details, review the [cli-options example](https://github.com/apideck-libraries/portman/tree/main/examples/cli-options).
+
+###### Check the base URL for post-quantum TLS
+
+Use `--checkTls` to test if the API server accepts post-quantum key exchange. Portman takes the `--baseUrl`, or else
+the first `servers` URL of the spec (with the default values of its variables), and opens a TLS 1.3 handshake that
+offers one hybrid group at a time: `X25519MLKEM768`, `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`.
+
+```
+portman -l ./tmp/specs/crm.yml --checkTls
+```
+
+```
+ Post-quantum TLS:  ready (api.example.com): TLSv1.3, X25519MLKEM768
+ Post-quantum TLS:  not ready (api.example.com): TLS 1.3 with classical key exchange only (X25519). Turn on X25519MLKEM768
+ Post-quantum TLS:  not ready (api.example.com): TLSv1.2 (prime256v1). Post-quantum key exchange needs TLS 1.3
+```
+
+Why: traffic that is sent today with classical key exchange can be recorded now and decrypted later, when an attack
+becomes practical. In December 2026 the NSA advised organisations to move to post-quantum cryptography immediately
+([CNN, 3 December 2026](https://edition.cnn.com/2026/12/03/business/encryption-threat-post-quantum-computing-intl)).
+
+- The check is informational. It does not change the exit code.
+- A timeout gives `unknown`, never `not ready`.
+- The check needs a Node build with OpenSSL 3.5 or later (Node 22.20+ or 24.5+). An older build gives `unknown`.
+- The check connects directly and does not use `HTTPS_PROXY`. On a network that allows outbound traffic only through a
+  proxy, the result is probably `unknown`.
+- It tests the key exchange of the host that the client reaches. Behind a CDN, that is the CDN, not the origin server.
+  It does not test certificates or signatures.
+- It skips `http` URLs, relative server URLs and base URLs that are Postman variables. Set `--baseUrl` for those.
+
+###### Write a JSON report of the Newman run
+
+Use `--jsonReport <path>` together with `--runNewman` to write a machine-readable report of the Newman run. The report is
+meant for CI tooling and AI coding agents: every failure is mapped back to the OpenAPI operation and Portman test type, so
+there is no need to parse the Newman CLI output.
+
+```
+portman -l ./tmp/specs/crm.yml -b http://localhost:3050 --runNewman --jsonReport ./tmp/newman/report.json
+```
+
+The option can also be set in the [CLI options file](#pass-all-cli-options-as-jsonyaml-file) as `"jsonReport": "./tmp/newman/report.json"`.
+
+The report is written on success and on failure, before Portman exits. The exit code does not change: a run with
+failures still exits with code `1`. The report is only written to a file; stdout is shared with the Newman CLI reporter.
+
+Example report:
+
+```json
+{
+  "version": 1,
+  "portmanVersion": "1.35.2",
+  "spec": "./tmp/specs/crm.yml",
+  "baseUrl": "http://localhost:3050",
+  "startedAt": "2026-10-31T17:11:29.860Z",
+  "finishedAt": "2026-10-31T17:11:29.969Z",
+  "summary": { "requests": 2, "assertions": 8, "failedAssertions": 1, "failures": 1, "passed": false },
+  "runError": null,
+  "failures": [
+    {
+      "request": "Get lead",
+      "method": "GET",
+      "url": "http://localhost:3050/crm/leads/123",
+      "openApiOperation": "GET::/crm/leads/{id}",
+      "openApiOperationId": "leadsOne",
+      "variation": false,
+      "failureType": "assertion",
+      "assertion": "[GET]::/crm/leads/:id - Schema is valid",
+      "testType": "schemaValidation",
+      "message": "expected data to satisfy schema but found following errors: \ndata.name should be string",
+      "response": { "status": 200, "responseTime": 3, "body": "{\"id\":\"123\",\"name\":42}", "bodyTruncated": false }
+    }
+  ]
+}
+```
+
+| Field                            | Description                                                                                                                                                                            |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                        | Report format version. It is only increased for breaking changes; new fields can be added without a version change.                                                                    |
+| `summary.passed`                 | `true` when there are no failures and no run error.                                                                                                                                    |
+| `runError`                       | Error that stopped the Newman run, if any.                                                                                                                                             |
+| `failures[].failureType`         | `assertion`, `requestError` (e.g. connection refused), `scriptError` or `other`.                                                                                                       |
+| `failures[].openApiOperation`    | The OpenAPI operation as `METHOD::/path`, the same notation used for `openApiOperation` targeting in the Portman config.                                                               |
+| `failures[].openApiOperationId`  | The OpenAPI `operationId`, when the spec defines one.                                                                                                                                  |
+| `failures[].testType`            | For assertions: `schemaValidation`, `statusSuccess`, `statusCode`, `contentType`, `jsonBody`, `headersPresent`, `responseTime`, `content`, `variation` or `unknown` (custom tests).  |
+| `failures[].variation`           | `true` when the request is part of the Portman variation tests.                                                                                                                        |
+| `failures[].response.body`       | Response body, truncated to 4096 characters (`bodyTruncated` indicates truncation).                                                                                                    |
+
+TIP: Newman runs with `abortOnFailure: false` by default so all requests execute and all failures are collected in the report.
 
 NOTE: Newman is set to ignore redirects to allow for testing redirect response codes. If you are running collections within Postman UI, you'll need to ensure Postman is set to the same, or your redirect tests will fail.
 
@@ -393,7 +484,7 @@ The contract tests are grouped in an array of `contractTests`.
 - **contentType (Boolean)** : Adds the test if the response header is matching the expected content-type defined in the OpenAPI spec.
 - **jsonBody (Boolean)** : Adds the test if the response body is matching the expected content-type defined in the OpenAPI spec.
 - **schemaValidation (Boolean)** : Adds the test if the response body is matching the JSON schema defined in the OpenAPI spec. The JSON schema is inserted inline in the Postman test.
-  - **additionalProperties (Boolean)** : Extend the expected JSON schema used for the `schemaValidation` by setting all the `additionalProperties`.
+  - **additionalProperties (Boolean)** : Extend the expected JSON schema used for the `schemaValidation` by setting all the `additionalProperties`. With `false`, every object schema that declares `properties` is closed, so undeclared response fields fail the check. Free-form objects, maps (`additionalProperties` set to a schema) and `allOf` members stay open.
 - **headersPresent (Boolean)** : Adds the test to verify if the Postman response header has the required header names present, like defined in the OpenAPI spec.
 
 For more details, review the [contract-tests example](https://github.com/apideck-libraries/portman/tree/main/examples/testsuite-contract-tests) and the [testsuite-contract-content-types example](https://github.com/apideck-libraries/portman/tree/main/examples/testsuite-contract-content-types) for some more details about targeting request body & response content-types.
