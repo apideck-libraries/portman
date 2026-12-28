@@ -17,7 +17,8 @@ import {
   parseOpenApiRequest,
   matchWildcard,
   getRequestBodyExample,
-  getRawLanguageFromContentType
+  getRawLanguageFromContentType,
+  resolveLocalRef
 } from '../utils'
 
 export type VariationWriterOptions = {
@@ -105,7 +106,10 @@ export class VariationWriter {
           respInfo.contentType.includes('*') &&
           oaOperation?.schema?.responses?.[code as string]
         ) {
-          const respObj = oaOperation.schema.responses[code as string] as OpenAPIV3.ResponseObject
+          const respObj = resolveLocalRef(
+            oaOperation.schema.responses[code as string],
+            this.testSuite.oasParser?.oas as unknown as Record<string, unknown>
+          ) as OpenAPIV3.ResponseObject
           if (respObj?.content) {
             respContentTypes = Object.keys(respObj.content).filter(ct =>
               matchWildcard(ct, respInfo.contentType as string)
