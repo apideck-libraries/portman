@@ -290,7 +290,7 @@ it('separates server variables that have different defaults', () => {
   })
 })
 
-it('skips schema validation for circular schemas like legacy', async () => {
+it('embeds circular schemas for validation in both pipelines', async () => {
   const { legacy, next, warnings } = await generate(
     circularSpec,
     {
@@ -308,15 +308,11 @@ it('skips schema validation for circular schemas like legacy', async () => {
   )
   for (const collection of [legacy, next]) {
     const { Circular, Plain } = requests(collection)
-    expect(script(Circular)).toContain('Disabled due to Circular Reference')
-    // Legacy omits the opening bracket.
-    expect(script(Circular)).toMatch(
-      /console\.log\(['"]\[?GET\]::\/categories\/:id response is not being validated against your spec!['"]\)/
-    )
+    expect(script(Circular)).toContain('#/definitions/Category')
     expect(script(Circular)).toContain('Status code is 2xx')
-    expect(script(Circular)).not.toContain('Schema is valid')
+    expect(script(Circular)).toContain('Schema is valid')
     expect(script(Plain)).toContain('Schema is valid')
     expect(script(Plain)).not.toContain('Circular')
   }
-  expect(warnings.filter(w => w.includes('Schema validation skipped'))).toHaveLength(1)
+  expect(warnings.filter(w => w.includes('Schema validation skipped'))).toHaveLength(0)
 }, 60000)

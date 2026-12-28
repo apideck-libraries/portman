@@ -53,6 +53,8 @@ See the [Scalar Galaxy example](examples/openapi-3.2/readme.md) for a runnable `
 
 ## [Unreleased] v1.36.0
 
+- Schema - Validate recursive response schemas using embedded definitions with `ignoreCircularRefs`.
+- Fix contract checks for response objects that remain references after loading.
 - Security - Add an OWASP API Top 10 regression test example.
 - Schema - Preserve free-form objects, maps and `allOf` members in strict validation.
 - CLI - Store temporary artifacts under the system temp directory and the Postman cache in `.portman/cache.json`.

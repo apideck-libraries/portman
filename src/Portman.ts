@@ -390,7 +390,7 @@ export class Portman {
       console.log(
         '🙈',
         terminalColor.red(
-          'Ignoring circular references in OpenAPI Spec. Response validation is disabled for invalid schemas!'
+          'Ignoring circular references in OpenAPI Spec. Recursive schemas use embedded definitions for validation.'
         ),
         '🙈'
       )

@@ -10,6 +10,8 @@ and uses Portman contract checks in place of upstream Postman scripts.
 Querystring parameters and streaming item schemas are excluded because they
 are currently unsupported. Circular schema references remain, so the example
 uses `ignoreCircularRefs`. Schema validation is not enabled in its config.
+If enabled, Portman embeds resolvable recursive references in the generated
+schema checks.
 
 ## Configuration
 
@@ -61,7 +63,8 @@ tests:
 `/planets`, including the custom methods. `statusSuccess` checks for a 2xx
 response. `contentType` checks the response Content-Type against the selected
 media type in the OpenAPI definition when one is available. The example leaves
-`schemaValidation` disabled because circular schemas remain in the document.
+`schemaValidation` disabled. You can enable it to validate response schemas,
+including recursive schemas whose references can be resolved.
 
 ## Generate the collections
 

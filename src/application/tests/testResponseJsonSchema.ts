@@ -6,6 +6,7 @@ import { OpenAPIV3 } from 'openapi-types'
 import Ajv from 'ajv'
 import * as terminalColor from '../../utils/terminalColors'
 import { withAdditionalProperties } from '../../utils/jsonSchemaAdditionalProperties'
+import { embedRefDefinitions } from '../../utils/embedRefDefinitions'
 
 export const testResponseJsonSchema = (
   schemaValidation: ContractTestConfig | { enabled: boolean; additionalProperties?: boolean },
@@ -14,8 +15,11 @@ export const testResponseJsonSchema = (
   pmOperation: PostmanMappedOperation,
   _oaOperation: OasMappedOperation,
   extraUnknownFormats: string[] = [],
-  config?: GlobalConfig
+  config?: GlobalConfig,
+  oasDoc?: OpenAPIV3.Document
 ): PostmanMappedOperation => {
+  const embedded = embedRefDefinitions(jsonSchema, oasDoc as unknown as Record<string, unknown>)
+  jsonSchema = embedded.schema
   // overwrite JSON schema validation for additionalProperties
   if (typeof schemaValidation.additionalProperties === 'boolean') {
     jsonSchema = convertJsonSchemaAdditionalProperties(
@@ -48,7 +52,7 @@ export const testResponseJsonSchema = (
   }
 
   const jsonSchemaString = JSON.stringify(jsonSchema)
-  const containsRef = jsonSchemaString.includes('$ref')
+  const containsRef = !embedded.resolved
   let pmTest = ''
 
   const unknownFormats =

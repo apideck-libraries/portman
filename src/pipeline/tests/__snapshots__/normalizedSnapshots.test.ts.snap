@@ -13994,7 +13994,7 @@ exports[`OpenCollection normalized example snapshots examples/config-references/
 }
 `;
 
-exports[`OpenCollection normalized example snapshots examples/openapi-3.2/portman-cli-options.json 1`] = `
+exports[`OpenCollection normalized example snapshots examples/openapi-3.2/portman-cli-options.yml 1`] = `
 {
   "defaults": {},
   "folders": [

@@ -66,6 +66,8 @@ The generator layer renders the core model for each output format. The execution
 
 The [OpenAPI loader](src/pipeline/input/loadOpenApi.ts) reads JSON or YAML from a file or URL and resolves references. It handles circular references according to `ignoreCircularRefs` and resolves relative server URLs for remote descriptions. The CLI uses this loader for the OpenCollection pipeline. The legacy pipeline continues to use Swagger Parser.
 
+When circular references are retained, the [response schema check](src/pipeline/core/checks/contract/checkResponseJsonSchema.ts) embeds resolvable references as JSON Schema definitions. This keeps exported checks self-contained. Unresolved references still cause the schema check to be skipped.
+
 OpenAPI supplies the contract, including operations, schemas, authentication and servers. `BrunoOpenApiConverter` uses Bruno's converters to create an OpenCollection request model, then restores or normalizes details needed by Portman. Bruno can resolve local component references in a supplied document. Portman loads external files and resolves references before calling Bruno. Library callers can use `loadOpenApiFile` or pass an already loaded document to `loadOpenApi`.
 
 The loader accepts OpenAPI 3.2 documents with standard methods, QUERY and `additionalOperations`. The converter preserves the declared method and operation reference. Bruno CLI uppercases method names, so strict Bruno export rejects custom methods with nonuppercase spelling. Querystring parameters and streaming item schemas remain unsupported. The loader also rejects `$self` because its reference base semantics are not implemented. Loading is not full OpenAPI specification validation.

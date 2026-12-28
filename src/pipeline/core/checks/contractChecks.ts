@@ -1,6 +1,7 @@
 import { operationFor } from '../../utils/openapiReferences'
 import type { ContractTestConfig } from '../../../types'
 import { getRequestBodyExample, matchWildcard } from '../../../utils'
+import { resolveLocalRef } from '../../../utils/embedRefDefinitions'
 import { requestValue } from '../../utils/requestSchema'
 import { requestAt } from '../model'
 import type { OpenApiDocument, PortmanCollection, PortmanOperation } from '../model'
@@ -32,7 +33,7 @@ export function responseFor(
         : /^2(?:\d\d|XX)$/i.test(key)
     ) || (!code ? entries.find(([key]) => /^3\d\d$/.test(key) || key === 'default') : undefined)
   if (!entry) return undefined
-  const response: any = entry[1]
+  const response: any = resolveLocalRef(entry[1], document as Record<string, unknown> | undefined)
   if (response.$ref)
     throw new Error('Dereference OpenAPI response references before enrichment: ' + response.$ref)
   const produces =
@@ -161,7 +162,7 @@ export function contractAssertions(
     checkResponseContentType(op, setting, selected.contentType)
     if (selected.contentType.includes('json')) {
       checkResponseJsonBody(op, setting)
-      checkResponseJsonSchema(op, setting, selected.content?.schema)
+      checkResponseJsonSchema(op, setting, selected.content?.schema, document)
     }
   } else if (selected.code === 204) {
     checkResponseBodyEmpty(op, setting)

@@ -1,4 +1,5 @@
 import fs from '../../utils/filesystem'
+import { parse } from 'yaml'
 import path from 'path'
 
 export const exampleOptionFiles = [
@@ -24,7 +25,9 @@ export function exampleOptions(file: string): Record<string, any> {
   const options =
     file === 'examples/postman-ordering/portman-config.ordering.json'
       ? { local: 'examples/postman-ordering/crm.yml', portmanConfigFile: file, includeTests: false }
-      : fs.readJsonSync(file)
+      : /\.ya?ml$/i.test(file)
+        ? parse(fs.readFileSync(file, 'utf8'))
+        : fs.readJsonSync(file)
   const dir = path.dirname(path.resolve(file))
   // Use the checked-in source for the remote filtering example in offline CI.
   if (file === 'examples/cli-filtering/portman-cli-options.json') {
