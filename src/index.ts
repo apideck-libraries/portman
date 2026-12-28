@@ -235,7 +235,7 @@ require('dotenv').config()
 
   // Merge CLI configuration file with CLI parameters
   options = {
-    pipeline: 'legacy',
+    pipeline: 'opencollection',
     format: 'postman',
     layout: 'bundled',
     compatibility: 'strict',
