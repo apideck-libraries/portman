@@ -11,7 +11,6 @@ type InitConfigOptions = {
   postmanConfigFile?: string
   includeTests?: boolean
   syncPostman?: boolean
-  runNewman?: string
   postmanApiKey?: string
 }
 
@@ -220,16 +219,6 @@ export const promptInit = async (): Promise<void> => {
       })
       config.postmanApiKey = postmanApiKey
     }
-
-    const { runNewman } = await prompts({
-      type: 'toggle',
-      name: 'runNewman',
-      message: 'Run Newman after the Portman conversion?',
-      initial: false,
-      active: 'yes',
-      inactive: 'no'
-    })
-    config.runNewman = runNewman
   }
 
   // Write portman-cli.json file

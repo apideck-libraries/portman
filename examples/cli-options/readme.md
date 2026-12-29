@@ -72,7 +72,6 @@ pipeline
 :warning: ***If you have not specified example in some properties in your OpenApi schemas***, the ids of the response examples will be kept but the property values will be generated again by the faker when using `openapi-to-postman` and you will still have a lot of changes in your pull request.
   To avoid this, you need to add the exampleParametersResolution option with the value "Schema" which will set the type of the property instead of a fake example
   (This could be resolved when the schemaFaker option is [available](https://github.com/postmanlabs/openapi-to-postman/blob/b2669837a9ee8c855b161ac3154905253d14c3d2/lib/schemapack.js#L60) on `openapi-to-postman`).
-- **runNewman**: a toggle to run Newman on a newly created collection
 - **oaRename**: Change the OpenAPI title & Postman collection name to 'CRM API - Test suite'. This might be handy if you want to have your original Postman collection and your Portman generated Postman collection as separate collections.
 
 ### syncPostmanCollectionIds  
@@ -83,69 +82,29 @@ BEFORE
 AFTER
 ![](./images/postman-sync-postman-collection-ids-enabled.png)
 
-## Portman Newman CLI options
+## Run the exported collection with Newman
 
-One of the Portman CLI options is to test the generated Postman collection, through Newman.
-Portman has the option to support this out of the box. All [Newman configuration options](https://learning.postman.com/docs/running-collections/using-newman-cli/command-line-integration-with-newman/#options) to run Newman can be passed along.
+Portman exports the collection. Run Newman separately in your project after
+exporting, using the Newman CLI and its options file.
 
-Here are some several way run & manage the Newman execution in Portman, using the following parameters
-- **runNewman**: a toggle to run Newman on a newly created collection
-- **newmanRunOptions**: JSON (stringified) object to pass options for configuring the Newman test run
-- **newmanOptionsFile**: Path to Newman options file to pass options for configuring Newman
-
-### Newman options file
-
-You can reference a Newman options file in JSON format, and pass that along with a Portman CLI parameter.
-
-```
-portman -u https://specs.apideck.com/crm.yml -c ./examples/cli-options/portman-config.json --runNewman --newmanOptionsFile ./examples/cli-options/newman-options.json
-```
-
-Example of a [`newman-options.json` config file](newman-options.json): 
-
-```json
-{
-  "environment": "./tmp/crm/postman-dev.env.json",
-  "iteration-count": 5,
-  "ignore-redirects": true,
-  "insecure": true
-}
-```
-
-### Newman options as a CLI parameter
-
-Another option to set the Newman options by passing the options as an object on the CLI.
-
-```
-portman -u https://specs.apideck.com/crm.yml -c ./tmp/crm/portman-config.json --runNewman --newmanRunOptions '{"environment":"./tmp/crm/postman-dev.env.json","iteration-count": 5}'
-```
-
-### Newman options as a CLI options settings
-
-If you use to the `cliOptionsFile` file to centralize your Portman setting, you can simply include the Newman options as an object.
-
-```ssh
+```sh
 portman --cliOptionsFile ./examples/cli-options/portman-cli-options-newman.json
+npx newman run ./examples/cli-options/crm.postman.json \
+  --environment ./tmp/crm/postman-dev.env.json \
+  --iteration-count 5 --ignore-redirects
 ```
 
-Example of a [Portman CLI options file](portman-cli-options-newman.json):
+To write a JSON report alongside the CLI output, enable both reporters.
 
-```json
-{
-  "local": "./examples/cli-options/crm.openapi.yml",
-  "baseUrl": "http://localhost:3050",
-  "output": "./examples/cli-options/crm.postman.json",
-  "portmanConfigFile": "./examples/cli-options/portman-config.crm.json",
-  "postmanConfigFile": "./examples/cli-options/postman-config.crm.json",
-  "envFile": "./examples/cli-options/.lead.env",
-  "includeTests": true,
-  "syncPostman": false,
-  "runNewman": true,
-  "newmanRunOptions": {
-    "environment": "./tmp/crm/postman-dev.env.json",
-    "iteration-count": 5,
-    "ignore-redirects": true,
-    "insecure": true
-  }
-}
+```sh
+npx newman run ./examples/cli-options/crm.postman.json \
+  --environment ./tmp/crm/postman-dev.env.json --ignore-redirects \
+  --reporters cli,json --reporter-json-export newman-report.json
 ```
+
+The environment file must exist at the configured path. The historical
+[Newman options file](newman-options.json) includes `insecure` for local
+testing, so review it before reusing its settings.
+
+Portman no longer runs Newman. The deprecated `--runNewman` flag fails after
+export. Use `--runPortman` for the native runner instead.

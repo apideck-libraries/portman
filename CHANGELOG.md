@@ -42,6 +42,11 @@ See the [Scalar Galaxy example](examples/openapi-3.2/readme.md) for a runnable `
 
 ### Improvements and fixes
 
+- Preserve API key names and placement for value-only overwrites, and disable inherited authentication when an Authorization header is overwritten.
+- Preserve repeated query values, request-specific embedded path values and folder defaults when bundling contract tests.
+- Apply native runtime assignments after static variables.
+- Support all OpenAPI response status ranges. Unknown schema formats produce warnings, and recursive request examples are bounded.
+- Preserve collection and folder defaults in Bruno directory exports.
 - Security - Check TLS server URLs for unresolved variables in linear time.
 - Add a Scalar Galaxy OpenAPI 3.2 example.
 - Replace node-emoji, chalk and ora with native output utilities.
