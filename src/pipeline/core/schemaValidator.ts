@@ -14,7 +14,18 @@ function compatibleRegExp(pattern: string, flags: string): RegExp {
     return new RegExp(pattern, flags.replace('u', ''))
   }
 }
-const regexpEngine = Object.assign(compatibleRegExp, { code: compatibleRegExp.toString() })
+// Standalone validators embed this function. Do not use Function#toString here,
+// since coverage instrumentation can inject references to the test process.
+const regexpEngine = Object.assign(compatibleRegExp, {
+  code: `function compatibleRegExp(pattern, flags) {
+    try {
+      return new RegExp(pattern, flags)
+    } catch (error) {
+      if (!flags.includes('u')) throw error
+      return new RegExp(pattern, flags.replace('u', ''))
+    }
+  }`
+})
 
 // Use the same dialect, formats and validation options for generated and
 // native checks. Standalone generation additionally needs source code.
