@@ -217,7 +217,8 @@ export class BrunoPlugin implements OutputPlugin {
     // Propagate its report so callers see any unsupported features.
     const rendered = new OpenCollectionPlugin().export(input, {
       ...options,
-      format: 'opencollection'
+      // Bruno materializes query keys after conversion using its own auth scopes.
+      format: options.format
     })
     const collection = rendered.data as OpenCollection
     completeEmbeddedPaths(collection, input, rendered.report)

@@ -9,6 +9,78 @@ import { validateOpenCollection } from '../../core/openCollectionValidation'
 import { replaceOutput } from '../shared/outputReplacements'
 import { prepareBrunoVariables } from '../shared/brunoVariables'
 
+// Bruno may parse the URL before resolving its variables when applying query
+// authentication. Put the key directly on the request URL for both layouts.
+function materializeQueryApiKeys(collection: OpenCollection, input: PortmanCollection): void {
+  const operations = new Map(Object.values(input.operations).map(op => [op.itemPath.join('/'), op]))
+  const requests: { item: any; auth: any }[] = []
+  const visit = (items: any[] = [], parent: number[] = [], inherited?: any): void => {
+    items.forEach((item, index) => {
+      const location = [...parent, index]
+      if (item.items) {
+        const auth = item.request?.auth
+        visit(item.items, location, auth && auth !== 'inherit' ? auth : inherited)
+      } else if (item.http) {
+        const op = operations.get(location.join('/'))
+        const auth = item.http.auth
+        requests.push({
+          item,
+          auth: op?.disableAuth ? undefined : auth && auth !== 'inherit' ? auth : inherited
+        })
+      }
+    })
+  }
+  visit(collection.items, [], collection.request?.auth)
+  if (!requests.some(({ auth }) => auth?.type === 'apikey' && auth.placement === 'query')) return
+
+  // OpenCollection has no explicit no-auth value. Resolve inheritance before
+  // removing it so public requests cannot acquire another request's key.
+  if (collection.request) delete collection.request.auth
+  const clearFolderAuth = (items: any[] = []): void => {
+    for (const item of items) {
+      if (!item.items) continue
+      if (item.request) delete item.request.auth
+      clearFolderAuth(item.items)
+    }
+  }
+  clearFolderAuth(collection.items)
+  const encode = (value: string): string =>
+    String(value)
+      .split(/(\{\{[^{}]+\}\})/g)
+      .map(part => (part.startsWith('{{') ? part : encodeURIComponent(part)))
+      .join('')
+  for (const { item, auth } of requests) {
+    if (auth?.type !== 'apikey' || auth.placement !== 'query') {
+      if (auth && auth !== 'inherit') item.http.auth = clone(auth)
+      else delete item.http.auth
+      continue
+    }
+    if (!auth.key || auth.value === undefined || auth.value === null)
+      throw new Error('A query API key requires a name and value: ' + item.info?.name)
+    const url = String(item.http.url || '')
+    const hashIndex = url.indexOf('#')
+    const hash = hashIndex < 0 ? '' : url.slice(hashIndex)
+    const address = hashIndex < 0 ? url : url.slice(0, hashIndex)
+    const queryIndex = address.indexOf('?')
+    const base = queryIndex < 0 ? address : address.slice(0, queryIndex)
+    const key = encode(auth.key)
+    const query =
+      queryIndex < 0
+        ? []
+        : address
+            .slice(queryIndex + 1)
+            .split('&')
+            .filter(Boolean)
+    const retained = query.filter((part: string) => !new URLSearchParams(part).has(auth.key))
+    retained.push(key + '=' + encode(auth.value))
+    item.http.url = base + '?' + retained.join('&') + hash
+    item.http.params = (item.http.params || []).filter(
+      (param: any) => param.type !== 'query' || param.name !== auth.key
+    )
+    delete item.http.auth
+  }
+}
+
 /**
  * Export the OpenCollection request model with Portman enrichments rendered
  * for Bruno-compatible execution. The internal Portman model also carries
@@ -85,6 +157,7 @@ export class OpenCollectionPlugin implements OutputPlugin {
       }
       visit(collection.items, [], rootAuth)
     }
+    if (options.format === 'opencollection') materializeQueryApiKeys(collection, input)
     // Collection scripts need the same runtime compatibility checks as
     // request scripts. Unsupported features are recorded in the report.
     for (const script of input.metadata.globalScripts || []) {

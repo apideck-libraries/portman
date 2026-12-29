@@ -344,15 +344,9 @@ for (const client of clients) {
     it('replaces bearer authentication on API key requests', () => {
       expect(request('confirmations').headers.authorization).toBeUndefined()
     })
-    if (client.kind === 'bruno') {
-      it('records Bruno dropping the API key query parameter', () => {
-        expect(request('confirmations').url.searchParams.getAll('key')).toEqual([])
-      })
-    } else {
-      it('sends the API key in the query', () => {
-        expect(request('confirmations').url.searchParams.getAll('key')).toEqual(['query-key'])
-      })
-    }
+    it('sends the API key in the query', () => {
+      expect(request('confirmations').url.searchParams.getAll('key')).toEqual(['query-key'])
+    })
 
     if (client.legacy) {
       it('records legacy attaching collection auth to an explicitly public operation', () => {
