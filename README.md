@@ -10,6 +10,8 @@
 
 Generate API requests and contract, variation and integration tests from OpenAPI. Enrich requests with variables and overrides, then export or run them with Portman.
 
+Portman leverages OpenAPI documents, with all its defined API request/response properties, to generate Postman, Bruno and .HTTP requests. Let Portman do all the work and inject contract & variation tests with a minimum of configuration. Customize the requests & variables with a wide range of options to assign & overwrite variables.
+
 ## What's new in v2
 
 - The OpenCollection pipeline is the default. Postman remains the default output.
