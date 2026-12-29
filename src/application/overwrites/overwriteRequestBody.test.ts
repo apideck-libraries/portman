@@ -65,6 +65,45 @@ describe('overwriteRequestBody', () => {
     expect(result.item.request?.body?.raw).toMatchSnapshot()
   })
 
+  it('should overwrite the root request body when overwrite is not set', async () => {
+    const overwriteValues = [{ key: '.', value: { foo: 'foo-bar-baz' } }]
+    const dto = {
+      overwriteValues,
+      pmOperation,
+      oaOperation
+    }
+    const result = overwriteRequestBody(dto)
+    expect(JSON.parse(result.item.request?.body?.raw as string)).toEqual({ foo: 'foo-bar-baz' })
+  })
+
+  it('should keep the root request body an array when overwriting it', async () => {
+    pmOperation = await getPostmanMappedCreateArrayOperation()
+    const overwriteValues = [{ key: '.', value: [{ foo: 'foo-bar-baz' }] }]
+    const dto = {
+      overwriteValues,
+      pmOperation,
+      oaOperation
+    }
+    const result = overwriteRequestBody(dto)
+    expect(JSON.parse(result.item.request?.body?.raw as string)).toEqual([{ foo: 'foo-bar-baz' }])
+  })
+
+  it('should append to a root request body array when overwrite is false', async () => {
+    pmOperation = await getPostmanMappedCreateArrayOperation()
+    const original = JSON.parse(
+      makeJsonSafeDynamicPmVars(pmOperation.item.request.body?.raw as string)
+    )
+    const overwriteValues = [{ key: '.', value: [{ foo: 'foo-bar-baz' }], overwrite: false }]
+    const dto = {
+      overwriteValues,
+      pmOperation,
+      oaOperation
+    }
+    const result = overwriteRequestBody(dto)
+    const body = JSON.parse(makeJsonSafeDynamicPmVars(result.item.request?.body?.raw as string))
+    expect(body).toEqual([...original, { foo: 'foo-bar-baz' }])
+  })
+
   it('should overwrite the request body with simple key value', async () => {
     const overwriteValues = [
       {
