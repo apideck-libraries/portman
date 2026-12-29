@@ -38,6 +38,8 @@ See the [Scalar Galaxy example](examples/openapi-3.2/readme.md) for a runnable `
 - **Export compatibility** - Unsupported generated assertions, assignments and execution settings can fail export. Review the conversion report. Use `--compatibility warn` to allow omitted assertions where supported.
 - **Runtime scripts** - Custom Postman scripts are preserved in Postman exports, produce warnings for Bruno and cannot run in the native runner.
 - **Config** - The retired `overwriteRequestPathIdVariables` option is rejected. Use `overwriteRequestPathVariables` with an explicit key and value.
+- **Config** - Optional form fields are now disabled by default. Set enableOptionalParameters to true in the Postman config file to send them.
+- **Dependencies** - Node.js 22.13 or later is required.
 
 ### Improvements and fixes
 
