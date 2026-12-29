@@ -17,7 +17,6 @@
 - refactor: replace chalk with native ANSI colors
 - refactor: replace ora spinners with plain progress output
 - refactor: remove bundled Newman execution
-- example: add Scalar Galaxy OpenAPI 3.2 example
 
 ### OpenAPI 3.2 support
 
@@ -42,32 +41,29 @@ See the [Scalar Galaxy example](examples/openapi-3.2/readme.md) for a runnable `
 
 ### Improvements and fixes
 
-- Preserve API key names and placement for value-only overwrites, and disable inherited authentication when an Authorization header is overwritten.
-- Preserve repeated query values, request-specific embedded path values and folder defaults when bundling contract tests.
-- Apply native runtime assignments after static variables.
-- Support all OpenAPI response status ranges. Unknown schema formats produce warnings, and recursive request examples are bounded.
-- Preserve collection and folder defaults in Bruno directory exports.
-- Security - Check TLS server URLs for unresolved variables in linear time.
-- Add a Scalar Galaxy OpenAPI 3.2 example.
-- Replace node-emoji, chalk and ora with native output utilities.
-- Add a Portman banner, grouped request output and detailed native run summaries.
-- Preserve explicit `Accept` headers and improve server variable handling.
-- Return redirect responses by default in native runs and Bruno exports.
-- Report missing or invalid OpenAPI `paths` clearly.
-- Generate pattern examples with bounded parsing and matching. Warn when a pattern cannot be handled and request an explicit example.
+- fix: Preserve API key names and placement for value-only overwrites, and disable inherited authentication when an Authorization header is overwritten.
+- fix: Preserve repeated query values, request-specific embedded path values and folder defaults when bundling contract tests.
+- fix: Support all OpenAPI response status ranges. Unknown schema formats produce warnings, and recursive request examples are bounded.
+- fix: Preserve explicit `Accept` headers and improve server variable handling.
+- fix: Report missing or invalid OpenAPI `paths` clearly.
+- fix: Generate pattern examples with bounded parsing and matching. Warn when a pattern cannot be handled and request an explicit example.
+- chore: Replace node-emoji, chalk and ora with native output utilities.
+- chore: Add a Portman banner, grouped request output and detailed native run summaries.
+- chore: add Scalar Galaxy OpenAPI 3.2 example
+- chore: Bump dependencies
 
 ## [Unreleased] v1.36.0
 
-- Require Node.js 22.13 or later for @faker-js/faker v10.
-
-- Fix wildcard response content types when a response remains a reference.
-- Schema - Validate recursive response schemas using embedded definitions with `ignoreCircularRefs`.
-- Fix contract checks for response objects that remain references after loading.
-- Security - Add an OWASP API Top 10 regression test example.
-- Schema - Preserve free-form objects, maps and `allOf` members in strict validation.
-- CLI - Store temporary artifacts under the system temp directory and the Postman cache in `.portman/cache.json`.
 - CLI - Add `--checkTls` to test the base URL for post-quantum TLS key exchange (X25519MLKEM768).
 - CLI - Add `--jsonReport` to write a machine-readable JSON report of the Newman run.
+- CLI - Store temporary artifacts under the system temp directory and the Postman cache in `.portman/cache.json`.
+- fix: wildcard response content types when a response remains a reference.
+- fix: Schema - Validate recursive response schemas using embedded definitions with `ignoreCircularRefs`.
+- fix: contract checks for response objects that remain references after loading.
+- fix: Schema - Preserve free-form objects, maps and `allOf` members in strict validation.
+- chore: bump dependencies
+- chore: Dependencies - require Node.js 22.13 or later
+- chore: Security - Add an OWASP API Top 10 regression test example.
 
 ## v1.35.3 - (2026-11-25)
 
