@@ -131,9 +131,13 @@ export class Portman {
     if (!(await this.prepareOpenCollection())) return
     const format = this.options.format || 'postman'
     const layout = this.options.layout || 'bundled'
-    const compatibility = this.options.compatibility || 'strict'
+    const compatibility = this.options.compatibility
     const result = await this.writeOpenCollectionOutput(format, layout, compatibility)
-    const nativeFailure = await this.runOpenCollectionIntegrations(format, result, compatibility)
+    const nativeFailure = await this.runOpenCollectionIntegrations(
+      format,
+      result,
+      compatibility || 'strict'
+    )
     if (this.portmanTmpRoot) await clearTmpDirectory(path.join(this.portmanTmpRoot, 'working'))
     console.log('Collection written to: ' + this.collectionFile)
     if (nativeFailure) throw nativeFailure
@@ -183,7 +187,7 @@ export class Portman {
   private async writeOpenCollectionOutput(
     format: string,
     layout: 'bundled' | 'directory',
-    compatibility: 'strict' | 'warn'
+    compatibility?: 'strict' | 'warn'
   ): Promise<ExportResult> {
     let result: ExportResult
     try {

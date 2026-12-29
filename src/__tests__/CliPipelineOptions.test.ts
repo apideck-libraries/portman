@@ -44,6 +44,21 @@ it('honors pipeline and format in the CLI options file, with explicit flags taki
     ]
     await run(process.execPath, args, { cwd: dir, env, timeout: 60000 })
     expect(await fs.readFile(output, 'utf8')).toContain('GET')
+    const reportPath = path.join(dir, 'conversion-report.json')
+    await run(
+      process.execPath,
+      [...args, '--includeTests', 'true', '--conversionReport', reportPath],
+      {
+        cwd: dir,
+        env,
+        timeout: 60000
+      }
+    )
+    const report = await fs.readJson(reportPath)
+    expect(report.omittedAssertions.length).toBeGreaterThan(0)
+    expect(report.issues).toContainEqual(
+      expect.objectContaining({ severity: 'warning', capability: 'assertion' })
+    )
     await expect(
       run(process.execPath, [...args, '--pipeline', 'v1'], {
         cwd: dir,

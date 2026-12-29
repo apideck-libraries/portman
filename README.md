@@ -365,10 +365,10 @@ For a single Bruno JSON export, use `--format bruno-json --output ./tmp/bruno.js
 Export portable `.http` request files. The [HTTP Request in Editor specification](https://github.com/JetBrains/http-request-in-editor-spec/blob/master/spec.md) describes the format. Requests can be sent with the [JetBrains HTTP Client](https://www.jetbrains.com/help/idea/http-client-in-product-code-editor.html) or [REST Client for VS Code](https://github.com/Huachao/vscode-restclient).
 
 ```sh
-portman -l api.yaml --format http -c portman-config.json -o ./tmp/requests.http --includeTests false
+portman -l api.yaml --format http -c portman-config.json -o ./tmp/requests.http
 ```
 
-The format has no shared test runtime. Generated assertions cause an error by default. Explicitly select `--compatibility warn` to omit them and inspect the conversion report, or disable tests with `--includeTests false`. Only the first environment is included. Unsupported authentication, bodies and variable assignments still cause errors.
+The exporter omits assertions and warns about each omission by default. Use `--conversionReport <path>` to save the details, or `--compatibility strict` to reject exports containing assertions. Only the first environment is included. Unsupported authentication, bodies and variable assignments still cause errors.
 
 ### OpenCollection export
 

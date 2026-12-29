@@ -24,7 +24,7 @@ require('dotenv').config()
       choices: ['bundled', 'directory']
     })
     .option('compatibility', {
-      describe: 'Output compatibility policy',
+      describe: 'Output compatibility policy (HTTP omits assertions by default)',
       choices: ['strict', 'warn']
     })
     .option('conversionReport', {
@@ -238,7 +238,6 @@ require('dotenv').config()
     pipeline: 'opencollection',
     format: 'postman',
     layout: 'bundled',
-    compatibility: 'strict',
     ...cliOptions,
     ...options
   }

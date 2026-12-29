@@ -33,9 +33,13 @@ it('exports portable HTTP requests and reports unsupported tests', () => {
   portman.enrich({
     tests: { contractTests: [{ openApiOperationId: 'getUser', statusSuccess: { enabled: true } }] }
   })
-  expect(() => portman.export({ format: 'http' })).toThrow(CompatibilityError)
-  expect(() => portman.export({ format: 'http' })).toThrow('--compatibility warn')
-  const warned = portman.export({ format: 'http', compatibility: 'warn' })
+  expect(() => portman.export({ format: 'http', compatibility: 'strict' })).toThrow(
+    CompatibilityError
+  )
+  expect(() => portman.export({ format: 'http', compatibility: 'strict' })).toThrow(
+    '--compatibility warn'
+  )
+  const warned = portman.export({ format: 'http' })
   expect(warned.report.omittedAssertions).toHaveLength(1)
   expect(warned.report.issues).toEqual(
     expect.arrayContaining([

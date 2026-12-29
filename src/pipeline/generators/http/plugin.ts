@@ -25,8 +25,8 @@ function encode(value: string): string {
  * Export requests as a portable .http text file.
  *
  * This format has no shared assertion or script runtime. Report unsupported
- * enrichments rather than silently dropping them. Strict mode rejects omitted
- * assertions, while warn mode explicitly allows them.
+ * enrichments rather than silently dropping them. Assertions are omitted with
+ * warnings by default. Explicit strict mode rejects them.
  */
 export class HttpPlugin implements OutputPlugin {
   // The artifact writes text with the .http extension.
@@ -115,7 +115,7 @@ export class HttpPlugin implements OutputPlugin {
         for (const assertion of op.assertions)
           unsupported(
             report,
-            options,
+            { ...options, compatibility: options.compatibility || 'warn' },
             op,
             assertion.name,
             'Portable .http cannot represent ' + assertion.name
@@ -123,7 +123,7 @@ export class HttpPlugin implements OutputPlugin {
         for (const assertion of item.runtime?.assertions || [])
           unsupported(
             report,
-            options,
+            { ...options, compatibility: options.compatibility || 'warn' },
             op,
             assertion.description || assertion.expression,
             'Portable .http cannot represent ' + assertion.expression
