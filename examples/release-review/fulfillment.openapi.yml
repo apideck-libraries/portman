@@ -1,0 +1,155 @@
+openapi: 3.0.3
+info:
+  title: Fulfillment release review
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:8080/v1
+security:
+  - serviceToken: []
+tags:
+  - name: Orders
+  - name: Uploads
+paths:
+  /orders/{orderId}:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      operationId: updateOrder
+      summary: Update order
+      tags: [Orders]
+      parameters:
+        - name: tag
+          in: query
+          required: true
+          schema:
+            type: array
+            items: { type: string }
+          example: [original, secondary]
+        - name: preview
+          in: query
+          required: true
+          schema: { type: boolean, default: true }
+        - name: obsolete
+          in: query
+          required: true
+          schema: { type: string, default: yes }
+        - name: X-Trace
+          in: header
+          required: true
+          schema: { type: string, default: original }
+        - name: X-Debug
+          in: header
+          required: true
+          schema: { type: string, default: debug }
+        - name: X-Obsolete
+          in: header
+          required: true
+          schema: { type: string, default: remove-me }
+        - name: X-Key-Replacement
+          in: header
+          required: true
+          schema: { type: string, default: before-key-replacement }
+        - name: X-Value-Replacement
+          in: header
+          required: true
+          schema: { type: string, default: before-value-replacement }
+        - name: X-Raw-Replacement
+          in: header
+          required: true
+          schema: { type: string, default: before-raw-replacement }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderUpdate' }
+            example:
+              address: { line: Main Street, note: old }
+              quantities: [1, 2, 3]
+              expedited: true
+      responses:
+        '200':
+          description: Order updated
+          headers:
+            X-Receipt:
+              required: true
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Receipt' }
+        '204': { description: Update accepted without a receipt }
+  /confirmations:
+    post:
+      operationId: confirmOrder
+      summary: Confirm order
+      tags: [Orders]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/Form' }
+      responses:
+        '204': { description: Order confirmed }
+  /attachments:
+    post:
+      operationId: attachReceipt
+      summary: Attach receipt metadata
+      tags: [Uploads]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/Form' }
+      responses:
+        '204': { description: Attachment saved }
+  /health:
+    get:
+      operationId: health
+      summary: Public health
+      security: []
+      responses:
+        '204': { description: Ready }
+  /session:
+    get:
+      operationId: session
+      summary: Session status
+      responses:
+        '204': { description: Session available }
+components:
+  securitySchemes:
+    serviceToken: { type: http, scheme: bearer }
+  parameters:
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema: { type: string, default: original }
+  schemas:
+    OrderUpdate:
+      type: object
+      properties:
+        address:
+          type: object
+          properties:
+            line: { type: string }
+            note: { type: string }
+        quantities: { type: array, items: { type: integer } }
+        expedited: { type: boolean }
+    Receipt:
+      type: object
+      required: [status, items]
+      properties:
+        status: { type: string, enum: [accepted] }
+        items:
+          type: array
+          items:
+            type: object
+            required: [id]
+            properties:
+              id: { type: string }
+    Form:
+      type: object
+      required: [label, remove, omit]
+      properties:
+        label: { type: string, default: original }
+        remove: { type: string, default: remove-me }
+        omit: { type: string, default: hide-me }

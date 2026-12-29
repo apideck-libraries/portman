@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "globals": {
+    "collectionVariables": {
+      "alternateUrl": "http://127.0.0.1:8080/alternate",
+      "reviewToken": "collection-token",
+      "orderToken": "request-token"
+    },
+    "securityOverwrites": { "bearer": { "token": "{{reviewToken}}" } },
+    "valueReplacements": { "before-value-replacement": "after-value-replacement" },
+    "keyValueReplacements": { "X-Key-Replacement": "after-key-replacement" },
+    "rawReplacements": [
+      { "searchFor": "before-raw-replacement", "replaceWith": "after-raw-replacement" }
+    ]
+  },
+  "overwrites": [
+    {
+      "openApiOperationId": "updateOrder",
+      "overwriteRequestBaseUrl": { "value": "{{alternateUrl}}" },
+      "overwriteRequestPathVariables": [{ "key": "orderId", "value": "42" }],
+      "overwriteRequestHeaders": [
+        { "key": "X-Trace", "value": "-updated", "overwrite": false },
+        { "key": "X-Debug", "disable": true },
+        { "key": "X-Obsolete", "remove": true },
+        { "key": "X-Skip", "value": "never", "insert": false }
+      ],
+      "overwriteRequestQueryParams": [
+        { "key": "tag", "value": "first" },
+        { "key": "tag", "value": "second" },
+        { "key": "tag", "value": "third" },
+        { "key": "preview", "disable": true },
+        { "key": "obsolete", "remove": true }
+      ],
+      "overwriteRequestBody": [
+        { "key": "address.line", "value": "Rue de l'Église" },
+        { "key": "address.note", "remove": true },
+        { "key": "quantities[1]", "remove": true },
+        { "key": "expedited", "value": false },
+        { "key": "source", "value": "release-review" }
+      ],
+      "overwriteRequestSecurity": { "bearer": { "token": "{{orderToken}}" } }
+    },
+    {
+      "openApiOperationId": "confirmOrder",
+      "overwriteRequestBody": [
+        { "key": "label", "value": " + confirmed", "overwrite": false },
+        { "key": "omit", "disable": true },
+        { "key": "remove", "remove": true },
+        { "key": "priority", "value": "high" }
+      ],
+      "overwriteRequestSecurity": {
+        "apiKey": { "key": "key", "value": "query-key", "in": "query" }
+      }
+    },
+    {
+      "openApiOperationId": "attachReceipt",
+      "overwriteRequestBody": [
+        { "key": "label", "value": "attachment" },
+        { "key": "omit", "disable": true },
+        { "key": "remove", "remove": true },
+        { "key": "priority", "value": "high" }
+      ],
+      "overwriteRequestSecurity": { "basic": { "username": "review", "password": "dummy" } }
+    }
+  ],
+  "tests": {
+    "contractTests": [
+      {
+        "openApiOperationId": "updateOrder",
+        "openApiResponse": "200",
+        "statusSuccess": { "enabled": true },
+        "statusCode": { "enabled": true },
+        "responseTime": { "enabled": true, "maxMs": 5000 },
+        "contentType": { "enabled": true },
+        "jsonBody": { "enabled": true },
+        "schemaValidation": { "enabled": true },
+        "headersPresent": { "enabled": true }
+      },
+      {
+        "openApiOperationId": "confirmOrder",
+        "openApiResponse": "204",
+        "statusCode": { "enabled": true },
+        "jsonBody": { "enabled": true }
+      }
+    ],
+    "contentTests": [
+      {
+        "openApiOperationId": "updateOrder",
+        "responseBodyTests": [
+          { "key": "status", "value": "accepted" },
+          { "key": "items[*].id", "value": "42" },
+          { "key": "internal", "notExist": true }
+        ],
+        "responseHeaderTests": [{ "key": "X-Receipt", "contains": "receipt-" }]
+      }
+    ],
+    "variationTests": [
+      {
+        "openApiOperationId": "updateOrder",
+        "variations": [
+          {
+            "name": "Anonymous update",
+            "overwrites": [
+              {
+                "overwriteRequestHeaders": [{ "key": "X-Mode", "value": "anonymous" }],
+                "overwriteRequestSecurity": { "remove": true }
+              }
+            ],
+            "tests": { "contractTests": [{ "statusCode": { "enabled": true, "code": 401 } }] }
+          }
+        ]
+      }
+    ]
+  }
+}
