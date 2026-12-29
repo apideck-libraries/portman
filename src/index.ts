@@ -13,7 +13,7 @@ require('dotenv').config()
     .usage('Usage: -u <url> -l <local> -b <baseUrl> -t <includeTests>')
     .option('pipeline', {
       describe: 'Generation pipeline',
-      choices: ['opencollection', 'legacy']
+      choices: ['opencollection', 'v1', 'legacy']
     })
     .option('format', {
       describe: 'Output collection format',
@@ -319,11 +319,11 @@ require('dotenv').config()
   } else {
     // Run full portman conversion
     try {
-      if (options.pipeline === 'legacy') {
+      if (options.pipeline === 'v1' || options.pipeline === 'legacy') {
         if (options.runPortman)
           throw new Error('Native execution requires the OpenCollection pipeline')
         if (options.format !== 'postman')
-          throw new Error('The legacy pipeline only supports Postman output')
+          throw new Error('The v1 pipeline only supports Postman output')
         await portman.run()
       } else {
         await portman.runOpenCollection()

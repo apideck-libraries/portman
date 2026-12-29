@@ -45,13 +45,22 @@ it('honors pipeline and format in the CLI options file, with explicit flags taki
     await run(process.execPath, args, { cwd: dir, env, timeout: 60000 })
     expect(await fs.readFile(output, 'utf8')).toContain('GET')
     await expect(
+      run(process.execPath, [...args, '--pipeline', 'v1'], {
+        cwd: dir,
+        env,
+        timeout: 60000
+      })
+    ).rejects.toMatchObject({
+      stderr: expect.stringContaining('v1 pipeline only supports Postman')
+    })
+    await expect(
       run(process.execPath, [...args, '--pipeline', 'legacy'], {
         cwd: dir,
         env,
         timeout: 60000
       })
     ).rejects.toMatchObject({
-      stderr: expect.stringContaining('legacy pipeline only supports Postman')
+      stderr: expect.stringContaining('v1 pipeline only supports Postman')
     })
   } finally {
     await fs.remove(dir)

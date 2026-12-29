@@ -143,7 +143,7 @@ Usage `portman -u <url> | -l <path> [options]`. See the [CLI options](#cli-optio
 | `--postmanWorkspaceName <name>` | Select the Postman workspace |
 | `--postmanFastSync`, `--postmanRefreshCache` | Recreate the collection during sync or refresh the sync cache |
 | `--init` | Initialize configuration in an interactive terminal |
-| `--pipeline` | `opencollection` (default) or `legacy` |
+| `--pipeline` | `opencollection` (default) or `v1` (OpenAPI to Postman) |
 | `--help` | Show CLI help |
 | `--version` | Show installed version |
 
@@ -332,7 +332,7 @@ See the [architecture guide](architecture.md) for the conversion, enrichment, ex
 
 Portman stores assertions, assignments and source operation references in its own internal model, independently of the serialized OpenCollection specification.
 
-Select `--pipeline legacy` to use the legacy converter (Portman V1).
+Select `--pipeline v1` to use the Portman v1 converter powered by OpenAPI to Postman.
 
 ### Postman export
 
@@ -425,11 +425,11 @@ Querystring parameters, streaming `itemSchema` definitions and `$self` reference
 
 See the [Scalar Galaxy OpenAPI 3.2 example](examples/openapi-3.2/readme.md) for a runnable conversion using `QUERY` and a custom method.
 
-The legacy pipeline does not support OpenAPI 3.2.
+The v1 pipeline does not support OpenAPI 3.2.
 
 ## Upgrading from v1
 
-1. Run your existing configuration and compare it with `--pipeline legacy` if needed.
+1. Run your existing configuration and compare it with `--pipeline v1` if needed.
 2. Update authentication variables and review the [migration differences](#intentional-migration-differences).
 3. Replace `--runNewman` with a separate [Newman run](#run-newman-externally), or use `--runPortman` for native execution.
 4. Review the [breaking changes](CHANGELOG.md#breaking-changes) and use `--conversionReport report.json` to inspect compatibility issues.
@@ -936,11 +936,11 @@ For more details on the `globals` configuration options , review the [globals ex
 
 ## Intentional migration differences
 
-- The OpenCollection pipeline preserves an explicitly configured `Accept` header. The legacy pipeline may replace it with a media type from the OpenAPI responses.
-- Removing query parameters with a wildcard removes all matching entries. The legacy pipeline ignores wildcard removal.
-- `keyValueReplacements` accepts `bearerToken` to replace the bearer token. The legacy pipeline leaves the authentication value unchanged.
-- An operation with several tags is added to the folder of its first tag. The legacy pipeline adds a copy to the folder of every tag.
-- Basic and digest authentication use the `{{username}}` and `{{password}}` variables. The legacy pipeline uses `{{basicAuthUsername}}`, `{{basicAuthPassword}}`, `{{digestAuthUsername}}` and `{{digestAuthPassword}}`. Rename these variables in your environments. In an environment file, use `PORTMAN_USERNAME` and `PORTMAN_PASSWORD`.
+- The OpenCollection pipeline preserves an explicitly configured `Accept` header. The v1 pipeline may replace it with a media type from the OpenAPI responses.
+- Removing query parameters with a wildcard removes all matching entries. The v1 pipeline ignores wildcard removal.
+- `keyValueReplacements` accepts `bearerToken` to replace the bearer token. The v1 pipeline leaves the authentication value unchanged.
+- An operation with several tags is added to the folder of its first tag. The v1 pipeline adds a copy to the folder of every tag.
+- Basic and digest authentication use the `{{username}}` and `{{password}}` variables. The v1 pipeline uses `{{basicAuthUsername}}`, `{{basicAuthPassword}}`, `{{digestAuthUsername}}` and `{{digestAuthPassword}}`. Rename these variables in your environments. In an environment file, use `PORTMAN_USERNAME` and `PORTMAN_PASSWORD`.
 
 The `Example` and `Schema` parameter resolution modes are supported. In Example mode, missing request examples use defaults, enum values and deterministic values for common types, formats and constraints. The converter warns when it cannot generate a suitable value. Schema mode uses deterministic enum selection and typed placeholders. The converter repairs a single media type whose `schema`, `example`, `examples` or `encoding` fields were indented beside it, and records a warning. Ambiguous malformed media types still fail validation.
 

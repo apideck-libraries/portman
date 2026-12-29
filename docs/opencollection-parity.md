@@ -1,6 +1,6 @@
 # OpenCollection migration verification
 
-The CLI defaults to the OpenCollection pipeline. Use `--pipeline legacy` to compare with the legacy Postman pipeline.
+The CLI defaults to the OpenCollection pipeline. Use `--pipeline v1` to compare with the v1 OpenAPI to Postman pipeline.
 
 ## Example comparisons
 

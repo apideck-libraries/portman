@@ -141,7 +141,7 @@ export class Portman {
 
   private async prepareOpenCollection(): Promise<boolean> {
     if (this.options.localPostman) {
-      throw new Error('localPostman requires the legacy pipeline. Select --pipeline legacy.')
+      throw new Error('localPostman requires the v1 pipeline. Select --pipeline v1.')
     }
     await this.before()
     if (!this.config) return false
