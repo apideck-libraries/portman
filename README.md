@@ -55,36 +55,33 @@ With Portman, you can:
 
 ## Getting started
 
-1. [Install Portman](#installation)
-2. Initialize Portman CLI configuration by running: `$ portman --init`
+Run Portman against an existing OpenAPI specification using NPX.
 
-OR
+```sh
+npx @apideck/portman -l my-openapi-spec.yaml
+```
 
-1. [Install Portman](#installation)
-2. Copy `.env.example` to `.env` and add environment variables you need available to your collection
-3. Copy/rename and customize each of the \_\_\_\_.default.json config files in the root directory to suit your needs
-4. Start converting your OpenAPI document to Postman
+For a hosted specification, use `-u` instead.
 
-OR
+```sh
+npx @apideck/portman -u https://petstore3.swagger.io/api/v3/openapi.json
+```
 
-If you have an existing OpenAPI specification, try running Portman without any special setup to see how it can generate a Postman collection with contract tests with it's default configuration.
+Portman generates a Postman collection with a request for each operation and contract tests for the responses. See the [contract testing example](./examples/testsuite-contract-tests/readme.md) and its [configuration](./examples/testsuite-contract-tests/default-portman-config.json).
 
-1. [Install Portman](#installation)
-2. Run portman on your OpenAPI spec, ie: 
-- `npx @apideck/portman -l my-openapi-spec.yaml`
-- (if your spec is hosted use the `-u` parameter, ie:
-  - `npx @apideck/portman -u https://petstore3.swagger.io/api/v3/openapi.json`
-
-This will generate a postman collection that contains a request for every method:endpoint combination defined in your spec, and include a set of "Contract Tests" for each one.  You can learn more about contract tests, and how to examine the generated collection [here](./examples/testsuite-contract-tests/readme.md).
-
-(Running portman with no explicit configuration is the same as running it with [this configuration file](./examples/testsuite-contract-tests/default-portman-config.json))
-
-All configuration options to convert from OpenAPI to Postman can be found in the [openapi-to-postman](https://github.com/postmanlabs/openapi-to-postman/blob/develop/OPTIONS.md) package documentation.
-All configuration options to filter flags/tags/methods/operations/... from OpenAPI can be found in the [openapi-format](https://github.com/thim81/openapi-format#openapi-filter-options) package documentation or using the online [openapi-format playground](https://openapi-format-playground.vercel.app/).
+For advanced conversion and filtering options, see the [OpenAPI to Postman options](https://github.com/postmanlabs/openapi-to-postman/blob/develop/OPTIONS.md) and [OpenAPI Format documentation](https://github.com/thim81/openapi-format#openapi-filter-options).
 
 ## Installation
 
-### Local Installation (recommended)
+### NPX usage (recommended)
+
+To execute the CLI without installing it via npm, use the npx method.
+
+```shell
+$ npx @apideck/portman -l your-openapi-file.yaml
+```
+
+### Local Installation
 
 You can add the Portman CLI to the `node_modules` by using:
 
@@ -105,14 +102,6 @@ you are using an older version of npm, `./node_modules/.bin/portman -l your-open
 
 ```shell
 $ npm install -g @apideck/portman
-```
-
-### NPX usage
-
-To execute the CLI without installing it via npm, use the npx method.
-
-```shell
-$ npx @apideck/portman -l your-openapi-file.yaml
 ```
 
 ## CLI Usage
