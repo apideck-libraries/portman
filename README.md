@@ -1,4 +1,4 @@
-![portman-hero](https://user-images.githubusercontent.com/1112129/125833512-c32359d8-af27-495b-8211-744c504146b2.png)
+[![Portman: contract testing for OpenAPI](https://raw.githubusercontent.com/apideck-libraries/portman/main/docs/img/portman-banner.png)](https://www.getportman.com)
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@apideck/portman"><img src="https://img.shields.io/npm/v/@apideck/portman.svg" alt="Total Downloads"></a>
