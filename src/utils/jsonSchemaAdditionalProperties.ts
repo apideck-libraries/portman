@@ -78,6 +78,47 @@ function closeObjects<T>(source: T, warn: (message: string) => void): T {
     }
   }
 
+  // Determine whether an alternative permits every object. References and
+  // allOf members must all be open, including any siblings of a reference.
+  const openObject = (node: unknown, seen = new Set<object>()): boolean => {
+    if (node === true) return true
+    if (!isSchema(node) || seen.has(node)) return false
+    const visited = new Set(seen).add(node)
+    if (
+      node.type !== undefined &&
+      !(Array.isArray(node.type) ? node.type.includes('object') : node.type === 'object')
+    )
+      return false
+    if (typeof node.$ref === 'string' && !openObject(resolvePointer(root, node.$ref), visited))
+      return false
+    if (Array.isArray(node.allOf) && !node.allOf.every(child => openObject(child, visited)))
+      return false
+    if (
+      node.additionalProperties !== undefined &&
+      node.additionalProperties !== true &&
+      !(isSchema(node.additionalProperties) && Object.keys(node.additionalProperties).length === 0)
+    )
+      return false
+    if (isSchema(node.properties) && Object.keys(node.properties).length) return false
+    if (isSchema(node.patternProperties) && Object.keys(node.patternProperties).length) return false
+    return ![
+      'required',
+      'minProperties',
+      'maxProperties',
+      'propertyNames',
+      'dependentSchemas',
+      'dependencies',
+      'dependentRequired',
+      'unevaluatedProperties',
+      'not',
+      'if',
+      'oneOf',
+      'anyOf',
+      'enum',
+      'const'
+    ].some(key => key in node)
+  }
+
   const reference = (ref: string, raw: boolean, overlap: string[]): string => {
     const target = resolvePointer(root, ref)
     if (!isSchema(target)) return ref
@@ -162,16 +203,7 @@ function closeObjects<T>(source: T, warn: (message: string) => void): T {
         if (Array.isArray(part[keyword])) part[keyword].forEach(child => add(child))
       // An unconstrained object alternative accepts arbitrary properties.
       // Closing its parent would reject valid matches for that alternative.
-      if (
-        Array.isArray(part.anyOf) &&
-        part.anyOf.some(
-          child =>
-            isSchema(child) &&
-            child.type === 'object' &&
-            !scopeKeywords.some(keyword => keyword in child)
-        )
-      )
-        map = true
+      if (Array.isArray(part.anyOf) && part.anyOf.some(child => openObject(child))) map = true
       add(part.if, true)
       add(part.then)
       add(part.else)

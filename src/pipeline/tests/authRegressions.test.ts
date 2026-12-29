@@ -13,7 +13,7 @@ it('preserves API key name and placement for value-only overwrites', () => {
   applyOverwrites(collection, op, { overwriteRequestSecurity: { apiKey: { value: 'new' } } })
   expect(http.auth).toEqual({ type: 'apikey', key: 'api_key', value: 'new', placement: 'query' })
   applyCollectionSecurity(collection, [op], { securityOverwrites: { apiKey: { value: 'global' } } })
-  expect(collection.collection.request.auth).toEqual({
+  expect(http.auth).toEqual({
     type: 'apikey',
     key: 'api_key',
     value: 'global',

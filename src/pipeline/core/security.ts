@@ -1,4 +1,4 @@
-import type { Auth } from './openCollectionTypes'
+import type { Auth, HttpDetails } from './openCollectionTypes'
 import type { SecurityOverwrite } from '../../types'
 import type { RuntimeAuthentication } from './model'
 import type { PortmanCollection, PortmanOperation } from './model'
@@ -45,6 +45,7 @@ export function authForOperation(
   collection: PortmanCollection,
   op: PortmanOperation
 ): Auth | undefined {
+  if (op.disableAuth) return undefined
   let auth = collection.collection.request?.auth
   let items: any[] | undefined = collection.collection.items
   for (const index of op.itemPath) {
@@ -54,6 +55,18 @@ export function authForOperation(
     items = item?.items
   }
   return auth
+}
+
+// Some converters also emit the API key as a header or query parameter.
+// Remove that old placeholder when replacing the effective authentication.
+export function removeApiKeyEntries(http: HttpDetails, auth: Auth | undefined): void {
+  if (!auth || auth === 'inherit' || auth.type !== 'apikey' || !auth.key) return
+  if (auth.placement === 'query') {
+    if (http.params)
+      http.params = http.params.filter(p => p.type !== 'query' || p.name !== auth.key)
+  } else if (http.headers) {
+    http.headers = http.headers.filter(h => h.name.toLowerCase() !== auth.key!.toLowerCase())
+  }
 }
 
 export function advancedSecurity(

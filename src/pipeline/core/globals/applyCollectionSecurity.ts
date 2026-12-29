@@ -1,7 +1,7 @@
 import type { PortmanConfig } from '../../../types'
 import { clone, requestAt } from '../model'
 import type { PortmanCollection, PortmanOperation } from '../model'
-import { normalizeSecurity } from '../security'
+import { authForOperation, normalizeSecurity, removeApiKeyEntries } from '../security'
 
 export function applyCollectionSecurity(
   result: PortmanCollection,
@@ -9,7 +9,33 @@ export function applyCollectionSecurity(
   globals: PortmanConfig['globals']
 ): void {
   const security = globals?.securityOverwrites
-  if (security) {
+  const apiKey = security?.apikey || security?.apiKey
+  // A partial API key setting belongs to each effective scheme. Resolve it
+  // before changing collection authentication or splitting inherited auth.
+  const perOperationKey = apiKey && apiKey.key === undefined
+  if (perOperationKey) {
+    for (const op of operations) {
+      if (op.disableAuth) continue
+      const current = authForOperation(result, op)
+      if (!current || current === 'inherit' || current.type !== 'apikey' || !current.key) {
+        ;(result.metadata.issues ||= []).push({
+          severity: 'error',
+          capability: 'security-overwrite',
+          requestId: op.requestId,
+          message: 'An API key name is required when the request has no API key scheme'
+        })
+        continue
+      }
+      const normalized = normalizeSecurity(security!, current)
+      if (normalized?.kind === 'set' && normalized.auth) {
+        const http = requestAt(result.collection, op.itemPath).http!
+        removeApiKeyEntries(http, current)
+        http.auth = normalized.auth
+        delete op.inheritedAuth
+      }
+    }
+  }
+  if (security && !perOperationKey) {
     result.collection.request ||= {}
     const normalized = normalizeSecurity(security, result.collection.request.auth)
     if (normalized?.kind === 'remove') {
@@ -31,7 +57,7 @@ export function applyCollectionSecurity(
   }
   // Keep explicitly public requests isolated from collection-level credentials.
   const inheritedAuth = result.collection.request?.auth
-  if (security && inheritedAuth) {
+  if (security && !perOperationKey && inheritedAuth) {
     for (const op of operations) {
       if (op.inheritedAuth && !op.disableAuth)
         requestAt(result.collection, op.itemPath).http!.auth = clone(inheritedAuth)

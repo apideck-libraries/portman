@@ -1,4 +1,3 @@
-import type { ValidateFunction } from 'ajv'
 import { isEqual } from 'lodash'
 import { valuesAtPath } from '../utils/valuePaths'
 import type { PortmanAssertion, ValueCheck } from '../core/model'
@@ -20,6 +19,7 @@ export interface AssertionResult {
   /** The check could not execute because the request did not complete. */
   notRun?: boolean
   error?: string
+  warnings?: string[]
 }
 
 function checkValue(value: any, input: ValueCheck, variables: Record<string, string>): boolean {
@@ -58,11 +58,6 @@ function checkValue(value: any, input: ValueCheck, variables: Record<string, str
   return true
 }
 
-function compileSchema(schema: unknown, unknownFormats: string[] = []): ValidateFunction {
-  const { ajv, normalized } = createSchemaValidator(schema, unknownFormats)
-  return ajv.compile(normalized)
-}
-
 export function evaluateAssertion(
   assertion: PortmanAssertion,
   response: NativeResponse,
@@ -70,6 +65,7 @@ export function evaluateAssertion(
 ): AssertionResult {
   let passed = false
   let failure = 'Assertion failed'
+  const warnings: string[] = []
   try {
     switch (assertion.type) {
       case 'status':
@@ -127,7 +123,17 @@ export function evaluateAssertion(
         break
       case 'json-schema': {
         failure = 'Response does not match the JSON schema'
-        const validate = compileSchema(assertion.schema, assertion.unknownFormats)
+        const { ajv, normalized, fallbackPatterns, unsupportedPatterns, ignoredFormats } =
+          createSchemaValidator(assertion.schema, assertion.unknownFormats)
+        if (unsupportedPatterns.length)
+          throw new Error('Unsupported schema patterns: ' + JSON.stringify(unsupportedPatterns))
+        if (fallbackPatterns.length)
+          warnings.push(
+            'Using standard regular expression mode: ' + JSON.stringify(fallbackPatterns)
+          )
+        if (ignoredFormats.length)
+          warnings.push('Unknown schema formats are not validated: ' + ignoredFormats.join(', '))
+        const validate = ajv.compile(normalized)
         passed = response.body !== undefined && Boolean(validate(response.body))
         if (response.body === undefined) failure = 'Response is not valid JSON'
         else if (!passed && validate.errors?.length) {
@@ -139,9 +145,12 @@ export function evaluateAssertion(
         break
       }
     }
-    return passed
-      ? { name: assertion.name, passed }
-      : { name: assertion.name, passed, error: failure }
+    return {
+      name: assertion.name,
+      passed,
+      ...(!passed ? { error: failure } : {}),
+      ...(warnings.length ? { warnings } : {})
+    }
   } catch (error) {
     return { name: assertion.name, passed: false, error: (error as Error).message }
   }

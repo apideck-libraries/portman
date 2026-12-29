@@ -327,7 +327,10 @@ export function renderScripts(
   for (const assertion of op.assertions) {
     try {
       if (assertion.type === 'json-schema') {
-        const { ignoredFormats } = createSchemaValidator(assertion.schema, assertion.unknownFormats)
+        const { ignoredFormats, fallbackPatterns, unsupportedPatterns } = createSchemaValidator(
+          assertion.schema,
+          assertion.unknownFormats
+        )
         if (ignoredFormats.length)
           report.issues.push({
             severity: 'warning',
@@ -338,6 +341,26 @@ export function renderScripts(
               'Unknown schema formats are not validated: ' +
               ignoredFormats.join(', ') +
               '. Use --extraUnknownFormats to acknowledge custom formats.'
+          })
+        if (fallbackPatterns.length)
+          report.issues.push({
+            severity: 'warning',
+            capability: 'schema-pattern-fallback',
+            requestId: op.requestId,
+            assertion: assertion.name,
+            message:
+              'Using standard regular expression mode for patterns: ' +
+              JSON.stringify(fallbackPatterns)
+          })
+        if (unsupportedPatterns.length)
+          report.issues.push({
+            severity: options.compatibility === 'warn' ? 'warning' : 'error',
+            capability: 'schema-pattern-unsupported',
+            requestId: op.requestId,
+            assertion: assertion.name,
+            message:
+              'Cannot compile schema patterns. These constraints are omitted: ' +
+              JSON.stringify(unsupportedPatterns)
           })
       }
       tests.push(renderAssertion(assertion, runtime))

@@ -73,6 +73,7 @@ export function nativeCliReporter(
         write('  ' + marker + ' ' + assertion.name)
         if (!assertion.passed && !assertion.notRun)
           write('    ' + (assertion.error || 'Assertion failed'))
+        for (const warning of assertion.warnings || []) write('    Warning: ' + warning)
       }
     }
   }
