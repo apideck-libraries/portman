@@ -35,7 +35,7 @@ With Portman, you can:
   - [x] Support for OpenAPI 3.0
   - [x] Support for OpenAPI 3.1
   - [x] Basic OpenAPI 3.2 support, including `QUERY` and `additionalOperations` in the OpenCollection pipeline [learn more](#openapi-32-support)
-- [x] Export Bruno collections and Bruno JSON [learn more](#opencollection-export)
+- [x] Export Bruno collections and Bruno JSON [learn more](#bruno-export)
 - [x] Export OpenCollection bundles and directories [learn more](#opencollection-export)
 - [x] Export portable HTTP requests with compatibility reporting [learn more](#http-export)
 - [x] Run requests and checks with the native Portman runner and write JSON reports [learn more](#native-execution-and-reporting)
@@ -368,7 +368,7 @@ Export portable `.http` request files. The [HTTP Request in Editor specification
 portman -l api.yaml --format http -c portman-config.json -o ./tmp/requests.http
 ```
 
-The exporter omits assertions and warns about each omission by default. Use `--conversionReport <path>` to save the details, or `--compatibility strict` to reject exports containing assertions. Only the first environment is included. Unsupported authentication, bodies and variable assignments still cause errors.
+The exporter omits checks and warns about each omission by default. Use `--conversionReport <path>` to save the details, or `--compatibility strict` to reject exports containing checks & assertions. Only the first environment is included. Unsupported authentication, bodies and variable assignments still cause errors.
 
 ### OpenCollection export
 
