@@ -54,10 +54,8 @@ export function overwriteRequestBody(
                   ? { ...old, ...value }
                   : old + value
           }
-          if (change.key === '.') {
-            if (change.overwrite === true) data = value
-            else if (_.isPlainObject(data) && _.isPlainObject(value)) data = { ...data, ...value }
-          } else _.set(data, change.key, value)
+          if (change.key === '.') data = value
+          else _.set(data, change.key, value)
         }
         body.data = JSON.stringify(data, null, 2)
       } catch {

@@ -98,6 +98,48 @@ it('applies raw replacements before Portman replacements in every output and exe
   expect(String(fetcher.mock.calls[0]?.[0])).toContain('new.example')
 })
 
+it('sends the replacement root body in exports and native execution', async () => {
+  const portman = new Portman()
+  portman.loadOpenApi({
+    openapi: '3.0.3',
+    info: { title: 'Root overwrite', version: '1' },
+    servers: [{ url: 'https://api.example.com' }],
+    paths: {
+      '/items': {
+        post: {
+          operationId: 'createItem',
+          requestBody: {
+            content: {
+              'application/json': {
+                schema: { type: 'object' },
+                example: { id: 1, name: 'Alice' }
+              }
+            }
+          },
+          responses: { '200': { description: 'OK' } }
+        }
+      }
+    }
+  } as any)
+  portman.convert()
+  portman.enrich({
+    overwrites: [
+      {
+        openApiOperationId: 'createItem',
+        overwriteRequestBody: [{ key: '.', value: { name: 'Bob' } }]
+      }
+    ]
+  })
+  const exported = new Collection(portman.export({ format: 'postman' }).data as any)
+  const item = exported.items.all()[0] as any
+  const request = item.items ? item.items.all()[0].request : item.request
+  expect(JSON.parse(request.body.raw)).toEqual({ name: 'Bob' })
+  const fetcher = jest.fn(async (_url: any, _init: any) => new Response('{}', { status: 200 }))
+  const report = await portman.execute({ fetch: fetcher as typeof fetch })
+  expect(report.summary.failed).toBe(0)
+  expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ name: 'Bob' })
+})
+
 it('compares numeric native responses against numeric variable values', () => {
   const response = { status: 200, elapsedMs: 1, headers: {}, body: { n: 3 }, text: '{"n":3}' }
   for (const check of [{ equals: '{{n}}' }, { oneOf: ['{{n}}'] }]) {
