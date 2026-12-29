@@ -154,6 +154,9 @@ Another option to set variables is by configuring them as `collectionVariables` 
 
 | Option | Description |
 | --- | --- |
+| `--url`, `-u <url>` | Load an OpenAPI document from a URL |
+| `--local`, `-l <path>` | Load a local OpenAPI document |
+| `--baseUrl`, `-b <url>` | Override the server URL |
 | `--format` | `postman` (default), `opencollection`, `bruno`, `bruno-json` or `http` |
 | `--output`, `-o <path>` | Set the output file or directory |
 | `--layout` | OpenCollection layout, `bundled` (default) or `directory` |
@@ -164,13 +167,10 @@ Another option to set variables is by configuring them as `collectionVariables` 
 | `--portmanEnvironment <name>` | Select the environment for native execution |
 | `--portmanTimeout <ms>` | Set the default native request timeout |
 | `--portmanFollowRedirects` | Follow same-origin redirects in native runs |
-| `--url`, `-u <url>` | Load an OpenAPI document from a URL |
-| `--local`, `-l <path>` | Load a local OpenAPI document |
-| `--baseUrl`, `-b <url>` | Override the server URL |
 | `--includeTests`, `-t <boolean>` | Include generated tests, enabled by default |
 | `--bundleContractTests` | Group contract tests in a separate folder |
 | `--portmanConfigFile`, `-c <path>` | Load Portman enrichment settings |
-| `--postmanConfigFile`, `-s <path>` | Load legacy converter settings |
+| `--postmanConfigFile`, `-s <path>` | Load converter settings |
 | `--cliOptionsFile <path>` | Load CLI options from JSON or YAML |
 | `--filterFile <path>`, `--oaOutput <path>` | Filter OpenAPI or write the filtered document |
 | `--envFile <path>` | Load environment variables |
@@ -186,7 +186,8 @@ Another option to set variables is by configuring them as `collectionVariables` 
 | `--postmanFastSync`, `--postmanRefreshCache` | Recreate the collection during sync or refresh the sync cache |
 | `--init` | Initialize configuration in an interactive terminal |
 | `--pipeline` | `opencollection` (default) or `legacy` |
-| `--help`, `--version` | Show CLI help or the installed version |
+| `--help` | Show CLI help |
+| `--version` | Show installed version |
 
 ###### Initialize Portman CLI configuration
 
@@ -355,9 +356,23 @@ Select `--pipeline legacy` to use the legacy converter (Portman V1).
 
 ### Postman export
 
-The CLI generates Postman collections as the default export format. 
+The CLI generates a Postman Collection v2.1 JSON file by default. The OpenCollection pipeline converts the OpenAPI operations into requests, then applies your Portman configuration to add contract checks, variations, variable assignments and request overwrites. Use `--format postman` to make the output format explicit.
+
+```sh
+portman -l api.yaml --format postman -c portman-config.json -o ./tmp/collection.json
+```
+
+Import the JSON file into Postman to inspect and run the requests. Collection variables and generated test scripts are included in the export. To run it in CI, follow the [Newman instructions](#run-newman-externally). Use `--syncPostman` to upload the collection to your Postman workspace, as described in [automatic upload](#configure-automatic-upload-to-postman-app).
+
+Library callers can export the enriched collection with `portman.export({ format: 'postman' })`. The result contains the collection in `data` and compatibility issues in `report`. The CLI can save that report with `--conversionReport <path>`.
 
 ### Bruno export
+
+Export requests to [Bruno](https://docs.usebruno.com/), an API client with a CLI for running collections.
+
+```sh
+portman -l api.yaml --format bruno -c portman-config.json -o ./tmp/bruno
+```
 
 To generate a native Bruno collection, use `--format bruno --output ./tmp/bruno`. The output directory must be empty or new. Run the generated collection with `bru run -r --env "Environment 1"` from that directory. The library's `export({ format: 'bruno' })` returns a `BrunoArtifact` containing a map of relative file paths to contents. Use `writeBrunoCollection` to write it to disk.
 
@@ -365,7 +380,15 @@ For a single Bruno JSON export, use `--format bruno-json --output ./tmp/bruno.js
 
 ### HTTP export
 
+Export portable `.http` request files. The [HTTP Request in Editor specification](https://github.com/JetBrains/http-request-in-editor-spec/blob/master/spec.md) describes the format. Requests can be sent with the [JetBrains HTTP Client](https://www.jetbrains.com/help/idea/http-client-in-product-code-editor.html) or [REST Client for VS Code](https://github.com/Huachao/vscode-restclient).
+
+```sh
+portman -l api.yaml --format http -c portman-config.json -o ./tmp/requests.http --includeTests false
+```
+
 Use `--format http --output ./tmp/requests.http` for portable HTTP requests. The format has no shared test runtime. Generated assertions cause an error by default. Explicitly select `--compatibility warn` to omit them and inspect the conversion report, or disable tests with `--includeTests false`. Only the first environment is included. Unsupported authentication, bodies and variable assignments still cause errors.
+
+### OpenCollection export
 
 ### Native execution and reporting
 
@@ -375,11 +398,13 @@ The native runner supports HTTP requests, structured assertions, variable assign
 
 ### OpenAPI 3.2 support
 
-The OpenCollection pipeline supports basic OpenAPI 3.2 conversion, including standard HTTP methods, `QUERY` and `additionalOperations`. Select it with `--pipeline opencollection`. The legacy pipeline does not support OpenAPI 3.2.
+The Portman conversion supports basic OpenAPI 3.2 conversion, including standard HTTP methods, `QUERY` and `additionalOperations`.
 
 Querystring parameters, streaming `itemSchema` definitions and `$self` reference resolution are not supported and produce errors. Bruno export requires uppercase custom method names in strict mode because Bruno CLI uppercases methods. The loader requires a `paths` object to generate requests and does not perform full OpenAPI specification validation.
 
 See the [Scalar Galaxy OpenAPI 3.2 example](examples/openapi-3.2/readme.md) for a runnable conversion using `QUERY` and a custom method.
+
+REMARK:The legacy pipeline does not support OpenAPI 3.2.
 
 ## Portman settings
 
