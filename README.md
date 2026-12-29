@@ -69,7 +69,7 @@ npx @apideck/portman -u https://petstore3.swagger.io/api/v3/openapi.json
 
 Portman generates a Postman collection with a request for each operation and contract tests for the responses. See the [contract testing example](./examples/testsuite-contract-tests/readme.md) and its [configuration](./examples/testsuite-contract-tests/default-portman-config.json).
 
-For advanced conversion and filtering options, see the [OpenAPI to Postman options](https://github.com/postmanlabs/openapi-to-postman/blob/develop/OPTIONS.md) and [OpenAPI Format documentation](https://github.com/thim81/openapi-format#openapi-filter-options).
+For OpenAPI filtering options, see the [OpenAPI Format documentation](https://github.com/thim81/openapi-format#openapi-filter-options).
 
 ## Installation
 
@@ -107,28 +107,6 @@ $ npm install -g @apideck/portman
 ## CLI Usage
 
 Usage `portman -u <url> | -l <path> [options]`. See the [CLI options](#cli-options) below.
-
-### Environment variables as Postman variables
-
-Portman uses `dotenv` to not only access variables for functionality, but you can also add environment variables that you'd like declared within your Postman environment.
-Simply prefix any variable name with `PORTMAN_`, and it will be available for use in your Postman collection as the camel-cased equivalent. For example:
-
-```
-PORTMAN_CONSUMER_ID=test_user_id
-```
-
-will be available in your collection or tests by referencing:
-
-```
-{{consumerId}}
-```
-
-It is possible to set a spec-specific `.env` file, that lives next to your config files. The path can be passed in via `envFile` cli option.
-This is useful if you have Portman managing multiple specs that have unique environment requirements.
-
-By default, Portman will leverage any ENVIRONMENT variable that is defined that starts with `PORTMAN_`.
-
-Another option to set variables is by configuring them as `collectionVariables` in the [globals section](#portman---globals-property) of your Portman configuration.
 
 ### CLI Options
 
@@ -325,6 +303,28 @@ By using `-o` or `--output` parameter, you can define the location where the Pos
 ```
 portman -l ./tmp/specs/crm.yml -o ./tmp/specs/crm.Postman.json
 ```
+
+### Environment variables as Postman variables
+
+Portman uses `dotenv` to not only access variables for functionality, but you can also add environment variables that you'd like declared within your Postman environment.
+Simply prefix any variable name with `PORTMAN_`, and it will be available for use in your Postman collection as the camel-cased equivalent. For example:
+
+```
+PORTMAN_CONSUMER_ID=test_user_id
+```
+
+will be available in your collection or tests by referencing:
+
+```
+{{consumerId}}
+```
+
+It is possible to set a spec-specific `.env` file, that lives next to your config files. The path can be passed in via `envFile` cli option.
+This is useful if you have Portman managing multiple specs that have unique environment requirements.
+
+By default, Portman will leverage any ENVIRONMENT variable that is defined that starts with `PORTMAN_`.
+
+Another option to set variables is by configuring them as `collectionVariables` in the [globals section](#portman---globals-property) of your Portman configuration.
 
 ## Portman Conversion pipeline
 
