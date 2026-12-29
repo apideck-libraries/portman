@@ -13,6 +13,66 @@ import { requestAt } from '../core/model'
 
 const execute = promisify(execFile)
 
+it('sends Bruno query API keys for inherited and explicit auth without duplicating them', async () => {
+  const seen: string[] = []
+  const server = http.createServer((req, res) => {
+    seen.push(req.url || '')
+    res.end('OK')
+  })
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'portman-bruno-keys-'))
+  try {
+    const port = (server.address() as { port: number }).port
+    const collection = new BrunoOpenApiConverter().convert({
+      openapi: '3.0.3',
+      info: { title: 'Keys', version: '1' },
+      servers: [{ url: 'http://127.0.0.1:' + port }],
+      components: { securitySchemes: { key: { type: 'apiKey', in: 'query', name: 'api_key' } } },
+      security: [{ key: [] }],
+      paths: {
+        '/root': { get: { responses: { '200': { description: 'OK' } } } },
+        '/local': { get: { responses: { '200': { description: 'OK' } } } },
+        '/public': { get: { security: [], responses: { '200': { description: 'OK' } } } }
+      }
+    } as any)
+    collection.collection.request!.auth = {
+      type: 'apikey',
+      key: 'api_key',
+      value: 'root-value',
+      placement: 'query'
+    }
+    const root = Object.values(collection.operations).find(op => op.source?.path === '/root')!
+    requestAt(collection.collection, root.itemPath).http!.auth = 'inherit'
+    const local = Object.values(collection.operations).find(op => op.source?.path === '/local')!
+    const http = requestAt(collection.collection, local.itemPath).http!
+    http.auth = { type: 'apikey', key: 'local_key', value: 'local-value', placement: 'query' }
+    http.params = [
+      { type: 'query', name: 'local_key', value: 'old' },
+      { type: 'query', name: 'local_key', value: 'older' }
+    ]
+    writeBrunoCollection(
+      new BrunoPlugin().export(collection, { format: 'bruno' }).data as BrunoArtifact,
+      dir
+    )
+    await execute(path.resolve('node_modules/.bin/bru'), ['run', '-r', '--env', 'Environment 1'], {
+      cwd: dir
+    })
+    expect(seen.sort()).toEqual([
+      '/local?local_key=local-value',
+      '/public',
+      '/root?api_key=root-value'
+    ])
+  } finally {
+    await fs.remove(dir)
+    await new Promise<void>((resolve, reject) =>
+      server.close(error => (error ? reject(error) : resolve()))
+    )
+  }
+}, 60000)
+
 it('runs Bruno 302 checks without following the redirect', async () => {
   const seen: string[] = []
   const server = http.createServer((req, res) => {

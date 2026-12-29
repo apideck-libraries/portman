@@ -71,6 +71,53 @@ function prepareBrunoRequests(items: any[] = []): void {
   }
 }
 
+// Bruno CLI does not reliably apply query API key authentication. Resolve
+// inheritance here and put the key on each affected request before URL
+// preparation. Disable that request's auth to prevent duplicate credentials
+// if the runtime also supports query API keys.
+function materializeQueryApiKeys(converted: any, report: ConversionReport): void {
+  const effectiveAuth = (auth: any, inherited: any): any =>
+    !auth || auth.mode === 'inherit' ? inherited : auth
+
+  const visit = (items: any[] = [], inherited?: any): void => {
+    for (const item of items) {
+      if (item.type === 'folder') {
+        visit(item.items, effectiveAuth(item.root?.request?.auth, inherited))
+        continue
+      }
+      if (item.type !== 'http-request') continue
+      const request = item.request
+      const auth = effectiveAuth(request.auth, inherited)
+      if (auth?.mode !== 'apikey' || auth.apikey?.placement !== 'queryparams') continue
+      const { key, value } = auth.apikey
+      if (!key || value === undefined || value === null) {
+        report.issues.push({
+          severity: 'error',
+          capability: 'authentication',
+          message: 'A Bruno query API key requires a name and value: ' + item.name
+        })
+        continue
+      }
+      const params = request.params || []
+      const index = params.findIndex((p: any) => p.type === 'query' && p.name === key)
+      const entry = {
+        ...(index >= 0 ? params[index] : {}),
+        name: key,
+        value,
+        type: 'query',
+        enabled: true
+      }
+      request.params = params.filter(
+        (p: any, i: number) => p.type !== 'query' || p.name !== key || i === index
+      )
+      if (index >= 0) request.params[index] = entry
+      else request.params.push(entry)
+      request.auth = { mode: 'none' }
+    }
+  }
+  visit(converted.items, converted.root?.request?.auth)
+}
+
 // Bruno only resolves :name when it occupies a complete path segment.
 // Use request variables for embedded parameters, retaining their values for
 // editing in Bruno. Whole-segment parameters can use Bruno's path parameters.
@@ -190,6 +237,8 @@ export class BrunoPlugin implements OutputPlugin {
     combineScripts(collection)
     // Keep Bruno-specific models and serializers inside this adapter.
     const converted = bruno.openCollectionToBruno(collection)
+    materializeQueryApiKeys(converted, rendered.report)
+    finish(rendered.report)
     prepareBrunoRequests(converted.items)
     if (options.format === 'bruno-json') {
       for (const environment of converted.environments || []) {
