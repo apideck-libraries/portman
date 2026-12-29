@@ -90,12 +90,13 @@ export class PostmanPlugin implements OutputPlugin {
             ...(folderAuth ? { auth: folderAuth } : {})
           }
         }
-        return renderRequest(item, location, defaults, byPath, options, report)
+        return renderRequest(item, location, defaults, byPath, options, report, pathAliases)
       })
     // Assemble the Postman collection envelope and merge environment values
     // into collection variables. Request items are rendered by the tree walk.
     const collection = copy.collection
     const variables: any[] = [...(collection.request?.variables || [])]
+    const pathAliases = new Map<string, Record<string, string>>()
     const firstEnv = collection.config?.environments?.[0]
     for (const v of firstEnv?.variables || [])
       if (v.name && !variables.some(x => x.name === v.name)) variables.push(v as any)
@@ -106,16 +107,26 @@ export class PostmanPlugin implements OutputPlugin {
       const http = requestAt(collection, op.itemPath).http
       if (!path || !http?.url || !sourcePathTemplate(http.url, path).endsWith(path)) continue
       for (const param of http.params || []) {
-        if (param.type !== 'path' || param.disabled || variables.some(v => v.name === param.name))
-          continue
+        if (param.type !== 'path' || param.disabled) continue
         const embedded = path
           .split('/')
           .some(
             segment =>
               segment.includes('{' + param.name + '}') && segment !== '{' + param.name + '}'
           )
-        if (embedded && param.value !== '{{' + param.name + '}}')
-          variables.push({ name: param.name, value: param.value })
+        if (!embedded || param.value === '{{' + param.name + '}}') continue
+        const existing = variables.find(v => v.name === param.name)
+        if (!existing) variables.push({ name: param.name, value: param.value })
+        else if (existing.value !== param.value) {
+          let alias = 'portman_' + op.requestId + '_' + param.name
+          let suffix = 1
+          while (variables.some(v => v.name === alias))
+            alias = 'portman_' + op.requestId + '_' + param.name + '_' + suffix++
+          const aliases = pathAliases.get(op.requestId) || {}
+          aliases[param.name] = alias
+          pathAliases.set(op.requestId, aliases)
+          variables.push({ name: alias, value: param.value })
+        }
       }
     }
     const root: any = {
@@ -244,7 +255,8 @@ function renderRequest(
   defaults: any,
   byPath: Map<string, PortmanOperation>,
   options: ExportOptions,
-  report: ConversionReport
+  report: ConversionReport,
+  pathAliases: Map<string, Record<string, string>>
 ): unknown {
   if (!item.http) {
     report.issues.push({
@@ -270,7 +282,8 @@ function renderRequest(
         headers,
         auth: !item.http.auth || item.http.auth === 'inherit' ? defaults.auth : item.http.auth
       },
-      op.source?.path
+      op.source?.path,
+      pathAliases.get(op.requestId)
     )
     if (op.runtimeAuth) request.auth = runtimeAuthToPostman(op.runtimeAuth, request.auth)
     if (op.disableAuth) request.auth = { type: 'noauth' }

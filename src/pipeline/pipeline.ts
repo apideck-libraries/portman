@@ -129,21 +129,22 @@ export class CollectionPipeline {
     const identities = new Map(operations.map(op => [op.itemPath.join('/'), op]))
     const byItem = new Map<object, (typeof operations)[number]>()
     const bundle: any = { info: { name: 'Contract Tests', type: 'folder' }, items: [] }
-    const move = (items: any[] = [], parent: number[] = [], folders: string[] = []): any[] => {
+    const move = (items: any[] = [], parent: number[] = [], folders: any[] = []): any[] => {
       const remaining: any[] = []
       items.forEach((item, index) => {
         const location = [...parent, index]
         const op = identities.get(location.join('/'))
         if (op) byItem.set(item, op)
         if (item.items) {
-          item.items = move(item.items, location, [...folders, item.info?.name || 'Folder'])
+          item.items = move(item.items, location, [...folders, item])
           if (item.items.length) remaining.push(item)
         } else if (op?.hasContractTests && op.requestId.startsWith('req_')) {
           let target = bundle
-          for (const name of folders) {
+          for (const source of folders) {
+            const name = source.info?.name || 'Folder'
             let folder = target.items.find((entry: any) => entry.items && entry.info?.name === name)
             if (!folder) {
-              folder = { info: { name, type: 'folder' }, items: [] }
+              folder = { ...source, info: { ...source.info, name }, items: [] }
               target.items.push(folder)
             }
             target = folder

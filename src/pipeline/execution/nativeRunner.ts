@@ -290,7 +290,8 @@ async function runNativeRequest(
   collection: PortmanCollection,
   options: NativeRunOptions,
   globalVariables: Record<string, string>,
-  envVariables: Record<string, string>
+  envVariables: Record<string, string>,
+  assignedVariables: Record<string, string>
 ): Promise<NativeRequestResult> {
   const result: NativeRequestResult = {
     requestId: op.requestId,
@@ -331,6 +332,7 @@ async function runNativeRequest(
     addVariables(variables, defaults.variables)
     addVariables(variables, item.runtime?.variables)
     Object.assign(variables, options.variables || {})
+    Object.assign(variables, assignedVariables)
     const nativeAssertions = (item.runtime?.assertions || []).filter((a: any) => !a.disabled)
     if (
       nativeAssertions.some(
@@ -362,7 +364,7 @@ async function runNativeRequest(
     }
     for (const assignment of op.variableAssignments) {
       const value = assignVariable(assignment, response, spec.body)
-      if (value !== undefined) globalVariables[assignment.name] = value
+      if (value !== undefined) assignedVariables[assignment.name] = value
     }
     result.outcome = result.assertions.some(assertion => !assertion.passed) ? 'failed' : 'passed'
   } catch (error) {
@@ -413,6 +415,7 @@ export async function executePortmanCollection(
   const globalVariables: Record<string, string> = Object.create(null)
   addVariables(globalVariables, collection.collection.request?.variables)
   const envVariables: Record<string, string> = Object.create(null)
+  const assignedVariables: Record<string, string> = Object.create(null)
   addVariables(envVariables, environment?.variables)
   const byPath = new Map(
     Object.values(collection.operations).map(op => [op.itemPath.join('/'), op])
@@ -459,7 +462,8 @@ export async function executePortmanCollection(
         collection,
         options,
         globalVariables,
-        envVariables
+        envVariables,
+        assignedVariables
       )
       requests.push(result)
     }

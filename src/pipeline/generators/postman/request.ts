@@ -4,7 +4,11 @@ import { STATUS_CODES } from 'http'
 import { Url } from 'postman-collection'
 import { sourcePathTemplate } from '../../utils/pathParameters'
 
-export function toPostmanRequest(input: unknown, sourcePath?: string): any {
+export function toPostmanRequest(
+  input: unknown,
+  sourcePath?: string,
+  pathAliases: Record<string, string> = {}
+): any {
   const http = input as any
   const template = sourcePathTemplate(http.url || '', sourcePath)
   // Postman's :name syntax only works for a complete path segment.
@@ -14,13 +18,17 @@ export function toPostmanRequest(input: unknown, sourcePath?: string): any {
       const wholeSegment =
         template[offset - 1] === '/' &&
         (offset + name.length + 2 === template.length || template[offset + name.length + 2] === '/')
-      return wholeSegment ? ':' + name : '{{' + name + '}}'
+      return wholeSegment ? ':' + name : '{{' + (pathAliases[name] || name) + '}}'
     }
   )
   const url: any = new Url(postmanUrl).toJSON()
   const consumed = { query: new Set<number>(), variable: new Set<number>() }
   for (const param of http.params || []) {
-    if (param.type === 'path' && postmanUrl.includes('{{' + param.name + '}}')) continue
+    if (
+      param.type === 'path' &&
+      postmanUrl.includes('{{' + (pathAliases[param.name] || param.name) + '}}')
+    )
+      continue
     const target: 'variable' | 'query' = param.type === 'path' ? 'variable' : 'query'
     url[target] ||= []
     const index = url[target].findIndex(

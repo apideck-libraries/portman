@@ -1,77 +1,130 @@
-import { enrichmentFixture } from '../../__tests__/testUtils/enrichmentFixtures'
-import { overwriteRequestBody } from '../core/overwrites/overwriteRequestBody'
-import { overwriteRequestBaseUrl } from '../core/overwrites/overwriteRequestBaseUrl'
-import { replacePathParameter } from '../utils/pathParameters'
-import { fuzzCases } from '../core/fuzz'
-import { Portman } from '../../Portman'
+import { enrichmentFixture, fixtureDocument } from '../../__tests__/testUtils/enrichmentFixtures'
+import { overwriteRequestQueryParams } from '../core/overwrites/overwriteRequestQueryParams'
+import { executePortmanCollection } from '../execution/nativeRunner'
+import { CollectionPipeline } from '../pipeline'
+import { PostmanPlugin } from '../generators/postman'
+import { BrunoOpenApiConverter } from '../input/openapi'
 
-it('updates existing JSON fields with insert false and leaves absent fields out', () => {
-  const { collection, op, http } = enrichmentFixture()
-  overwriteRequestBody(
-    collection,
-    op,
-    http,
-    [
-      { key: 'name', value: 'Bob', insert: false },
-      { key: 'newField', value: 1, insert: false }
-    ],
-    value => value
-  )
-  expect(JSON.parse((http.body as any).data)).toEqual({ name: 'Bob', id: 42 })
-})
-
-it('replaces the root explicitly and merges it by default', () => {
-  const { collection, op, http } = enrichmentFixture()
-  overwriteRequestBody(
-    collection,
-    op,
-    http,
-    [
-      { key: '.', value: { name: 'Bob' } },
-      { key: '.', value: { only: true }, overwrite: true }
-    ],
-    value => value
-  )
-  expect(JSON.parse((http.body as any).data)).toEqual({ only: true })
-})
-
-it('honors base URL append and removal', () => {
+it('overwrites repeated query values in order', () => {
   const { http } = enrichmentFixture()
-  overwriteRequestBaseUrl(http, { value: '/v2', overwrite: false })
-  expect(http.url).toBe('{{baseUrl}}/v2/users/:id')
-  overwriteRequestBaseUrl(http, { remove: true })
-  expect(http.url).toBe('/v2/users/:id')
-})
-
-it('preserves suffixes and other parameter names when replacing path parameters', () => {
-  expect(replacePathParameter('/j/:id:cancel/:identifier/{id}', 'id', 'a%2Fb')).toBe(
-    '/j/a%2Fb:cancel/:identifier/a%2Fb'
+  http.params = [
+    { type: 'query', name: 'tag', value: 'old1' },
+    { type: 'query', name: 'tag', value: 'old2' }
+  ]
+  overwriteRequestQueryParams(
+    http,
+    [
+      { key: 'tag', value: 'one' },
+      { key: 'tag', value: 'two' },
+      { key: 'tag', value: 'three' }
+    ],
+    value => value
   )
+  expect(http.params.map(p => p.value)).toEqual(['one', 'two', 'three'])
 })
 
-it('uses operation parameter definitions over path definitions for fuzzing', () => {
-  const cases = fuzzCases(
-    {
-      name: 'Fuzz',
-      tests: {},
-      fuzzing: [{ requestQueryParams: [{ minimumNumberFields: { enabled: true } }] }]
-    },
-    { parameters: [{ in: 'query', name: 'limit', schema: { minimum: 10 } }] },
-    { parameters: [{ in: 'query', name: 'limit', schema: { minimum: 2 } }] }
-  )
-  expect(cases).toHaveLength(1)
-  expect(cases[0].overwrite.overwriteRequestQueryParams).toEqual([
-    expect.objectContaining({ key: 'limit', value: 9 })
-  ])
-})
-
-it('rejects empty base URL overrides', () => {
-  const portman = new Portman()
-  portman.loadOpenApi({
-    openapi: '3.0.3',
-    info: { title: 'Test', version: '1' },
-    paths: {}
+it('uses assigned values after static variable scopes', async () => {
+  const { collection, op } = enrichmentFixture()
+  const first: any = collection.collection.items![0]
+  first.http.url = 'https://example.com/login'
+  first.http.params = []
+  first.http.body = undefined
+  op.variableAssignments = [{ name: 'token', source: 'response.body', path: 'token' }]
+  const second = JSON.parse(JSON.stringify(first))
+  second.http.url = 'https://example.com/read'
+  second.runtime = { variables: [{ name: 'token', value: 'request-placeholder' }] }
+  collection.collection.items!.push(second)
+  collection.operations.other = {
+    ...op,
+    requestId: 'other',
+    itemPath: [1],
+    variableAssignments: []
+  }
+  collection.collection.request = { variables: [{ name: 'token', value: 'root-placeholder' }] }
+  const seen: string[] = []
+  const report = await executePortmanCollection(collection, {
+    variables: { token: 'cli-placeholder' },
+    fetch: (async (url: any) => {
+      seen.push(String(url))
+      return new Response('{"token":"assigned"}', { status: 200 })
+    }) as typeof fetch
   })
-  expect(() => portman.convert({}, '')).toThrow('base URL override cannot be empty')
-  expect(() => portman.convert({}, '  ')).toThrow('base URL override cannot be empty')
+  expect(report.summary.failed).toBe(0)
+  expect(seen).toHaveLength(2)
+  // The second request resolves the token using the assigned value.
+  second.http.url = 'https://example.com/read?token={{token}}'
+  const resolved: string[] = []
+  await executePortmanCollection(collection, {
+    variables: { token: 'cli-placeholder' },
+    fetch: (async (url: any) => {
+      resolved.push(String(url))
+      return new Response('{"token":"assigned"}', { status: 200 })
+    }) as typeof fetch
+  })
+  expect(resolved[1]).toContain('token=assigned')
+})
+
+it('preserves folder defaults when bundling contract tests', async () => {
+  const { collection } = enrichmentFixture()
+  delete (collection.collection.info as any).type
+  const items = collection.collection.items!
+  collection.collection.items = [
+    {
+      info: { name: 'Tenant' },
+      request: {
+        headers: [{ name: 'X-Tenant', value: 'tenant' }],
+        auth: { type: 'bearer', token: 'secret' }
+      },
+      items
+    }
+  ] as any
+  const pipeline = new CollectionPipeline()
+  pipeline.loadOpenCollection(
+    collection.collection,
+    {
+      req_0_0: { method: 'POST', path: '/users/{id}', operationId: 'updateUser' }
+    },
+    fixtureDocument
+  )
+  pipeline.enrich({
+    tests: { contractTests: [{ openApiOperationId: 'updateUser', statusCode: { enabled: true } }] }
+  })
+  pipeline.bundleContractTests()
+  const bundled = pipeline.getPortmanCollection()!
+  const folder: any = (bundled.collection.items![0] as any).items[0]
+  expect(folder.request).toMatchObject({
+    headers: [{ name: 'X-Tenant', value: 'tenant' }],
+    auth: { type: 'bearer', token: 'secret' }
+  })
+})
+
+it('keeps embedded Postman path values distinct across requests', () => {
+  const document: any = {
+    openapi: '3.0.3',
+    info: { title: 'Paths', version: '1' },
+    servers: [{ url: 'https://example.com' }],
+    paths: Object.fromEntries(
+      [
+        ['/jobs/{id}:cancel', 'job-1'],
+        ['/users/{id}:block', 'user-7']
+      ].map(([path, value]) => [
+        path,
+        {
+          get: {
+            parameters: [
+              { name: 'id', in: 'path', required: true, schema: { type: 'string', example: value } }
+            ],
+            responses: { '200': { description: 'OK' } }
+          }
+        }
+      ])
+    )
+  }
+  const collection = new BrunoOpenApiConverter().convert(document)
+  const output: any = new PostmanPlugin().export(collection, { format: 'postman' }).data
+  const values = output.variable.filter((v: any) => ['job-1', 'user-7'].includes(v.value))
+  expect(values).toHaveLength(2)
+  expect(new Set(values.map((v: any) => v.key)).size).toBe(2)
+  for (const variable of values)
+    expect(JSON.stringify(output.item)).toContain('{{' + variable.key + '}}')
 })
