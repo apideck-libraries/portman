@@ -14,6 +14,33 @@ it('applies collection bearer authentication', () => {
   expect(collection.collection.request?.auth).toEqual({ type: 'bearer', token: 'secret' })
 })
 
+it('reports a value-only API key overwrite when no API key scheme exists', () => {
+  const { collection, op, http } = enrichmentFixture()
+  http.auth = { type: 'bearer', token: 'original' }
+  applyCollectionSecurity(collection, [op], { securityOverwrites: { apiKey: { value: 'new' } } })
+  expect(http.auth).toEqual({ type: 'bearer', token: 'original' })
+  expect(collection.metadata.issues).toContainEqual(
+    expect.objectContaining({
+      severity: 'error',
+      capability: 'security-overwrite',
+      message: 'A value-only API key overwrite requires at least one API key scheme'
+    })
+  )
+})
+
+it('reports an API key scheme without a name', () => {
+  const { collection, op, http } = enrichmentFixture()
+  http.auth = { type: 'apikey', value: 'old', placement: 'header' }
+  applyCollectionSecurity(collection, [op], { securityOverwrites: { apiKey: { value: 'new' } } })
+  expect(collection.metadata.issues).toContainEqual(
+    expect.objectContaining({
+      severity: 'error',
+      capability: 'security-overwrite',
+      requestId: op.requestId
+    })
+  )
+})
+
 it.each([
   [
     { basic: { username: 'alice', password: 'secret' } },

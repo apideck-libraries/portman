@@ -14,15 +14,20 @@ export function applyCollectionSecurity(
   // before changing collection authentication or splitting inherited auth.
   const perOperationKey = apiKey && apiKey.key === undefined
   if (perOperationKey) {
+    let foundApiKey = false
     for (const op of operations) {
       if (op.disableAuth) continue
       const current = authForOperation(result, op)
-      if (!current || current === 'inherit' || current.type !== 'apikey' || !current.key) {
+      // A value-only API key overwrite applies to API key schemes only.
+      // Leave other authentication methods unchanged.
+      if (!current || current === 'inherit' || current.type !== 'apikey') continue
+      foundApiKey = true
+      if (!current.key) {
         ;(result.metadata.issues ||= []).push({
           severity: 'error',
           capability: 'security-overwrite',
           requestId: op.requestId,
-          message: 'An API key name is required when the request has no API key scheme'
+          message: 'The API key scheme requires a name for a value-only overwrite'
         })
         continue
       }
@@ -33,6 +38,13 @@ export function applyCollectionSecurity(
         http.auth = normalized.auth
         delete op.inheritedAuth
       }
+    }
+    if (!foundApiKey) {
+      ;(result.metadata.issues ||= []).push({
+        severity: 'error',
+        capability: 'security-overwrite',
+        message: 'A value-only API key overwrite requires at least one API key scheme'
+      })
     }
   }
   if (security && !perOperationKey) {

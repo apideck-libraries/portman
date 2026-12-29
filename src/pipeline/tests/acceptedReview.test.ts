@@ -113,7 +113,8 @@ it('preserves each API key scheme on a global value overwrite and keeps public e
     components: {
       securitySchemes: {
         query: { type: 'apiKey', in: 'query', name: 'api_key' },
-        header: { type: 'apiKey', in: 'header', name: 'X-API-Key' }
+        header: { type: 'apiKey', in: 'header', name: 'X-API-Key' },
+        token: { type: 'http', scheme: 'bearer' }
       }
     },
     security: [{ query: [] }],
@@ -123,6 +124,13 @@ it('preserves each API key scheme on a global value overwrite and keeps public e
         get: {
           operationId: 'reports',
           security: [{ header: [] }],
+          responses: { '200': { description: 'OK' } }
+        }
+      },
+      '/bearer': {
+        get: {
+          operationId: 'bearer',
+          security: [{ token: [] }],
           responses: { '200': { description: 'OK' } }
         }
       },
@@ -155,16 +163,29 @@ it('preserves each API key scheme on a global value overwrite and keeps public e
   })
   expect(auth('health').op.disableAuth).toBe(true)
   expect(auth('health').auth).toBeUndefined()
+  expect(auth('bearer').auth).toMatchObject({ type: 'bearer' })
+  expect(collection.metadata.issues || []).not.toEqual(
+    expect.arrayContaining([expect.objectContaining({ capability: 'security-overwrite' })])
+  )
+  for (const format of ['postman', 'opencollection', 'bruno-json'] as const) {
+    expect(() => pipeline.export({ format })).not.toThrow()
+    expect(() => pipeline.export({ format, compatibility: 'warn' })).not.toThrow()
+  }
   const seen: { url: string; key: string | null }[] = []
+  let bearerHeader: string | null = null
   const report = await import('../execution/nativeRunner').then(({ executePortmanCollection }) =>
     executePortmanCollection(collection, {
+      variables: { bearerToken: 'original-bearer' },
       fetch: (async (url: any, init: any) => {
         seen.push({ url: String(url), key: new Headers(init.headers).get('X-API-Key') })
+        if (String(url).endsWith('/bearer'))
+          bearerHeader = new Headers(init.headers).get('Authorization')
         return new Response('', { status: 200 })
       }) as typeof fetch
     })
   )
   expect(report.requests.filter(request => request.outcome === 'error')).toEqual([])
+  expect(bearerHeader).toBe('Bearer original-bearer')
   expect(seen).toContainEqual({ url: 'https://example.com/users?api_key=new', key: null })
   expect(seen).toContainEqual({ url: 'https://example.com/reports', key: 'new' })
   expect(seen).toContainEqual({ url: 'https://example.com/health', key: null })
