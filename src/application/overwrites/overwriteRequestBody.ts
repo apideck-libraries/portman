@@ -76,7 +76,8 @@ export const overwriteRequestBodyJson = (dto: OverwriteRequestDTO): PostmanMappe
       }
 
       if (root) {
-        bodyData = overwriteItem.overwrite ? newValue : { ...bodyData, ...newValue }
+        // newValue already holds the merged result when overwrite is false
+        bodyData = newValue
       } else {
         bodyData = setByPath(bodyData, overwriteItem.key, newValue)
       }
