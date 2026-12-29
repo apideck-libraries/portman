@@ -160,6 +160,18 @@ function closeObjects<T>(source: T, warn: (message: string) => void): T {
       }
       for (const keyword of ['allOf', 'oneOf', 'anyOf'])
         if (Array.isArray(part[keyword])) part[keyword].forEach(child => add(child))
+      // An unconstrained object alternative accepts arbitrary properties.
+      // Closing its parent would reject valid matches for that alternative.
+      if (
+        Array.isArray(part.anyOf) &&
+        part.anyOf.some(
+          child =>
+            isSchema(child) &&
+            child.type === 'object' &&
+            !scopeKeywords.some(keyword => keyword in child)
+        )
+      )
+        map = true
       add(part.if, true)
       add(part.then)
       add(part.else)

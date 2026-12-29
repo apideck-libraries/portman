@@ -326,6 +326,20 @@ export function renderScripts(
   const tests: string[] = []
   for (const assertion of op.assertions) {
     try {
+      if (assertion.type === 'json-schema') {
+        const { ignoredFormats } = createSchemaValidator(assertion.schema, assertion.unknownFormats)
+        if (ignoredFormats.length)
+          report.issues.push({
+            severity: 'warning',
+            capability: 'schema-format',
+            requestId: op.requestId,
+            assertion: assertion.name,
+            message:
+              'Unknown schema formats are not validated: ' +
+              ignoredFormats.join(', ') +
+              '. Use --extraUnknownFormats to acknowledge custom formats.'
+          })
+      }
       tests.push(renderAssertion(assertion, runtime))
     } catch (error) {
       unsupported(

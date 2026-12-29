@@ -239,8 +239,9 @@ export class BrunoOpenApiConverter implements InputConverter {
       this.options.requestParametersResolution ||
       'Example'
     const schemaResolution = String(resolution).toLowerCase() === 'schema'
-    const exampleWarnings = schemaResolution ? [] : addDeterministicExamples(input)
-    if (schemaResolution) useSchemaExamples(input)
+    const exampleWarnings = schemaResolution
+      ? useSchemaExamples(input)
+      : addDeterministicExamples(input)
     const sources = prepareOperations(input, sourceDocument)
     const folderStrategy = String(this.options.folderStrategy || 'Paths').toLowerCase()
     const groupBy = folderStrategy === 'paths' ? 'path' : 'tags'
