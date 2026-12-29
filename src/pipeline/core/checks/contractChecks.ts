@@ -14,7 +14,12 @@ import { checkResponseBodyEmpty } from './contract/checkResponseBodyEmpty'
 import { checkResponseHeader } from './contract/checkResponseHeader'
 import { checkResponseJsonSchema } from './contract/checkResponseJsonSchema'
 
-type ResponseSelection = { code: number; response: any; contentType?: string; content?: any }
+type ResponseSelection = {
+  code: number | '2xx'
+  response: any
+  contentType?: string
+  content?: any
+}
 
 export function responseFor(
   operation: Record<string, any> | undefined,
@@ -53,7 +58,7 @@ export function responseFor(
   const types = Object.keys(content)
   const contentType = media ? types.find(t => matchWildcard(t, media)) : types[0]
   return {
-    code: Number(entry[0]),
+    code: entry[0].toUpperCase() === '2XX' ? '2xx' : Number(entry[0]),
     response,
     contentType,
     content: contentType ? content[contentType] : undefined
@@ -156,7 +161,11 @@ export function contractAssertions(
   const selected = responseFor(schema, setting, document)
   if (!selected) return
   // An inferred redirect or default response cannot imply a successful status.
-  if (setting.openApiResponse || (selected.code >= 200 && selected.code < 300))
+  if (
+    setting.openApiResponse ||
+    selected.code === '2xx' ||
+    (typeof selected.code === 'number' && selected.code >= 200 && selected.code < 300)
+  )
     checkResponseStatusSuccess(op, setting)
   checkResponseStatusCode(op, setting, selected.code)
   checkResponseTime(op, setting)
