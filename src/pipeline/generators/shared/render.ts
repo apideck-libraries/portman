@@ -16,12 +16,15 @@ import {
 } from '../../core/model'
 
 export class CompatibilityError extends Error {
-  constructor(public report: ConversionReport) {
+  constructor(
+    public report: ConversionReport,
+    hint?: string
+  ) {
     super(
       report.issues
         .filter(i => i.severity === 'error')
         .map(i => i.message)
-        .join('; ')
+        .join('; ') + (hint ? '\n' + hint : '')
     )
     Object.setPrototypeOf(this, CompatibilityError.prototype)
     this.name = 'CompatibilityError'
@@ -50,8 +53,8 @@ export function unsupported(
   report.omittedAssertions.push({ requestId: op.requestId, name: assertion })
 }
 
-export function finish(report: ConversionReport): void {
-  if (report.issues.some(i => i.severity === 'error')) throw new CompatibilityError(report)
+export function finish(report: ConversionReport, hint?: string): void {
+  if (report.issues.some(i => i.severity === 'error')) throw new CompatibilityError(report, hint)
 }
 
 const json = (value: unknown) => JSON.stringify(value) ?? 'undefined'

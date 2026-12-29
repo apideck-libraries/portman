@@ -241,7 +241,15 @@ export class HttpPlugin implements OutputPlugin {
     visit(collection.items)
     // Reject incompatible exports before returning the final text. Apply
     // replacements after rendering so they can also affect declarations.
-    finish(report)
+    const omittedChecks = report.issues.some(
+      i => i.severity === 'error' && i.capability === 'assertion'
+    )
+    finish(
+      report,
+      omittedChecks
+        ? 'Use --compatibility warn to omit unsupported checks and review --conversionReport. Other unsupported features may still prevent export.'
+        : undefined
+    )
     const declarations = Array.from(variables, ([name, value]) => '@' + name + ' = ' + value)
     const data = replaceText(
       [...declarations, ...requests].join('\n\n') + '\n',

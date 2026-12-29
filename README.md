@@ -8,11 +8,27 @@
 
 # Portman 👨🏽‍🚀
 
-Port OpenAPI Spec to Postman Collection, with contract & variation tests included!
+Generate API requests and contract, variation and integration tests from OpenAPI. Enrich requests with variables and overrides, then export or run them with Portman.
 
-Portman leverages OpenAPI documents, with all its defined API request/response properties, to power your Postman collection.
-Let Portman do all the work and inject contract & variation tests with a minimum of configuration.
-Customize the Postman requests & variables with a wide range of options to assign & overwrite variables.
+## What's new in v2
+
+- The OpenCollection pipeline is the default. Postman remains the default output.
+- Export Postman, Bruno, OpenCollection or portable HTTP requests.
+- Run requests and checks with the native Portman runner and write a JSON report.
+- Basic OpenAPI 3.2 support includes `QUERY` and `additionalOperations`. See [the limitations](#openapi-32-support).
+- The [architecture guide](architecture.md) explains the conversion, enrichment and export stages.
+
+## Upgrading from v1
+
+1. Run your existing configuration and compare it with `--pipeline legacy` if needed.
+2. Update authentication variables and review the [migration differences](#intentional-migration-differences).
+3. Replace `--runNewman` with a separate [Newman run](#run-newman-externally), or use `--runPortman` for native execution.
+4. Review the [breaking changes](CHANGELOG.md#breaking-changes) and use `--conversionReport report.json` to inspect compatibility issues.
+
+```sh
+portman -l api.yaml --format postman -o collection.json
+portman -l api.yaml --runPortman --portmanReport report.json
+```
 
 ## OpenCollection pipeline
 
@@ -250,6 +266,44 @@ By default, Portman will leverage any ENVIRONMENT variable that is defined that 
 Another option to set variables is by configuring them as `collectionVariables` in the [globals section](#portman---globals-property) of your Portman configuration.
 
 ### CLI Options
+
+| Option | Description |
+| --- | --- |
+| `--pipeline` | `opencollection` (default) or `legacy` |
+| `--format` | `postman` (default), `opencollection`, `bruno`, `bruno-json` or `http` |
+| `--layout` | OpenCollection layout, `bundled` (default) or `directory` |
+| `--compatibility` | `strict` (default) or `warn` to allow omitted assertions where supported |
+| `--conversionReport <path>` | Write the conversion report as JSON |
+| `--runPortman` | Execute requests and checks with the native runner |
+| `--portmanReport <path>` | Write the native run report as JSON. Requires `--runPortman` |
+| `--portmanEnvironment <name>` | Select the environment for native execution |
+| `--portmanTimeout <ms>` | Set the default native request timeout |
+| `--portmanFollowRedirects` | Follow same-origin redirects in native runs |
+| `--url`, `-u <url>` | Load an OpenAPI document from a URL |
+| `--local`, `-l <path>` | Load a local OpenAPI document |
+| `--baseUrl`, `-b <url>` | Override the server URL |
+| `--output`, `-o <path>` | Set the output file or directory |
+| `--includeTests`, `-t <boolean>` | Include generated tests, enabled by default |
+| `--bundleContractTests` | Group contract tests in a separate folder |
+| `--portmanConfigFile`, `-c <path>` | Load Portman enrichment settings |
+| `--postmanConfigFile`, `-s <path>` | Load legacy converter settings |
+| `--cliOptionsFile <path>` | Load CLI options from JSON or YAML |
+| `--filterFile <path>`, `--oaOutput <path>` | Filter OpenAPI or write the filtered document |
+| `--envFile <path>` | Load environment variables |
+| `--collectionName <name>` | Override the collection name |
+| `--extraUnknownFormats` | Allow additional formats in schema validation |
+| `--ignoreCircularRefs` | Keep circular references during loading |
+| `--logAssignVariables <boolean>` | Toggle variable assignment logging |
+| `--warn` | Toggle warnings for missing operation IDs |
+| `--checkTls` | Check the server for post-quantum TLS key exchange |
+| `--syncPostman` | Upload the Postman collection |
+| `--postmanUid`, `-p <uid>` | Select the Postman collection to update |
+| `--postmanWorkspaceName <name>` | Select the Postman workspace |
+| `--postmanFastSync`, `--postmanRefreshCache` | Recreate the collection during sync or refresh the sync cache |
+| `--localPostman <path>` | Load a Postman collection with the legacy pipeline |
+| `--runNewman`, `-n; --jsonReport` | Deprecated. Run Newman separately |
+| `--init` | Initialize configuration in an interactive terminal |
+| `--help`, `--version` | Show CLI help or the installed version |
 
 ###### Initialize Portman CLI configuration
 
