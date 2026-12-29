@@ -20,18 +20,6 @@ Portman leverages OpenAPI documents, with all its defined API request/response p
 - Basic OpenAPI 3.2 support includes `QUERY` and `additionalOperations`. See [the limitations](#openapi-32-support).
 - The [architecture guide](architecture.md) explains the conversion, enrichment and export stages.
 
-## Upgrading from v1
-
-1. Run your existing configuration and compare it with `--pipeline legacy` if needed.
-2. Update authentication variables and review the [migration differences](#intentional-migration-differences).
-3. Replace `--runNewman` with a separate [Newman run](#run-newman-externally), or use `--runPortman` for native execution.
-4. Review the [breaking changes](CHANGELOG.md#breaking-changes) and use `--conversionReport report.json` to inspect compatibility issues.
-
-```sh
-portman -l api.yaml --format postman -o collection.json
-portman -l api.yaml --runPortman --portmanReport report.json
-```
-
 ## Why use Portman?
 
 Convert your OpenAPI spec, generate contract and variation tests, and run them with Portman or an external runtime.
@@ -449,6 +437,18 @@ Querystring parameters, streaming `itemSchema` definitions and `$self` reference
 See the [Scalar Galaxy OpenAPI 3.2 example](examples/openapi-3.2/readme.md) for a runnable conversion using `QUERY` and a custom method.
 
 The legacy pipeline does not support OpenAPI 3.2.
+
+## Upgrading from v1
+
+1. Run your existing configuration and compare it with `--pipeline legacy` if needed.
+2. Update authentication variables and review the [migration differences](#intentional-migration-differences).
+3. Replace `--runNewman` with a separate [Newman run](#run-newman-externally), or use `--runPortman` for native execution.
+4. Review the [breaking changes](CHANGELOG.md#breaking-changes) and use `--conversionReport report.json` to inspect compatibility issues.
+
+```sh
+portman -l api.yaml --format postman -o collection.json
+portman -l api.yaml --runPortman --portmanReport report.json
+```
 
 ## Portman settings
 
