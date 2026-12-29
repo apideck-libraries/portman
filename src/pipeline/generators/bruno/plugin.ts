@@ -201,7 +201,7 @@ export class BrunoPlugin implements OutputPlugin {
     }
     const files: Record<string, string> = {
       'bruno.json': JSON.stringify(converted.brunoConfig, null, 2) + '\n',
-      'collection.bru': bruno.jsonToCollectionBru(converted.root)
+      'collection.bru': bruno.jsonToCollectionBru({ ...converted.root, ...converted.root?.request })
     }
     // Sanitize names and resolve collisions before creating file paths.
     for (const environment of converted.environments || []) {
@@ -226,6 +226,7 @@ export class BrunoPlugin implements OutputPlugin {
         if (item.type === 'folder') {
           files[location + '/folder.bru'] = bruno.jsonToCollectionBru({
             ...item.root,
+            ...item.root?.request,
             meta: { ...item.root?.meta, name: item.name, seq }
           })
           visit(item.items, location + '/')

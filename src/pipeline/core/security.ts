@@ -1,6 +1,7 @@
 import type { Auth } from './openCollectionTypes'
 import type { SecurityOverwrite } from '../../types'
 import type { RuntimeAuthentication } from './model'
+import type { PortmanCollection, PortmanOperation } from './model'
 
 export type NormalizedSecurity =
   | { kind: 'remove' }
@@ -16,18 +17,43 @@ export function normalizeSecurity(
   if (setting.bearer) return { kind: 'set', auth: { type: 'bearer', ...setting.bearer } }
   if (setting.basic) return { kind: 'set', auth: { type: 'basic', ...setting.basic } }
   const key = setting.apikey || setting.apiKey
-  if (key)
+  if (key) {
+    const previous =
+      current && current !== 'inherit' && current.type === 'apikey' ? current : undefined
     return {
       kind: 'set',
       auth: {
+        ...previous,
         type: 'apikey',
-        key: key.key,
+        key: key.key ?? previous?.key,
         value: key.value,
-        placement: key.in === 'query' ? 'query' : 'header'
+        placement:
+          key.in === undefined
+            ? previous?.placement || 'header'
+            : key.in === 'query'
+              ? 'query'
+              : 'header'
       }
     }
+  }
   const advanced = advancedSecurity(setting, current)
   return advanced ? { kind: 'set', ...advanced } : undefined
+}
+
+// Resolve authentication through collection and folder scopes for partial overwrites.
+export function authForOperation(
+  collection: PortmanCollection,
+  op: PortmanOperation
+): Auth | undefined {
+  let auth = collection.collection.request?.auth
+  let items: any[] | undefined = collection.collection.items
+  for (const index of op.itemPath) {
+    const item = items?.[index]
+    const local = item?.http?.auth ?? item?.request?.auth
+    if (local && local !== 'inherit') auth = local
+    items = item?.items
+  }
+  return auth
 }
 
 export function advancedSecurity(

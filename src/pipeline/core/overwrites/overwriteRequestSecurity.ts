@@ -1,7 +1,7 @@
 import type { OverwriteRequestConfig } from '../../../types'
 import type { HttpDetails } from '../openCollectionTypes'
 import type { PortmanCollection, PortmanOperation } from '../model'
-import { normalizeSecurity } from '../security'
+import { authForOperation, normalizeSecurity } from '../security'
 
 export function overwriteRequestSecurity(
   result: PortmanCollection,
@@ -11,7 +11,7 @@ export function overwriteRequestSecurity(
 ): void {
   if (!s) return
   delete op.inheritedAuth
-  const normalized = normalizeSecurity(s, http.auth)
+  const normalized = normalizeSecurity(s, authForOperation(result, op))
   if (normalized?.kind === 'remove') {
     delete http.auth
     delete op.runtimeAuth
