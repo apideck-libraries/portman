@@ -45,7 +45,8 @@ With Portman, you can:
   - [x] Support for OpenAPI 3.0
   - [x] Support for OpenAPI 3.1
   - [x] Basic OpenAPI 3.2 support, including `QUERY` and `additionalOperations` in the OpenCollection pipeline [learn more](#openapi-32-support)
-- [x] Export OpenCollection bundles and directories, native Bruno collections and Bruno JSON [learn more](#opencollection-pipeline)
+- [x] Export Bruno collections and Bruno JSON [learn more](#opencollection-export)
+- [x] Export OpenCollection bundles and directories [learn more](#opencollection-export)
 - [x] Export portable HTTP requests with compatibility reporting [learn more](#http-export)
 - [x] Run requests and checks with the native Portman runner and write JSON reports [learn more](#native-execution-and-reporting)
 - Extend the Postman collection with capabilities
@@ -80,9 +81,9 @@ If you have an existing OpenAPI specification, try running Portman without any s
 
 1. [Install Portman](#installation)
 2. Run portman on your OpenAPI spec, ie: 
-- `npx portman -l my-openapi-spec.yaml` 
+- `npx @apideck/portman -l my-openapi-spec.yaml`
 - (if your spec is hosted use the `-u` parameter, ie:
-  - `npx portman -u https://petstore3.swagger.io/api/v3/openapi.json`
+  - `npx @apideck/portman -u https://petstore3.swagger.io/api/v3/openapi.json`
 
 This will generate a postman collection that contains a request for every method:endpoint combination defined in your spec, and include a set of "Contract Tests" for each one.  You can learn more about contract tests, and how to examine the generated collection [here](./examples/testsuite-contract-tests/readme.md).
 
@@ -374,7 +375,9 @@ Export requests to [Bruno](https://docs.usebruno.com/), an API client with a CLI
 portman -l api.yaml --format bruno -c portman-config.json -o ./tmp/bruno
 ```
 
-To generate a native Bruno collection, use `--format bruno --output ./tmp/bruno`. The output directory must be empty or new. Run the generated collection with `bru run -r --env "Environment 1"` from that directory. The library's `export({ format: 'bruno' })` returns a `BrunoArtifact` containing a map of relative file paths to contents. Use `writeBrunoCollection` to write it to disk.
+The output directory must be empty or new. Run the generated collection with `bru run -r --env "Environment 1"` from that directory. The library's `export({ format: 'bruno' })` returns a `BrunoArtifact` containing a map of relative file paths to contents. Use `writeBrunoCollection` to write it to disk.
+
+Bruno exports disable redirect following by default. An explicit request setting is preserved, including `followRedirects: true`. Embedded path values containing URL delimiters require encoding before running in Bruno. Portman reports a warning when it detects such values during export.
 
 For a single Bruno JSON export, use `--format bruno-json --output ./tmp/bruno.json`. Import the file into Bruno. The library also supports `export({ format: 'bruno-json' })`.
 
@@ -386,13 +389,52 @@ Export portable `.http` request files. The [HTTP Request in Editor specification
 portman -l api.yaml --format http -c portman-config.json -o ./tmp/requests.http --includeTests false
 ```
 
-Use `--format http --output ./tmp/requests.http` for portable HTTP requests. The format has no shared test runtime. Generated assertions cause an error by default. Explicitly select `--compatibility warn` to omit them and inspect the conversion report, or disable tests with `--includeTests false`. Only the first environment is included. Unsupported authentication, bodies and variable assignments still cause errors.
+The format has no shared test runtime. Generated assertions cause an error by default. Explicitly select `--compatibility warn` to omit them and inspect the conversion report, or disable tests with `--includeTests false`. Only the first environment is included. Unsupported authentication, bodies and variable assignments still cause errors.
 
 ### OpenCollection export
 
+Export a bundled YAML file with the default layout.
+
+```sh
+portman -l api.yaml --format opencollection -c portman-config.json --layout bundled -o ./tmp/collection.yml
+```
+
+To write a directory with `opencollection.yml`, request files and environments, select the directory layout. Use a new or empty output directory.
+
+```sh
+portman -l api.yaml --format opencollection -c portman-config.json --layout directory -o ./tmp/opencollection
+```
+
 ### Native execution and reporting
 
-Use `portman -l api.yaml --pipeline opencollection --runPortman --portmanReport ./tmp/native-report.json` to run the enriched requests with Portman. The CLI still writes the selected output format. Failed assertions or request errors produce a nonzero exit code after the report is written. Select an environment with `--portmanEnvironment` and set the default request timeout with `--portmanTimeout` in milliseconds. Native runs return redirect responses directly by default. Use `--portmanFollowRedirects` to follow same-origin redirects. Explicit request settings take precedence.
+Use `portman -l api.yaml --runPortman --portmanReport ./tmp/native-report.json` to run the enriched requests with Portman. The CLI still writes the selected output format. Failed assertions or request errors produce a nonzero exit code after the report is written. Select an environment with `--portmanEnvironment` and set the default request timeout with `--portmanTimeout` in milliseconds. Native runs return redirect responses directly by default. Use `--portmanFollowRedirects` to follow same-origin redirects. Explicit request settings take precedence.
+
+A native report contains the collection name, a summary and per-request results. For example, an abbreviated report might look like this.
+
+```json
+{
+  "collection": "Example API",
+  "summary": {
+    "requests": 1,
+    "passed": 1,
+    "failed": 0,
+    "assertions": 1,
+    "failedAssertions": 0,
+    "notRunAssertions": 0
+  },
+  "requests": [
+    {
+      "requestId": "getItems",
+      "name": "Get items",
+      "method": "GET",
+      "outcome": "passed",
+      "elapsedMs": 120,
+      "status": 200,
+      "assertions": [{ "name": "Status is 200", "passed": true }]
+    }
+  ]
+}
+```
 
 The native runner supports HTTP requests, structured assertions, variable assignments, basic, bearer and API key authentication, and JSON, text, XML and URL-encoded bodies. It rejects runtime scripts, unsupported authentication and body types, and cross-origin redirects. HTTP status alone does not fail a request unless an assertion checks it. Checks blocked by a request error are reported as **Not run** and included in the assertion total.
 
@@ -404,7 +446,7 @@ Querystring parameters, streaming `itemSchema` definitions and `$self` reference
 
 See the [Scalar Galaxy OpenAPI 3.2 example](examples/openapi-3.2/readme.md) for a runnable conversion using `QUERY` and a custom method.
 
-REMARK:The legacy pipeline does not support OpenAPI 3.2.
+The legacy pipeline does not support OpenAPI 3.2.
 
 ## Portman settings
 
@@ -901,29 +943,7 @@ The configuration defined in the `globals` will be executed on the full Postman 
 
 For more details on the `globals` configuration options , review the [globals example](https://github.com/apideck-libraries/portman/tree/main/examples/portman-globals) and [ordering example](https://github.com/apideck-libraries/portman/tree/main/examples/postman-ordering)
 
-<hr>
-
-#### Run Newman externally
-
-Portman no longer bundles Newman. Export a Postman collection and run Newman in your own project.
-
-```sh
-npm install --save-dev newman
-portman -l api.yaml -o collection.json
-npx newman run collection.json --ignore-redirects --reporters cli,json --reporter-json-export newman-report.json
-```
-
-Pass Newman options and reporters directly to Newman. Newman continues after failures by default. Avoid `--bail` to collect all failures. Use `--ignore-redirects` to test 3xx responses directly. The deprecated `--runNewman` flag exits with an error after export. Use `--runPortman` with the OpenCollection pipeline for native execution.
-
-The deprecated flag exits with an error after exporting because no tests were run. Bruno exports disable redirect following by default. An explicit request setting is preserved, including `followRedirects: true`. Embedded path values containing URL delimiters require encoding before running in Bruno. Portman reports a warning when it detects such values during export.
-
-**Newman reports**
-
-The deprecated `--jsonReport` option no longer writes a Newman report. Use Newman's JSON reporter in your own project, or use `--runPortman --portmanReport <path>` with the OpenCollection pipeline for a native report.
-
-<hr>
-
-### Intentional migration differences
+## Intentional migration differences
 
 - The OpenCollection pipeline preserves an explicitly configured `Accept` header. The legacy pipeline may replace it with a media type from the OpenAPI responses.
 - Removing query parameters with a wildcard removes all matching entries. The legacy pipeline ignores wildcard removal.
@@ -939,8 +959,19 @@ Authentication settings representable in OpenCollection are mapped into the requ
 
 Library callers can supply an input converter to `convert(options, baseUrl, converter)` or register an output plugin with `registerOutputPlugin(name, plugin)`. The exported `InputConverter` and `OutputPlugin` interfaces define these boundaries.
 
-> [!IMPORTANT]
-> **Important Change:** If you are using version 1.28.0 with a custom Postman config file specified by the `--postmanConfigFile` flag, please ensure that the `parametersResolution` option is set to either "Example" or "Schema". The options `requestParametersResolution` and `exampleParametersResolution` are deprecated openapi-to-postman options.
+## Run Newman externally
+
+Portman no longer bundles Newman. Export a Postman collection and run Newman in your own project.
+
+```sh
+npm install --save-dev newman
+portman -l api.yaml -o collection.json
+npx newman run collection.json --ignore-redirects --reporters cli,json --reporter-json-export newman-report.json
+```
+
+Pass Newman options and reporters directly to Newman. Newman continues after failures by default. Avoid `--bail` to collect all failures. Use `--ignore-redirects` to test 3xx responses directly. The deprecated `--runNewman` flag exits with an error after export because no tests were run.
+
+The deprecated `--jsonReport` option no longer writes a Newman report. Use Newman's JSON reporter in your own project, or use `--runPortman --portmanReport <path>` for a native report.
 
 <hr>
 
