@@ -9,6 +9,7 @@ import { overwriteRequestBaseUrl } from './overwriteRequestBaseUrl'
 import { overwriteRequestBody } from './overwriteRequestBody'
 import { overwriteRequestSecurity } from './overwriteRequestSecurity'
 import { authForOperation } from '../security'
+import { matchWildcard } from '../../../utils/matchWildcard'
 
 export function applyOverwrites(
   result: PortmanCollection,
@@ -37,7 +38,22 @@ export function applyOverwrites(
       setting.overwriteRequestQueryParams,
       expandValue
     )
-    overwriteRequestPathVariables(http, params, setting.overwriteRequestPathVariables, expandValue)
+    const overridden = new Set(op.pathVariableOverrides || [])
+    for (const change of setting.overwriteRequestPathVariables || []) {
+      const before = new Set(params.filter(p => p.type === 'path').map(p => p.name))
+      overwriteRequestPathVariables(http, params, [change], expandValue)
+      const after = params.filter(p => p.type === 'path')
+      for (const name of overridden) if (!after.some(p => p.name === name)) overridden.delete(name)
+      for (const param of after) {
+        const matches = change.key.includes('*')
+          ? matchWildcard(param.name, change.key)
+          : param.name === change.key
+        if (matches && !change.remove && (change.value !== undefined || !before.has(param.name)))
+          overridden.add(param.name)
+      }
+    }
+    if (overridden.size) op.pathVariableOverrides = [...overridden]
+    else delete op.pathVariableOverrides
     http.params = params
   }
   overwriteRequestBaseUrl(http, setting.overwriteRequestBaseUrl)

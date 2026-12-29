@@ -83,6 +83,8 @@ export interface PortmanOperation {
   scripts: RuntimeScript[]
   disableAuth?: boolean
   inheritedAuth?: boolean
+  // Path values explicitly set by request or variation overwrites.
+  pathVariableOverrides?: string[]
   hasContractTests?: boolean
   runtimeAuth?: RuntimeAuthentication
   savedResponses?: SavedResponse[]
@@ -101,6 +103,8 @@ export interface PortmanCollection {
     runtimeAuth?: RuntimeAuthentication
     replacements?: { searchFor: string; replaceWith: string }[]
     rawReplacements?: { searchFor: string; replaceWith: string }[]
+    // Variables supplied by configuration or a directly loaded collection.
+    configuredVariables?: string[]
   }
   operations: Record<string, PortmanOperation>
 }
@@ -203,7 +207,15 @@ export function fromOpenCollection(
   visit(collection.items)
   return {
     collection,
-    metadata: { name: collection.info?.name || 'portman-collection' },
+    metadata: {
+      name: collection.info?.name || 'portman-collection',
+      configuredVariables: [
+        ...(collection.request?.variables || []).map(variable => variable.name),
+        ...(collection.config?.environments || []).flatMap(environment =>
+          (environment.variables || []).flatMap(variable => (variable.name ? [variable.name] : []))
+        )
+      ]
+    },
     operations
   }
 }

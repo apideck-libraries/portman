@@ -97,6 +97,9 @@ export function createVariationBuilder(
       ...(base.runtimeAuth ? { runtimeAuth: clone(base.runtimeAuth) } : {}),
       ...(base.disableAuth ? { disableAuth: true } : {}),
       ...(base.inheritedAuth ? { inheritedAuth: true } : {}),
+      ...(base.pathVariableOverrides
+        ? { pathVariableOverrides: [...base.pathVariableOverrides] }
+        : {}),
       assertions: [],
       variableAssignments: [],
       scripts: [],

@@ -97,6 +97,7 @@ export class PostmanPlugin implements OutputPlugin {
     const collection = copy.collection
     const variables: any[] = [...(collection.request?.variables || [])]
     const pathAliases = new Map<string, Record<string, string>>()
+    const configured = new Set(copy.metadata.configuredVariables || [])
     const firstEnv = collection.config?.environments?.[0]
     for (const v of firstEnv?.variables || [])
       if (v.name && !variables.some(x => x.name === v.name)) variables.push(v as any)
@@ -115,9 +116,15 @@ export class PostmanPlugin implements OutputPlugin {
               segment.includes('{' + param.name + '}') && segment !== '{' + param.name + '}'
           )
         if (!embedded || param.value === '{{' + param.name + '}}') continue
+        // Configured variables intentionally supply the value for embedded
+        // paths. Explicit request overwrites still take precedence.
+        if (configured.has(param.name) && !op.pathVariableOverrides?.includes(param.name)) continue
         const existing = variables.find(v => v.name === param.name)
         if (!existing) variables.push({ name: param.name, value: param.value })
-        else if (existing.value !== param.value) {
+        else if (
+          existing.value !== param.value ||
+          (configured.has(param.name) && op.pathVariableOverrides?.includes(param.name))
+        ) {
           let alias = 'portman_' + op.requestId + '_' + param.name
           let suffix = 1
           while (variables.some(v => v.name === alias))

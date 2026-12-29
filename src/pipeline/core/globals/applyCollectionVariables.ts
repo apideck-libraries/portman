@@ -7,6 +7,12 @@ export function applyCollectionVariables(
   globals: PortmanConfig['globals']
 ): void {
   if (globals?.collectionVariables) {
+    result.metadata.configuredVariables = [
+      ...new Set([
+        ...(result.metadata.configuredVariables || []),
+        ...Object.keys(globals.collectionVariables)
+      ])
+    ]
     result.collection.request ||= {}
     const variables = (result.collection.request.variables ||= [])
     for (const [name, value] of Object.entries(globals.collectionVariables)) {
