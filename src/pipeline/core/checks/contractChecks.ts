@@ -5,6 +5,8 @@ import { resolveReference } from '../../utils/openapiReferences'
 import { requestValue } from '../../utils/requestSchema'
 import { requestAt } from '../model'
 import type { OpenApiDocument, PortmanCollection, PortmanOperation } from '../model'
+import { statusRange } from '../statusRanges'
+import type { StatusRange } from '../statusRanges'
 import { checkResponseStatusSuccess } from './contract/checkResponseStatusSuccess'
 import { checkResponseStatusCode } from './contract/checkResponseStatusCode'
 import { checkResponseTime } from './contract/checkResponseTime'
@@ -15,7 +17,7 @@ import { checkResponseHeader } from './contract/checkResponseHeader'
 import { checkResponseJsonSchema } from './contract/checkResponseJsonSchema'
 
 type ResponseSelection = {
-  code: number | '2xx'
+  code: number | StatusRange
   response: any
   contentType?: string
   content?: any
@@ -36,7 +38,14 @@ export function responseFor(
           ? key === code
           : matchWildcard(key.toLowerCase(), code.toLowerCase())
         : /^2(?:\d\d|XX)$/i.test(key)
-    ) || (!code ? entries.find(([key]) => /^3\d\d$/.test(key) || key === 'default') : undefined)
+    ) ||
+    (code && /^[1-5]\d\d$/.test(code)
+      ? entries.find(([key]) => statusRange(key) === code[0] + 'xx')
+      : undefined) ||
+    (!code
+      ? entries.find(([key]) => /^3(?:\d\d|XX)$/i.test(key) || key === 'default') ||
+        entries.find(([key]) => statusRange(key))
+      : undefined)
   if (!entry) return undefined
   const response: any = resolveReference(entry[1], document)
   if (!response)
@@ -58,7 +67,7 @@ export function responseFor(
   const types = Object.keys(content)
   const contentType = media ? types.find(t => matchWildcard(t, media)) : types[0]
   return {
-    code: entry[0].toUpperCase() === '2XX' ? '2xx' : Number(entry[0]),
+    code: statusRange(entry[0]) ?? Number(entry[0]),
     response,
     contentType,
     content: contentType ? content[contentType] : undefined
@@ -162,7 +171,6 @@ export function contractAssertions(
   if (!selected) return
   // An inferred redirect or default response cannot imply a successful status.
   if (
-    setting.openApiResponse ||
     selected.code === '2xx' ||
     (typeof selected.code === 'number' && selected.code >= 200 && selected.code < 300)
   )

@@ -3,6 +3,7 @@ import { isEqual } from 'lodash'
 import { valuesAtPath } from '../utils/valuePaths'
 import type { PortmanAssertion, ValueCheck } from '../core/model'
 import { createSchemaValidator } from '../core/schemaValidator'
+import { statusRangeBounds } from '../core/statusRanges'
 
 export interface NativeResponse {
   status: number
@@ -73,10 +74,10 @@ export function evaluateAssertion(
     switch (assertion.type) {
       case 'status':
         failure = 'Expected status ' + assertion.code + ', received ' + response.status
-        passed =
-          assertion.code === '2xx'
-            ? response.status >= 200 && response.status <= 299
-            : response.status === assertion.code
+        if (typeof assertion.code === 'string') {
+          const [minimum, maximum] = statusRangeBounds(assertion.code)
+          passed = response.status >= minimum && response.status <= maximum
+        } else passed = response.status === assertion.code
         break
       case 'time':
         failure =

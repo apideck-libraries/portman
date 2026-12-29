@@ -2,6 +2,7 @@ import { createHash } from 'crypto'
 import type { HttpRequest } from './openCollectionTypes'
 import type { OpenCollection } from '@opencollection/types'
 import type { OpenAPIV2, OpenAPIV3 } from 'openapi-types'
+import type { StatusRange } from './statusRanges'
 
 export interface OpenApi31Document {
   openapi: string
@@ -20,7 +21,7 @@ export interface OperationReference {
 }
 
 export type PortmanAssertion =
-  | { type: 'status'; name: string; code: number | '2xx' }
+  | { type: 'status'; name: string; code: number | StatusRange }
   | { type: 'time'; name: string; maxMs: number }
   | { type: 'header'; name: string; header: string; check: ValueCheck; whenPresent?: boolean }
   | {

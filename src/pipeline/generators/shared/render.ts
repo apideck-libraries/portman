@@ -1,5 +1,6 @@
 export { normalizeJsonSchema } from '../../utils/schema'
 import standaloneCode from 'ajv/dist/standalone'
+import { statusRangeBounds } from '../../core/statusRanges'
 import { createSchemaValidator } from '../../core/schemaValidator'
 import fs from 'fs'
 import { toPath } from 'lodash'
@@ -140,13 +141,15 @@ export function renderAssertion(a: PortmanAssertion, runtime: 'postman' | 'bruno
   }
   const lines: string[] = []
   switch (a.type) {
-    case 'status':
+    case 'status': {
+      const bounds = typeof a.code === 'string' ? statusRangeBounds(a.code) : undefined
       lines.push(
-        a.code === '2xx'
-          ? 'expect(' + status + ').to.be.within(200, 299);'
+        bounds
+          ? 'expect(' + status + ').to.be.within(' + bounds[0] + ', ' + bounds[1] + ');'
           : 'expect(' + status + ').to.equal(' + a.code + ');'
       )
       break
+    }
     case 'time':
       lines.push(
         'expect(' +
