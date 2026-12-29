@@ -5,9 +5,32 @@ import fs from '../../utils/filesystem'
 import { Portman } from '../../Portman'
 import { createBehaviorRunner } from '../../__tests__/testUtils/postmanBehavior'
 import type { BehaviorResponse } from '../../__tests__/testUtils/postmanBehavior'
-import type { PortmanConfig } from '../../types'
+import type {
+  ContractTestConfig,
+  PortmanConfig,
+  ResponseBodyTest,
+  ResponseHeaderTest
+} from '../../types'
 
-const cases = [
+const contentBehaviors = [
+  { name: 'Exists', check: {}, assertion: 'present|exists' },
+  { name: 'Absent', check: { notExist: true }, assertion: 'not exists', absent: true },
+  { name: 'Equals', check: { value: 'Alice' }, assertion: 'matches' },
+  { name: 'Contains', check: { contains: 'Ali' }, assertion: 'contains' },
+  { name: 'OneOf', check: { oneOf: ['Alice', 'Carol'] }, assertion: 'matching one of' },
+  { name: 'Length', check: { length: 5 }, assertion: 'has a length' },
+  { name: 'MinLength', check: { minLength: 3 }, assertion: 'minimum length' },
+  { name: 'MaxLength', check: { maxLength: 5 }, assertion: 'maximum length' },
+  { name: 'Custom', check: { assert: "to.equal('Alice')" }, assertion: 'to.equal' }
+]
+
+const cases: {
+  id: string
+  contract?: ContractTestConfig
+  body?: ResponseBodyTest[]
+  header?: ResponseHeaderTest[]
+  assertion?: string
+}[] = [
   { id: 'statusSuccess', contract: { statusSuccess: { enabled: true } } },
   { id: 'statusCode', contract: { statusCode: { enabled: true } } },
   { id: 'responseTime', contract: { responseTime: { enabled: true, maxMs: 100 } } },
@@ -16,8 +39,10 @@ const cases = [
   { id: 'schemaValidation', contract: { schemaValidation: { enabled: true } } },
   { id: 'headersPresent', contract: { headersPresent: { enabled: true } } },
   { id: 'emptyBody', contract: { openApiResponse: '204', jsonBody: { enabled: true } } },
-  { id: 'bodyContent', body: [{ key: 'name', value: 'Alice', contains: 'Ali', minLength: 3 }] },
-  { id: 'headerContent', header: [{ key: 'X-Id', value: 'abc', contains: 'ab' }] }
+  ...contentBehaviors.flatMap(({ name, check, assertion, absent }) => [
+    { id: 'body' + name, body: [{ key: absent ? 'debug' : 'name', ...check }], assertion },
+    { id: 'header' + name, header: [{ key: absent ? 'X-Debug' : 'X-Name', ...check }], assertion }
+  ])
 ]
 
 const responses: BehaviorResponse[] = [
@@ -26,14 +51,19 @@ const responses: BehaviorResponse[] = [
     body: '{"id":42,"name":"Alice"}',
     headers: [
       { key: 'Content-Type', value: 'application/json' },
-      { key: 'X-Id', value: 'abc' }
+      { key: 'X-Id', value: 'abc' },
+      { key: 'X-Name', value: 'Alice' }
     ],
     responseTime: 20
   },
   {
     code: 500,
-    body: '{"id":"bad","name":"Bob"}',
-    headers: [{ key: 'Content-Type', value: 'text/plain' }],
+    body: '{"id":"bad","name":"Bo","debug":true}',
+    headers: [
+      { key: 'Content-Type', value: 'text/plain' },
+      { key: 'X-Name', value: 'Bo' },
+      { key: 'X-Debug', value: 'true' }
+    ],
     responseTime: 500
   },
   { code: 204, body: '', headers: [], responseTime: 1 },
@@ -42,6 +72,16 @@ const responses: BehaviorResponse[] = [
     body: '<html>Bad gateway</html>',
     headers: [{ key: 'Content-Type', value: 'text/html' }],
     responseTime: 50
+  },
+  {
+    code: 200,
+    body: '{"id":42,"name":"Long name"}',
+    headers: [
+      { key: 'Content-Type', value: 'application/json' },
+      { key: 'X-Id', value: 'abc' },
+      { key: 'X-Name', value: 'Long name' }
+    ],
+    responseTime: 20
   }
 ]
 
@@ -255,8 +295,12 @@ beforeAll(async () => {
         syncPostman: false,
         includeTests: true
       })
-      await portman[method]()
-      return fs.readJson(output)
+      try {
+        await portman[method]()
+        return await fs.readJson(output)
+      } finally {
+        if (portman.portmanTmpRoot) await fs.remove(portman.portmanTmpRoot)
+      }
     }
     legacyCollection = await run('run')
     nextCollection = await run('runOpenCollection')
@@ -275,18 +319,36 @@ afterAll(async () => {
 })
 
 it.each(cases)(
-  'compares $id checks on passing, failing, empty and HTML responses',
-  async ({ id }) => {
+  'compares $id on valid, invalid, empty and HTML responses',
+  async ({ id, assertion }) => {
     expect(legacy[id]).toBeDefined()
     expect(next[id]).toBeDefined()
+    const outcomes: boolean[] = []
     for (const response of responses) {
       const old = await runner.run(legacy[id].event || [], legacy[id].request, response)
       const current = await runner.run(next[id].event || [], next[id].request, response)
       expect(old.error).toBeUndefined()
       expect(current.error).toBeUndefined()
-      expect(current.assertions).toEqual(old.assertions)
+      if (id === 'bodyAbsent' && !response.body.startsWith('{')) {
+        expect(old.assertions).toEqual([
+          {
+            name: "[POST]::/bodyAbsent - Content check if 'debug' not exists",
+            passed: true,
+            skipped: false
+          }
+        ])
+        expect(current.assertions).toEqual([{ ...old.assertions[0], passed: false }])
+      } else {
+        expect(current.assertions).toEqual(old.assertions)
+      }
       expect(current.assertions.length).toBeGreaterThan(0)
+      outcomes.push(
+        ...current.assertions
+          .filter(result => !assertion || new RegExp(assertion).test(result.name))
+          .map(result => result.passed)
+      )
     }
+    expect(outcomes).toEqual(expect.arrayContaining([true, false]))
   },
   60000
 )

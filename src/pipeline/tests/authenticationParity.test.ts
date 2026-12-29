@@ -51,6 +51,7 @@ const schemes: Record<string, SecurityOverwrite> = {
       { key: 'authKey', value: 'secret' }
     ]
   },
+  edgegrid: { edgegrid: [{ key: 'clientToken', value: 'sample-token' }] },
   remove: { remove: true }
 }
 
@@ -118,8 +119,12 @@ async function compare(config: unknown) {
         syncPostman: false,
         includeTests: true
       })
-      await portman[method]()
-      return effectiveAuth(await fs.readJson(output))
+      try {
+        await portman[method]()
+        return effectiveAuth(await fs.readJson(output))
+      } finally {
+        if (portman.portmanTmpRoot) await fs.remove(portman.portmanTmpRoot)
+      }
     }
     return { legacy: await run('run'), next: await run('runOpenCollection') }
   } finally {
@@ -146,29 +151,63 @@ it.each(Object.keys(schemes).filter(id => id !== 'remove'))(
   }
 )
 
-it('keeps removed and public request authentication disabled', () => {
+it('honors request authentication removal when legacy still inherits credentials', () => {
+  expect(requestComparison.legacy.remove).toMatchObject({ type: 'bearer' })
   expect(requestComparison.next.remove).toBeNull()
+})
+
+it('keeps explicitly public request authentication disabled', () => {
   expect(requestComparison.next.public).toBeNull()
+})
+
+it('preserves inherited request authentication by default', () => {
   expect(requestComparison.next.inherited).toEqual(requestComparison.legacy.inherited)
 })
 
-it.each([
-  { bearer: { token: '{{customToken}}' } },
-  { basic: { username: 'alice', password: 'secret' } },
-  { apiKey: { key: 'X-Key', value: 'secret', in: 'header' } },
-  {
-    digest: [
-      { key: 'username', value: 'alice' },
-      { key: 'password', value: 'secret' }
-    ]
-  },
-  { remove: true }
-])(
-  'compares collection security overwrites %j',
-  async securityOverwrites => {
+it.each(
+  Object.entries(schemes).filter(([id]) => !['queryKey', 'hawk', 'oauth2', 'edgegrid'].includes(id))
+)(
+  'compares the %s collection security overwrite',
+  async (_id, securityOverwrites) => {
     const { legacy, next } = await compare({ globals: { securityOverwrites } })
     expect(next.inherited).toEqual(legacy.inherited)
     // Public operations must never inherit credentials, even when legacy does.
+    expect(next.public).toBeNull()
+  },
+  120000
+)
+
+it('accepts the lowercase API key alias at collection scope', async () => {
+  const { legacy, next } = await compare({ globals: { securityOverwrites: schemes.queryKey } })
+  expect(legacy.inherited).toMatchObject({ type: 'bearer' })
+  expect(next.inherited).toEqual(requestComparison.next.queryKey)
+  expect(next.public).toBeNull()
+}, 120000)
+
+it('records the lost collection OAuth 2 access token on inherited requests', async () => {
+  const { legacy, next } = await compare({ globals: { securityOverwrites: schemes.oauth2 } })
+  const attributes = {
+    clientId: 'client',
+    clientSecret: 'secret',
+    grant_type: 'client_credentials'
+  }
+  expect(legacy.inherited).toEqual({
+    type: 'oauth2',
+    attributes: { ...attributes, accessToken: 'token' }
+  })
+  expect(next.inherited).toEqual({ type: 'oauth2', attributes })
+  expect(next.public).toBeNull()
+}, 120000)
+
+it.each([
+  ['edgegrid', 'edgegrid'],
+  ['hawk', 'bearer']
+])(
+  'records effective %s authentication at collection scope',
+  async (id, legacyType) => {
+    const { legacy, next } = await compare({ globals: { securityOverwrites: schemes[id] } })
+    expect(legacy.inherited).toMatchObject({ type: legacyType })
+    expect(next.inherited).toMatchObject({ type: 'bearer' })
     expect(next.public).toBeNull()
   },
   120000
