@@ -75,7 +75,6 @@
     "@types/postman-collection": "^3.5.10",
     "@types/uuid": "^8.3.4",
     "@types/yargs": "^17.0.32",
-    "husky": "^6.0.0",
     "jest": "^30.5.2",
     "jest-progress-bar-reporter": "^1.0.25",
     "oxfmt": "^0.72.0",
