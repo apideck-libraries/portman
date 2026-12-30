@@ -67,8 +67,20 @@ export const renderBracketPath = (path: string): string => {
   // Handle leading/root cases
   if (path === '.') return '.'
 
-  // Clean up any leading jsonData prefix if present for uniform parsing
-  const cleanPath = path.startsWith('jsonData.') ? path.replace('jsonData.', '') : path
+  let cleanPath = path
+  let hasJsonDataPrefix = false
+  if (cleanPath.startsWith('jsonData.')) {
+    hasJsonDataPrefix = true
+    cleanPath = cleanPath.replace('jsonData.', '')
+  }
+
+  // Handle already-quoted root or bracketed parts containing dots
+  if (
+    (cleanPath.startsWith("'") && cleanPath.endsWith("'")) ||
+    (cleanPath.startsWith('"') && cleanPath.endsWith('"'))
+  ) {
+    return hasJsonDataPrefix ? `jsonData[${cleanPath}]` : `[${cleanPath}]`
+  }
 
   const parts = cleanPath.split('.')
   let result = ''
@@ -122,8 +134,7 @@ export const renderBracketPath = (path: string): string => {
     }
   }
 
-  // Re-attach jsonData prefix if original path had it
-  if (path.startsWith('jsonData.')) {
+  if (hasJsonDataPrefix) {
     return `jsonData.${result}`
   }
 

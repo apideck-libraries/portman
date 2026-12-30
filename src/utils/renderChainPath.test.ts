@@ -17,13 +17,13 @@ describe('renderChainPath and renderBracketPath', () => {
   })
 
   it('should handle array paths', () => {
-    expect(renderChainPath('data[0]')).toBe('jsonData?.data?.[0]')
+    expect(renderChainPath('data[0]')).toBe('data?.[0]')
     expect(renderChainPath('jsonData.data[0]')).toBe('jsonData?.data?.[0]')
-    expect(renderChainPath('data[0].items[1]')).toBe('jsonData?.data?.[0]?.items?.[1]')
+    expect(renderChainPath('data[0].items[1]')).toBe('data?.data?.[0]?.items?.[1]')
   })
 
   it('should handle bracket notation paths', () => {
-    expect(renderChainPath("data['items'][0]")).toBe('jsonData?.data?.["items"]?.[0]')
+    expect(renderChainPath("data['items'][0]")).toBe('data?.["items"]?.[0]')
     expect(renderChainPath('jsonData.data["items"][0]')).toBe('jsonData?.data?.["items"]?.[0]')
   })
 
@@ -35,5 +35,15 @@ describe('renderChainPath and renderBracketPath', () => {
 
   it('should preserve existing quoted property paths and optional chaining', () => {
     expect(renderChainPath("jsonData.data[0]['hydra:member']")).toBe('jsonData?.data?.[0]?.["hydra:member"]')
+  })
+
+  it('should handle already-quoted property keys containing dots correctly', () => {
+    expect(renderChainPath('jsonData["user.name"]')).toBe('jsonData?.["user.name"]')
+    expect(renderChainPath("data['user.profile.name']")).toBe('data?.["user.profile.name"]')
+  })
+
+  it('should correctly render paths without prepending jsonData unnecessarily', () => {
+    expect(renderChainPath('data[0]')).toBe('data?.[0]')
+    expect(renderChainPath("data['items'][0]")).toBe('data?.["items"]?.[0]')
   })
 })
