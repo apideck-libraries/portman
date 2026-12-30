@@ -29,7 +29,7 @@ jobs:
       - name: Install dependencies (full tree scan)
         # Remove these package exclusions once the selected releases meet the minimum age.
         env:
-          SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS: "@apidevtools/json-schema-ref-parser,openapi-format"
+          SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS: "@apidevtools/json-schema-ref-parser,openapi-format,js-yaml"
         run: |
           # Using npm for full dependency tree scanning (recommended by safe-chain)
           # Yarn/pnpm only scan install command arguments, not the full tree
