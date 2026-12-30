@@ -16,8 +16,10 @@ describe('OasMappedOperation', () => {
     const paths = parser.oas?.paths
     expect(paths).toBeDefined()
 
-    specOperation = Object.values(paths)?.[0]?.['post'] || {}
-    expect(specOperation).toBeDefined()
+    const operation = Object.values(paths ?? {})[0]?.post
+    expect(operation).toBeDefined()
+    if (!operation) throw new Error('Expected a POST operation in the fixture')
+    specOperation = operation
     mappedOperation = new OasMappedOperation(path, method, specOperation)
   })
 
