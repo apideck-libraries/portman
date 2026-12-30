@@ -28,6 +28,11 @@ declare module 'openapi-format' {
     resultData: Record<string, never>
   }
 
+  interface WriteFileOptions {
+    format?: string
+    [key: string]: unknown
+  }
+
   /**
    * OpenAPI-format filter function
    * Traverse through all keys and based on the key name, filter the props according to the filter configuration.
@@ -35,7 +40,7 @@ declare module 'openapi-format' {
    * @param {OpenAPIFilterOptions} options OpenAPI-format filter options
    * @returns {Promise<OpenAPIResult>} Filtered OpenAPI document
    */
-  export async function openapiFilter(
+  export function openapiFilter(
     oaObj: OpenAPIV3.Document,
     options: OpenAPIFilterOptions
   ): Promise<OpenAPIResult>
@@ -45,9 +50,9 @@ declare module 'openapi-format' {
    * Parse a JSON/YAML document
    * @returns {Promise<Record<string, unknown>} Data object
    */
-  export async function parseFile(
+  export function parseFile(
     filePath: string,
-    options: Record<string, unknown> = {}
+    options?: Record<string, unknown>
   ): Promise<Record<string, unknown>>
 
   /**
@@ -57,10 +62,10 @@ declare module 'openapi-format' {
    * @param options Write options
    * @returns {Promise<void>}
    */
-  export async function writeFile(
+  export function writeFile(
     filePath: string,
     data: Record<string, unknown> | OpenAPIV3.Document,
-    options: WriteFileOptions = {}
+    options?: WriteFileOptions
   ): Promise<void>
 
   /**
