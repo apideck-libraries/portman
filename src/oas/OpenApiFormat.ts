@@ -1,5 +1,6 @@
 import { OpenAPIV3 } from 'openapi-types'
 import openapiFormat, { OpenAPIFilterOptions, OpenAPIFilterSet } from 'openapi-format'
+import { METHODS } from '../utils/methods'
 
 export interface IOpenApiFormatterConfig {
   inputFile: string
@@ -9,6 +10,7 @@ export interface IOpenApiFormatterConfig {
 
 export class OpenApiFormatter {
   public oas: OpenAPIV3.Document
+  public supportedMethodsByPath: Record<string, string[]> = {}
 
   async filter(options: IOpenApiFormatterConfig): Promise<OpenAPIV3.Document> {
     const inputFilePath = options.inputFile
@@ -19,6 +21,15 @@ export class OpenApiFormatter {
     this.oas = (await openapiFormat.parseFile(inputFilePath, {
       bundle: true
     })) as unknown as OpenAPIV3.Document
+    this.supportedMethodsByPath = Object.entries(this.oas.paths || {}).reduce(
+      (methodsByPath, [path, pathItem]) => {
+        methodsByPath[path] = Object.keys(pathItem || {})
+          .filter(method => METHODS.includes(method.toUpperCase()))
+          .map(method => method.toUpperCase())
+        return methodsByPath
+      },
+      {} as Record<string, string[]>
+    )
 
     // Load filter file
     const filterSet = (await openapiFormat.parseFile(filterFilePath)) as OpenAPIFilterSet

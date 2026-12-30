@@ -21,6 +21,87 @@ _use-cases_:
 - Tests with invalid inputs that are below a minimum value or above a maximum value
 - Test with invalid inputs that are too long or too short
 - Test responses that should return a 4xx error/validation response
+- Verify that undocumented HTTP methods are rejected for each targeted path
+
+### Unsupported HTTP methods
+
+Enable method fuzzing in a variation to create a request for each method not listed for the path in OpenAPI. The default candidate list is `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`, `HEAD`, and `TRACE`; `OPTIONS` and `HEAD` are excluded by default. Set `methods` to limit candidates or `excludeMethods` to change the exclusions. Use `excludeMethods: []` to include every candidate.
+
+The expected response can be asserted independently of the OpenAPI responses. For example, this variation expects `405 Method Not Allowed` and checks that the response includes an `Allow` header:
+
+```json
+{
+  "openApiOperation": "*::/crm/*",
+  "variations": [
+    {
+      "name": "UnsupportedMethod",
+      "openApiResponse": "405",
+      "fuzzing": [
+        {
+          "requestMethods": [
+            {
+              "unsupportedMethods": {
+                "enabled": true,
+                "excludeMethods": ["OPTIONS", "HEAD"]
+              }
+            }
+          ]
+        }
+      ],
+      "tests": {
+        "contractTests": [
+          { "statusCode": { "enabled": true, "code": 405 } }
+        ],
+        "contentTests": [
+          {
+            "responseHeaderTests": [
+              { "key": "Allow", "assert": "not.to.be.null" }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
+```
+
+For a path that documents `GET` and `POST`, the default configuration generates these four additional Postman requests:
+
+| Generated method | Expected status |
+| --- | --- |
+| `PUT /customers` | `405` |
+| `PATCH /customers` | `405` |
+| `DELETE /customers` | `405` |
+| `TRACE /customers` | `405` |
+
+A generated collection item looks like this (Portman also copies the source request’s authentication and configured overwrites):
+
+```json
+{
+  "name": "GET /customers[UnsupportedMethod][PUT]",
+  "request": {
+    "method": "PUT",
+    "url": {
+      "host": ["{{baseUrl}}"],
+      "path": ["customers"],
+      "query": [],
+      "variable": []
+    }
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "exec": [
+          "// Validate response status code\npm.test(\"[PUT]::/customers - Response status code is 405\", function () {\n    pm.expect(pm.response.code).to.equal(405);\n});\n"
+        ]
+      }
+    }
+  ]
+}
+```
+
+Portman generates at most one unsupported-method request set per path for each variation configuration, even when a wildcard matches multiple operations on that path. It clones a matching operation so authentication and configured overwrites carry over. Run these requests against a safe test environment because undocumented methods may still be implemented by the API.
 
 ## CLI usage
 
