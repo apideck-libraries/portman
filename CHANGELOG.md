@@ -1,13 +1,24 @@
 ## [Unreleased]
 
-- Require Node.js 22.13 or later (`engines`). Node 18 and 20 are end-of-life, and `@faker-js/faker` v10 does not support Node 22 before 22.13
-- feat: Validate responses with circular `$ref`s when using `ignoreCircularRefs`, by embedding the referenced schemas as JSON schema definitions (#680)
-- fix: Generate content-type, JSON body and schema tests for responses that stay a `$ref` when `ignoreCircularRefs` is set
-- fix: Match wildcard content types in `openApiResponse` (e.g. `200::application/*`) for responses that stay a `$ref` when `ignoreCircularRefs` is set
-- feat: Security regression test example mapped to the OWASP API Top 10 (`examples/testsuite-security-tests`)
-- fix: Strict schema validation (`additionalProperties: false`) no longer closes free-form objects, maps and `allOf` members, which made valid responses fail
-- CLI - Add `--checkTls` option to test the base URL for post-quantum TLS key exchange (X25519MLKEM768)
-- CLI - Add `--jsonReport` option to write a machine-readable JSON report of the Newman run
+## v1.36.0 - (2026-12-30)
+
+- feat: Validate responses with circular `$ref`s when using `ignoreCircularRefs`, by embedding the referenced schemas as JSON schema definitions (#762, #680)
+- feat: Security regression test example mapped to the OWASP API Top 10 (`examples/testsuite-security-tests`) (#763)
+- feat: --jsonReport for machine-readable Newman run results (#754)
+- fix: Match wildcard content types in `openApiResponse` (e.g. `200::application/*`) for responses that stay a `$ref` when `ignoreCircularRefs` is set (#773)
+- fix: Strict schema validation (`additionalProperties: false`) (#763)
+  feat: add --checkTls option for post-quantum TLS (#769)
+- fix: Handle IPv6 addresses and relative URLs in TLS checks (#769)
+- fix: Replace the root request body correctly unless `overwrite` is set to `false` (#776)
+- fix: Default Newman `abortOnFailure` to `false` (#771)
+- fix: Fail with a clear error when interactive `--init` runs without a terminal (#756)
+- fix: Use the system temporary directory for intermediate files (#752)
+- fix: Move the default Postman cache to `.portman/cache.json` (#752)
+- fix: Declare `@apidevtools/json-schema-ref-parser` as a runtime dependency (#777)
+- chore: Verify failed Newman runs still produce a non-zero CLI exit code (#755)
+- chore: Upgrade Swagger Parser, JSON Schema Ref Parser, neotraverse and other dependencies. Remove Husky Git hooks (#778)
+- chore: Require Node.js 22.19 or later (#753, #778)
+- docs: Update the README banner (#775)
 
 ## v1.35.3 - (2026-11-25)
 
@@ -228,13 +239,13 @@ OpenAPI:
 
 All the query parameters are enabled in the Postman collection.
 
-<img src="./examples/postman-to-k6/images/enable-optional-parameters-before.png" width="1021" >
+<img src="./examples/postman-to-k6/images/enable-optional-parameters-before.png" width="1021" alt="before-query-params" >
 
 **AFTER**
 
 Only the required query parameters are enabled in the Postman collection.
 
-<img src="./examples/postman-to-k6/images/enable-optional-parameters-after.png" width="1018" >
+<img src="./examples/postman-to-k6/images/enable-optional-parameters-after.png" width="1018" alt="after-query-params" >
 
 You can modify this default behaviour by using `--postmanConfigFile` parameters.
 This will allow you to provide a specific configuration file that will be used for converting the OpenAPI specification to Postman.
