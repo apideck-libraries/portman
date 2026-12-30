@@ -1,0 +1,11 @@
+version: 1.0
+tests:
+  contractTests:
+    # Check the status of every method under /planets.
+    - openApiOperation: "*::/planets*"
+      statusSuccess:
+        enabled: true
+    # Check the response media type defined by OpenAPI, when available.
+    - openApiOperation: "*::/planets*"
+      contentType:
+        enabled: true

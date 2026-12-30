@@ -2,14 +2,14 @@ import { writeOperationTestScript } from '../../application'
 import { OasMappedOperation } from '../../oas'
 import { PostmanMappedOperation } from '../../postman'
 import { additionalProperties, ContractTestConfig, GlobalConfig } from 'types'
-import traverse from 'neotraverse/legacy'
 import { OpenAPIV3 } from 'openapi-types'
 import Ajv from 'ajv'
-import chalk from 'chalk'
-import { embedRefDefinitions } from '../../utils'
+import * as terminalColor from '../../utils/terminalColors'
+import { withAdditionalProperties } from '../../utils/jsonSchemaAdditionalProperties'
+import { embedRefDefinitions } from '../../utils/embedRefDefinitions'
 
 export const testResponseJsonSchema = (
-  schemaValidation: ContractTestConfig,
+  schemaValidation: ContractTestConfig | { enabled: boolean; additionalProperties?: boolean },
   // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types, @typescript-eslint/no-explicit-any
   jsonSchema: any,
   pmOperation: PostmanMappedOperation,
@@ -18,16 +18,15 @@ export const testResponseJsonSchema = (
   config?: GlobalConfig,
   oasDoc?: OpenAPIV3.Document
 ): PostmanMappedOperation => {
-  // Schemas with circular references keep their $refs after dereferencing. Embed the referenced
-  // schemas as definitions so the (recursive) schema can still be validated.
   const embedded = embedRefDefinitions(jsonSchema, oasDoc as unknown as Record<string, unknown>)
   jsonSchema = embedded.schema
-
   // overwrite JSON schema validation for additionalProperties
-  if (schemaValidation.additionalProperties || schemaValidation.additionalProperties === false) {
+  if (typeof schemaValidation.additionalProperties === 'boolean') {
     jsonSchema = convertJsonSchemaAdditionalProperties(
       jsonSchema,
-      schemaValidation.additionalProperties
+      schemaValidation.additionalProperties,
+      message =>
+        console.warn(`${message} [${pmOperation.method.toUpperCase()} ${pmOperation.path}]`)
     )
   }
 
@@ -46,7 +45,7 @@ export const testResponseJsonSchema = (
     validJsonSchema = false
     // When invalid JSON schema, show a warning during conversion
     console.log(
-      chalk.red(
+      terminalColor.red(
         `schemaValidation skipped for[${pmOperation.method.toUpperCase()}]${split}${
           pmOperation.path
         }  ` + `${e.message}`
@@ -172,34 +171,8 @@ export const convertUnsupportedJsonSchemaProperties = (oaSchema: any): any => {
  */
 export const convertJsonSchemaAdditionalProperties = (
   oaSchema: OpenAPIV3.SchemaObject,
-  additionalProperties: additionalProperties | boolean
+  additionalProperties: additionalProperties | boolean,
+  warn?: (message: string) => void
 ): OpenAPIV3.SchemaObject => {
-  const jsonSchema = JSON.parse(JSON.stringify(oaSchema)) // Deep copy of the schema object
-
-  // Recurse through schema
-  traverse(jsonSchema).forEach(function (node) {
-    const isObject =
-      node?.type === 'object' || (Array.isArray(node?.type) && node.type.includes('object'))
-    if (!isObject) return
-
-    if (additionalProperties !== false) {
-      node.additionalProperties = additionalProperties
-      this.update(node)
-      return
-    }
-
-    const declaresProperties =
-      node.properties &&
-      typeof node.properties === 'object' &&
-      Object.keys(node.properties).length > 0
-    const isAllOfMember = this.parent?.key === 'allOf'
-    const isMap =
-      node.additionalProperties !== null && typeof node.additionalProperties === 'object'
-    if (!declaresProperties || isMap || isAllOfMember) return
-
-    node.additionalProperties = false
-    this.update(node)
-  })
-
-  return jsonSchema
+  return withAdditionalProperties(oaSchema, additionalProperties, warn)
 }

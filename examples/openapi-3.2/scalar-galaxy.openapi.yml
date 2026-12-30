@@ -1,0 +1,910 @@
+# Adapted from Scalar Galaxy, MIT license. See SCALAR-LICENSE and readme.md.
+openapi: 3.2.0
+info:
+  title: Scalar Galaxy
+  description: A supported subset of Scalar Galaxy, a fictional API. Adapted from
+    Scalar revision 89d77d0 under the MIT license. See SCALAR-LICENSE.
+  version: 1.0.0
+  contact:
+    name: Scalar Support
+    url: https://scalar.com
+    email: support@scalar.com
+  license:
+    name: MIT
+    url: https://opensource.org/license/MIT
+servers:
+  - url: https://galaxy.scalar.com
+    name: production
+  - url: "{protocol}://void.scalar.com/{path}"
+    name: mirror
+    description: Responds with your request data
+    variables:
+      protocol:
+        enum:
+          - https
+          - http
+        default: https
+      path:
+        default: ""
+security:
+  - bearerAuth: []
+tags:
+  - name: Authentication
+    summary: Accounts and tokens
+    kind: nav
+    description: Some endpoints are public, but some require authentication. We
+      provide all the required endpoints to create an account and authorize
+      yourself.
+  - name: Celestial Bodies
+    summary: Everything in the void
+    kind: nav
+    description: Celestial bodies are the planets and satellites in the Scalar Galaxy.
+  - name: Planets
+    summary: Worlds big and small
+    kind: nav
+    parent: Celestial Bodies
+    description: Everything about planets
+  - name: Streaming
+    summary: Real-time galaxy feeds
+    kind: nav
+    description: Server-sent events and sequential JSON streams of galaxy activity.
+  - name: Beta
+    summary: Experimental endpoints
+    kind: badge
+    description: Endpoints that are still experimental and may change without notice.
+  - name: Partners
+    summary: Partner-only operations
+    kind: audience
+    description: Operations intended for integration partners rather than the public API.
+paths:
+  /planets:
+    get:
+      tags:
+        - Planets
+      summary: Get all planets
+      description: It's easy to say you know them all, but do you really? Retrieve all
+        the planets and check whether you missed one.
+      operationId: getAllData
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/offset"
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            X-Pagination-Total:
+              $ref: "#/components/headers/X-Pagination-Total"
+            X-Pagination-Page:
+              $ref: "#/components/headers/X-Pagination-Page"
+            X-Pagination-Per-Page:
+              $ref: "#/components/headers/X-Pagination-Per-Page"
+            X-Cache-Control:
+              $ref: "#/components/headers/X-Cache-Control"
+          content:
+            application/json:
+              schema:
+                $id: https://galaxy.scalar.com/schemas/PaginatedPlanets
+                $defs:
+                  itemType:
+                    $dynamicAnchor: itemType
+                    $ref: "#/components/schemas/Planet"
+                $ref: "#/components/schemas/PaginatedResource"
+            application/xml:
+              schema:
+                $id: https://galaxy.scalar.com/schemas/PaginatedPlanetsXml
+                xml:
+                  name: planets
+                $defs:
+                  itemType:
+                    $dynamicAnchor: itemType
+                    $ref: "#/components/schemas/Planet"
+                $ref: "#/components/schemas/PaginatedResource"
+          links:
+            GetFirstPlanet:
+              operationId: getPlanet
+              description: Retrieve the first planet when the response contains at least one
+                planet.
+              parameters:
+                path.planetId: $response.body#/data/0/id
+            FirstPage:
+              operationId: getAllData
+              description: Return to the first page using the requested page size.
+              parameters:
+                query.limit: $request.query.limit
+                query.offset: "0"
+    post:
+      tags:
+        - Planets
+      summary: Create a planet
+      description: Time to play god and create a new planet. What do you think? Ah,
+        don't think too much. What could go wrong anyway?
+      operationId: createPlanet
+      callbacks:
+        planetCreated:
+          "{$request.body#/successCallbackUrl}":
+            post:
+              security: []
+              requestBody:
+                description: Information about the newly created planet
+                content:
+                  application/json:
+                    schema:
+                      $ref: "#/components/schemas/Planet"
+              responses:
+                "200":
+                  description: Your server returns this code if it accepts the callback
+                "204":
+                  description: Your server should return this HTTP status code if no longer
+                    interested in further updates
+        planetCreationFailed:
+          "{$request.body#/failureCallbackUrl}":
+            post:
+              security: []
+              requestBody:
+                description: Information about which fields failed to validate
+                content:
+                  application/json:
+                    schema:
+                      $ref: "#/components/schemas/Planet"
+              responses:
+                "200":
+                  description: Your server returns this code if it accepts the failure callback
+                    notification
+        planetExploded:
+          "{$request.body#/successCallbackUrl}":
+            post:
+              security: []
+              requestBody:
+                description: Information about the newly exploded planet
+                content:
+                  application/json:
+                    schema:
+                      $ref: "#/components/schemas/Planet"
+              responses:
+                "200":
+                  description: Your server returns this code if it accepts the planet explosion
+                    callback notification
+      requestBody:
+        description: Planet
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Planet"
+          application/xml:
+            schema:
+              $ref: "#/components/schemas/Planet"
+      responses:
+        "201":
+          description: Created
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            Location:
+              $ref: "#/components/headers/Location"
+            X-Processing-Time:
+              $ref: "#/components/headers/X-Processing-Time"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Planet"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/Planet"
+          links:
+            GetPlanet:
+              $ref: "#/components/links/GetPlanet"
+            UpdatePlanet:
+              operationRef: "#/paths/~1planets~1%7BplanetId%7D/put"
+              description: Update the created planet using its ID and response body.
+              parameters:
+                planetId: $response.body#/id
+              requestBody: $response.body
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    query:
+      tags:
+        - Planets
+      summary: Query planets
+      description: Search the planet catalog by sending a query payload with the HTTP
+        QUERY method (new in OpenAPI 3.2). QUERY is safe and idempotent like
+        GET, but accepts a request body so you can express richer filters than a
+        URL query string allows.
+      operationId: queryPlanets
+      security: []
+      requestBody:
+        description: The query to run against the planet catalog
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlanetQuery"
+      responses:
+        "200":
+          description: Matching planets
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+          content:
+            application/json:
+              schema:
+                $id: https://galaxy.scalar.com/schemas/QueriedPlanets
+                $defs:
+                  itemType:
+                    $dynamicAnchor: itemType
+                    $ref: "#/components/schemas/Planet"
+                $ref: "#/components/schemas/PaginatedResource"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /planets/{planetId}:
+    get:
+      tags:
+        - Planets
+      summary: Get a planet
+      description: You'll better learn a little bit more about the planets. It might
+        come in handy once space travel is available for everyone.
+      operationId: getPlanet
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/planetId"
+      responses:
+        "200":
+          description: Planet Found
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/X-Request-ID"
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Last-Modified:
+              $ref: "#/components/headers/Last-Modified"
+            X-Cache-Control:
+              $ref: "#/components/headers/X-Cache-Control"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Planet"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/Planet"
+          links:
+            DeletePlanet:
+              operationId: deletePlanet
+              description: Delete this planet using the ID from the request path.
+              parameters:
+                planetId: $request.path.planetId
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags:
+        - Planets
+      summary: Update a planet
+      description: Sometimes you make mistakes, that's fine. No worries, you can
+        update all planets.
+      operationId: updatePlanet
+      requestBody:
+        description: New information about the planet
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Planet"
+          application/xml:
+            schema:
+              $ref: "#/components/schemas/Planet"
+      parameters:
+        - $ref: "#/components/parameters/planetId"
+      responses:
+        "200":
+          description: Planet updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Planet"
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/Planet"
+          links:
+            GetPlanet:
+              $ref: "#/components/links/GetPlanet"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags:
+        - Planets
+      summary: Delete a planet
+      operationId: deletePlanet
+      description: This endpoint was used to delete planets. Unfortunately, that
+        caused a lot of trouble for planets with life. So, this endpoint is now
+        deprecated and should not be used anymore.
+      x-scalar-stability: experimental
+      parameters:
+        - $ref: "#/components/parameters/planetId"
+      responses:
+        "204":
+          description: No Content
+        "404":
+          $ref: "#/components/responses/NotFound"
+    additionalOperations:
+      COPY:
+        tags:
+          - Planets
+          - Partners
+        summary: Copy a planet
+        description: Duplicate an existing planet using the WebDAV-style COPY method.
+          This demonstrates how OpenAPI 3.2 describes custom HTTP methods.
+        operationId: copyPlanet
+        parameters:
+          - $ref: "#/components/parameters/planetId"
+          - name: Destination
+            in: header
+            required: true
+            description: The location where the copied planet should be created
+            schema:
+              type: string
+              format: uri-reference
+              examples:
+                - /planets/999
+        responses:
+          "201":
+            description: Planet copied
+            headers:
+              Location:
+                $ref: "#/components/headers/Location"
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/Planet"
+            links:
+              GetPlanet:
+                $ref: "#/components/links/GetPlanet"
+          "404":
+            $ref: "#/components/responses/NotFound"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: JWT Bearer token authentication
+  parameters:
+    limit:
+      name: limit
+      description: The number of items to return
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int64
+        default: 10
+    offset:
+      name: offset
+      description: The number of items to skip before starting to collect the result set
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int64
+        default: 0
+    planetId:
+      name: planetId
+      description: The ID of the planet to get
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        examples:
+          - 1
+  headers:
+    X-Request-ID:
+      description: Unique identifier for the request
+      schema:
+        type: string
+        format: uuid
+        example: 123e4567-e89b-12d3-a456-426614174000
+    X-Pagination-Total:
+      description: Total number of items available
+      schema:
+        type: integer
+        example: 1000
+    X-Pagination-Page:
+      description: Current page number
+      schema:
+        type: integer
+        example: 1
+    X-Pagination-Per-Page:
+      description: Number of items per page
+      schema:
+        type: integer
+        example: 10
+    X-Cache-Control:
+      description: Cache control directives
+      schema:
+        type: string
+        example: max-age=3600, public
+    Location:
+      description: The URL of the newly created resource
+      schema:
+        type: string
+        format: uri
+        example: https://galaxy.scalar.com/planets/123
+    X-Processing-Time:
+      description: The time taken to process the request in milliseconds
+      schema:
+        type: integer
+        example: 150
+    ETag:
+      description: Entity tag for caching
+      schema:
+        type: string
+        example: '"33a64df551"'
+    Last-Modified:
+      description: The last modification date of the resource
+      schema:
+        type: string
+        format: date-time
+        example: 2023-12-01T12:00:00Z
+  schemas:
+    PaginatedResource:
+      description: A generic paginated resource. Specializing schemas bind the item
+        type by declaring a `$dynamicAnchor` named `itemType`, the JSON Schema
+        2020-12 way to express `PaginatedResource<T>`.
+      $id: https://galaxy.scalar.com/schemas/PaginatedResource
+      $defs:
+        itemType:
+          $dynamicAnchor: itemType
+          not: {}
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $dynamicRef: "#itemType"
+        meta:
+          type: object
+          properties:
+            limit:
+              type: integer
+              format: int64
+              examples:
+                - 10
+            offset:
+              type: integer
+              format: int64
+              examples:
+                - 0
+            total:
+              type: integer
+              format: int64
+              examples:
+                - 100
+            next:
+              type:
+                - string
+                - "null"
+              examples:
+                - /planets?limit=10&offset=10
+    Planet:
+      description: A planet in the Scalar Galaxy
+      type: object
+      required:
+        - id
+        - name
+      additionalProperties: false
+      xml:
+        name: planet
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+          xml:
+            nodeType: attribute
+          examples:
+            - 1
+          x-variable: planetId
+        name:
+          type: string
+          examples:
+            - Mars
+            - Jupiter
+            - HD 40307g
+        description:
+          type:
+            - string
+            - "null"
+          xml:
+            nodeType: cdata
+          examples:
+            - The red planet
+            - A gas giant with a great red spot
+        type:
+          type: string
+          enum:
+            - terrestrial
+            - gas_giant
+            - ice_giant
+            - dwarf
+            - super_earth
+          x-enum-varnames:
+            - Terrestrial
+            - GasGiant
+            - IceGiant
+            - Dwarf
+            - SuperEarth
+          x-enum-descriptions:
+            terrestrial: Rocky planets with solid surfaces, like Earth and Mars
+            gas_giant: Large planets composed mainly of hydrogen and helium, like Jupiter
+              and Saturn
+            ice_giant: Planets composed of water, ammonia, and methane ices, like Uranus and
+              Neptune
+            dwarf: Small planetary bodies that don't meet full planet criteria, like Pluto
+            super_earth: Rocky planets larger than Earth but smaller than gas giants
+          examples:
+            - terrestrial
+        habitabilityIndex:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          description: A score from 0 to 1 indicating potential habitability
+          examples:
+            - 0.68
+        physicalProperties:
+          type: object
+          additionalProperties:
+            x-additionalPropertiesName: measurement
+            type: number
+            format: float
+            description: Additional physical measurements for the planet
+          properties:
+            mass:
+              type: number
+              format: float
+              exclusiveMinimum: 0
+              description: Mass in Earth masses (must be greater than 0)
+              examples:
+                - 0.107
+            radius:
+              type: number
+              format: float
+              exclusiveMinimum: 0
+              description: Radius in Earth radii (must be greater than 0)
+              examples:
+                - 0.532
+            gravity:
+              type: number
+              format: float
+              description: Surface gravity in Earth g
+              examples:
+                - 0.378
+            temperature:
+              type: object
+              additionalProperties:
+                x-additionalPropertiesName: temperatureMetric
+                type: number
+                format: float
+                description: Additional temperature-related measurements in Kelvin
+              properties:
+                min:
+                  type: number
+                  format: float
+                  description: Minimum temperature in Kelvin
+                  examples:
+                    - 130
+                max:
+                  type: number
+                  format: float
+                  description: Maximum temperature in Kelvin
+                  examples:
+                    - 308
+                average:
+                  type: number
+                  format: float
+                  description: Average temperature in Kelvin
+                  examples:
+                    - 210
+        atmosphere:
+          type: array
+          description: Atmospheric composition
+          items:
+            type: object
+            additionalProperties:
+              x-additionalPropertiesName: atmosphericData
+              type: string
+              description: Additional atmospheric composition data
+            properties:
+              compound:
+                type: string
+                examples:
+                  - CO2
+                  - N2
+              percentage:
+                type: number
+                format: float
+                exclusiveMaximum: 100
+                examples:
+                  - 95.3
+        discoveredAt:
+          type: string
+          format: date-time
+          examples:
+            - 1610-01-07T00:00:00Z
+        image:
+          type:
+            - string
+            - "null"
+          examples:
+            - https://cdn.scalar.com/photos/mars.jpg
+        satellites:
+          type: array
+          xml:
+            nodeType: none
+          items:
+            $ref: "#/components/schemas/Satellite"
+        creator:
+          $ref: "#/components/schemas/User"
+        tags:
+          type: array
+          xml:
+            nodeType: element
+            name: tags
+          items:
+            type: string
+            xml:
+              name: tag
+          examples:
+            - - solar-system
+              - rocky
+              - explored
+        lastUpdated:
+          type: string
+          format: date-time
+          readOnly: true
+          examples:
+            - 2024-01-15T14:30:00Z
+        successCallbackUrl:
+          type: string
+          format: uri
+          description: URL which gets invoked upon a successful operation
+          examples:
+            - https://example.com/webhook
+        failureCallbackUrl:
+          type: string
+          format: uri
+          description: URL which gets invoked upon a failed operation
+          examples:
+            - https://example.com/webhook
+    Satellite:
+      description: Every satellite in the Scalar Galaxy
+      type: object
+      required:
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+          examples:
+            - 1
+        name:
+          type: string
+          examples:
+            - Phobos
+        description:
+          type:
+            - string
+            - "null"
+          examples:
+            - Phobos is the larger and innermost of the two moons of Mars.
+        diameter:
+          type: number
+          format: float
+          description: Diameter in kilometers
+          examples:
+            - 22.2
+        type:
+          type: string
+          enum:
+            - moon
+            - asteroid
+            - comet
+          x-enum-varnames:
+            - Moon
+            - Asteroid
+            - Comet
+          x-enum-descriptions:
+            moon: Natural satellites that orbit planets
+            asteroid: Rocky objects that orbit the sun, typically found in the asteroid belt
+            comet: Icy bodies that release gas when approaching the sun, creating visible
+              tails
+          examples:
+            - moon
+        orbit:
+          type: object
+          properties:
+            planet:
+              $ref: "#/components/schemas/Planet"
+            orbitalPeriod:
+              type: number
+              format: float
+              description: Orbital period in Earth days
+              examples:
+                - 0.319
+            distance:
+              type: number
+              format: float
+              description: Average distance from the planet in kilometers
+              examples:
+                - 9376
+    User:
+      description: A user
+      type: object
+      xml:
+        name: user
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+          examples:
+            - 1
+        name:
+          type: string
+          examples:
+            - Marc
+            - Cam
+            - Hans
+    BadRequestError:
+      x-scalar-ignore: true
+      description: RFC 7807 (https://datatracker.ietf.org/doc/html/rfc7807)
+      type: object
+      properties:
+        type:
+          type: string
+          examples:
+            - https://example.com/errors/bad-request
+        title:
+          type: string
+          examples:
+            - Bad Request
+        status:
+          type: integer
+          format: int64
+          examples:
+            - 400
+        detail:
+          type: string
+          examples:
+            - The request was invalid.
+    ForbiddenError:
+      x-scalar-ignore: true
+      description: Error response for forbidden access (RFC 7807). Returned when the
+        user does not have permission to access the requested resource.
+      type: object
+      properties:
+        type:
+          type: string
+          examples:
+            - https://example.com/errors/forbidden
+        title:
+          type: string
+          examples:
+            - Forbidden
+        status:
+          type: integer
+          format: int64
+          examples:
+            - 403
+        detail:
+          type: string
+          examples:
+            - You are not authorized to access this resource.
+    PlanetQuery:
+      description: A structured query for the planet catalog, sent either as the body
+        of a QUERY request or as a `querystring` parameter.
+      type: object
+      properties:
+        name:
+          type: string
+          description: Match planets whose name contains this text
+          examples:
+            - Mars
+        type:
+          type: array
+          description: Restrict results to these planet types
+          items:
+            type: string
+            enum:
+              - terrestrial
+              - gas_giant
+              - ice_giant
+              - dwarf
+              - super_earth
+          examples:
+            - - terrestrial
+              - super_earth
+        minHabitabilityIndex:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          description: Only return planets at or above this habitability score
+          examples:
+            - 0.5
+        sort:
+          type: string
+          enum:
+            - name
+            - -name
+            - habitabilityIndex
+            - -habitabilityIndex
+          description: Sort field; prefix with `-` for descending order
+          examples:
+            - -habitabilityIndex
+    NotFoundError:
+      x-scalar-ignore: true
+      description: Error response for resource not found (RFC 7807). Returned when the
+        requested resource does not exist.
+      type: object
+      properties:
+        type:
+          type: string
+          examples:
+            - https://example.com/errors/not-found
+        title:
+          type: string
+          examples:
+            - Not Found
+        status:
+          type: integer
+          format: int64
+          examples:
+            - 404
+        detail:
+          type: string
+          examples:
+            - The resource you are trying to access does not exist.
+  links:
+    GetPlanet:
+      operationId: getPlanet
+      description: Retrieve the planet using the ID returned in the response.
+      parameters:
+        planetId: $response.body#/id
+  responses:
+    BadRequest:
+      description: Bad Request
+      headers:
+        X-Request-ID:
+          $ref: "#/components/headers/X-Request-ID"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/BadRequestError"
+        application/xml:
+          schema:
+            $ref: "#/components/schemas/BadRequestError"
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ForbiddenError"
+        application/xml:
+          schema:
+            $ref: "#/components/schemas/ForbiddenError"
+    NotFound:
+      description: Not Found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/NotFoundError"
+        application/xml:
+          schema:
+            $ref: "#/components/schemas/NotFoundError"

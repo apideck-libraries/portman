@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from '../utils/filesystem'
 import path from 'path'
 import { Collection, CollectionDefinition, Item, ItemGroup, Request } from 'postman-collection'
 import { IOpenApiParser } from '../oas/OpenApiParser'

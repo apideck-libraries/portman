@@ -1,5 +1,6 @@
 import * as Either from 'fp-ts/lib/Either'
-import fs from 'fs-extra'
+import fs from '../utils/filesystem'
+import os from 'os'
 import path from 'path'
 import { PostmanApiService } from './PostmanApiService'
 import { PostmanRepo } from './PostmanRepo'
@@ -28,31 +29,28 @@ beforeAll(() => {
 })
 
 afterAll(() => {
-  jest.restoreAllMocks
+  jest.restoreAllMocks()
   fs.removeSync(cacheFile)
 })
 
 describe('PostmanRepo', () => {
-  it('persistCache creates the parent directory when it does not exist', async () => {
-    const nestedCacheDir = path.join(process.cwd(), 'tmp', '.portman-persist-test')
-    const nestedCacheFile = path.join(nestedCacheDir, 'cache.json')
-    await fs.remove(nestedCacheDir)
-    expect(await fs.pathExists(nestedCacheDir)).toBe(false)
-
-    const nestedRepo = new PostmanRepo(nestedCacheFile, new PostmanApiService())
-    nestedRepo.cache = {
-      collectionsLastUpdated: 0,
-      workspacesLastUpdated: 0,
-      collections: [],
-      workspaces: []
+  it('creates the cache parent directory when persisting', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'portman-cache-test-'))
+    try {
+      const file = path.join(root, 'nested', 'cache.json')
+      const nested = new PostmanRepo(file, new PostmanApiService())
+      nested.cache = {
+        collectionsLastUpdated: 0,
+        workspacesLastUpdated: 0,
+        collections: [],
+        workspaces: []
+      }
+      await nested.persistCache()
+      expect(await fs.pathExists(file)).toBe(true)
+    } finally {
+      await fs.remove(root)
     }
-
-    await nestedRepo.persistCache()
-
-    expect(await fs.pathExists(nestedCacheFile)).toBe(true)
-    await fs.remove(nestedCacheDir)
   })
-
   it('initializes cache when one does not exist', async () => {
     try {
       await fs.rm(cacheFile)

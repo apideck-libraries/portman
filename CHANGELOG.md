@@ -1,4 +1,58 @@
-## [Unreleased]
+## [Unreleased] v2.0.0
+
+### Portman v2
+
+- feat: introduce OpenCollection-based Portman pipeline
+- feat: introduce basic OpenAPI 3.2 conversion (HTTP Query, additionalOperations)
+- feat: support schema-based OpenAPI request values
+- feat: export generated output formats using plugins
+- feat: export native Bruno collections
+- feat: export portable HTTP request files
+- feat: export OpenCollection files
+- feat: execute requests with the native Portman runner
+- feat: report Portman runner results as summary or JSON report
+- feat: generate deterministic request examples
+- feat: add Portman ASCII banner to native test output
+- refactor: replace node-emoji with literal characters
+- refactor: replace chalk with native ANSI colors
+- refactor: replace ora spinners with plain progress output
+- refactor: remove bundled Newman execution
+
+### OpenAPI 3.2 support
+
+The OpenCollection pipeline supports basic OpenAPI 3.2 conversion, including standard HTTP methods, `QUERY`, custom methods in `additionalOperations` and external references. The legacy pipeline does not support OpenAPI 3.2.
+
+Querystring parameters, streaming `itemSchema` and `$self` reference resolution are unsupported and produce errors. Strict Bruno export requires uppercase custom method names. The loader requires a `paths` object and does not perform full specification validation.
+
+See the [Scalar Galaxy example](examples/openapi-3.2/readme.md) for a runnable `QUERY` and custom method conversion.
+
+### Breaking changes
+
+- **Default pipeline** - The CLI now uses OpenCollection. Select `--pipeline v1` for the previous Postman conversion behavior.
+- **Newman execution** - Portman no longer bundles or runs Newman. `--runNewman` fails after export. Remove the flag from CI and run Newman separately against the exported collection. Use `npx newman run collection.json --ignore-redirects --reporters cli,json --reporter-json-export newman-report.json` for Newman runs.
+- **Newman reports** - `--jsonReport` no longer writes a report. Use Newman's JSON reporter or use `--runPortman --portmanReport <path>` for native reports.
+- **Postman input** - `localPostman` requires `--pipeline v1`.
+- **Converter options** - Some legacy Postman converter options are unsupported by the OpenCollection converter and produce warnings. Review the warnings or select the legacy pipeline.
+- **Authentication variables** - Basic and digest authentication use `{{username}}` and `{{password}}` in the OpenCollection pipeline. Update environments that use the legacy authentication variable names.
+- **Tag folders** - When grouping by tags, operations with multiple tags appear under the first tag. The legacy pipeline copies them into every tag folder.
+- **Export compatibility** - Unsupported generated assertions, assignments and execution settings can fail export. Review the conversion report. Use `--compatibility warn` to allow omitted assertions where supported.
+- **Runtime scripts** - Custom Postman scripts are preserved in Postman exports, produce warnings for Bruno and cannot run in the native runner.
+- **Config** - The retired `overwriteRequestPathIdVariables` option is rejected. Use `overwriteRequestPathVariables` with an explicit key and value.
+- **Config** - Optional form fields are now disabled by default. Set enableOptionalParameters to true in the Postman config file to send them.
+- **Dependencies** - Node.js 22.19 or later is required.
+
+### Improvements and fixes
+
+- fix: Preserve API key names and placement for value-only overwrites, and disable inherited authentication when an Authorization header is overwritten.
+- fix: Preserve repeated query values, request-specific embedded path values and folder defaults when bundling contract tests.
+- fix: Support all OpenAPI response status ranges. Unknown schema formats produce warnings, and recursive request examples are bounded.
+- fix: Preserve explicit `Accept` headers and improve server variable handling.
+- fix: Report missing or invalid OpenAPI `paths` clearly.
+- fix: Generate pattern examples with bounded parsing and matching. Warn when a pattern cannot be handled and request an explicit example.
+- chore: Replace node-emoji, chalk and ora with native output utilities.
+- chore: Add a Portman banner, grouped request output and detailed native run summaries.
+- chore: add Scalar Galaxy OpenAPI 3.2 example
+- chore: Bump dependencies
 
 ## v1.36.0 - (2026-12-30)
 

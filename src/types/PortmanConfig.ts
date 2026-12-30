@@ -3,6 +3,11 @@ import { PortmanOptions } from './PortmanOptions'
 import { OpenApiParser } from '../oas'
 import { PostmanParser } from '../postman'
 
+export type RequestSelector = {
+  requestId?: string
+  requestIds?: string[]
+}
+
 type ContractTest = {
   enabled: boolean
   excludeForOperations?: string[]
@@ -12,7 +17,7 @@ type StatusSuccess = ContractTest
 
 type ContentType = ContractTest
 type JsonBody = ContractTest
-type SchemaValidation = ContractTest
+type SchemaValidation = ContractTest & { additionalProperties?: boolean }
 type HeadersPresent = ContractTest
 
 export type ResponseTime = ContractTest & {
@@ -27,7 +32,7 @@ export type additionalProperties = ContractTest & {
   additionalProperties?: boolean
 }
 
-export type ContractTestConfig = {
+export type ContractTestConfig = RequestSelector & {
   openApiOperationIds?: string[]
   openApiOperationId?: string
   openApiOperation?: string
@@ -44,7 +49,7 @@ export type ContractTestConfig = {
   responseTime?: ResponseTime
 }
 
-export type ContentTestConfig = {
+export type ContentTestConfig = RequestSelector & {
   openApiOperationIds?: string[]
   openApiOperationId?: string
   openApiOperation?: string
@@ -62,11 +67,12 @@ export type IntegrationTestConfig = {
 
 export type IntegrationTest = {
   openApiOperationId: string
+  openApiRequest?: string
   openApiResponse?: string
   variations: VariationConfig[]
 }
 
-export type VariationTestConfig = {
+export type VariationTestConfig = RequestSelector & {
   openApiOperationIds?: string[]
   openApiOperationId?: string
   openApiOperation?: string
@@ -150,7 +156,7 @@ export type OverwriteRequestHeadersConfig = OverwriteConfig & {
   description?: string
 }
 
-export type OverwriteRequestConfig = {
+export type OverwriteRequestConfig = RequestSelector & {
   openApiOperationIds?: string[]
   openApiOperationId?: string
   openApiOperation?: string
@@ -173,7 +179,7 @@ export type CollectionVariableConfig = {
   value?: any
 }
 
-export type AssignVariablesConfig = {
+export type AssignVariablesConfig = RequestSelector & {
   openApiOperationIds?: string[]
   openApiOperationId?: string
   openApiOperation?: string
@@ -181,7 +187,7 @@ export type AssignVariablesConfig = {
   collectionVariables: CollectionVariableConfig[]
 }
 
-export type ExtendTestsConfig = {
+export type ExtendTestsConfig = RequestSelector & {
   openApiOperationIds?: string[]
   openApiOperationId?: string
   openApiOperation?: string
@@ -191,7 +197,7 @@ export type ExtendTestsConfig = {
   append?: boolean
 }
 
-export type OperationPreRequestScriptConfig = {
+export type OperationPreRequestScriptConfig = RequestSelector & {
   openApiOperationIds?: string[]
   openApiOperationId?: string
   openApiOperation?: string

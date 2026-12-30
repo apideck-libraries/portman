@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from '../../utils/filesystem'
 import { Collection } from 'postman-collection'
 import { stripResponseExamples } from '../../application'
 

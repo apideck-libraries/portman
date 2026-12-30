@@ -682,6 +682,63 @@ describe('testResponseJsonSchema', () => {
     })
   })
 
+  it('generates strict checks for composed recursive responses', () => {
+    const doc = {
+      components: {
+        schemas: {
+          Node: {
+            type: 'object',
+            properties: { id: { type: 'string' }, child: { $ref: '#/components/schemas/Node' } }
+          }
+        }
+      }
+    } as unknown as OpenAPIV3.Document
+    const schema = {
+      allOf: [
+        { $ref: '#/components/schemas/Node' },
+        { type: 'object', properties: { label: { type: 'string' } } }
+      ]
+    }
+    const result = testResponseJsonSchema(
+      { enabled: true, additionalProperties: false },
+      schema,
+      pmOperation,
+      oasOperation,
+      [],
+      undefined,
+      doc
+    )
+    const script = result.getTests()?.script?.exec?.join('\n') ?? ''
+    const match = script.match(/^const schema = (.+)$/m)
+    if (!match) throw new Error('Missing generated schema')
+    const validate = new Ajv({ strict: false }).compile(JSON.parse(match[1]))
+    expect(validate({ id: 'a', label: 'root', child: { id: 'b' } })).toBe(true)
+    expect(validate({ id: 'a', extra: 1 })).toBe(false)
+    expect(validate({ id: 'a', child: { id: 'b', extra: 1 } })).toBe(false)
+  })
+
+  it('includes the operation in strict schema warnings', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      testResponseJsonSchema(
+        { enabled: true, additionalProperties: false },
+        {
+          allOf: [
+            { properties: { data: { properties: { id: { type: 'string' } } } } },
+            { properties: { data: { properties: { name: { type: 'string' } } } } }
+          ]
+        },
+        pmOperation,
+        oasOperation
+      )
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining(`[${pmOperation.method.toUpperCase()} ${pmOperation.path}]`)
+      )
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
   describe('convertJsonSchemaAdditionalProperties with additionalProperties false', () => {
     const validate = (schema: object, data: unknown): boolean =>
       new Ajv({ strict: false }).compile(

@@ -1,0 +1,23 @@
+{
+  "globals": {
+    "collectionVariables": {
+      "bearerToken": "YOUR_ACCESS_TOKEN",
+      "appId": "YOUR_APP_ID",
+      "consumerId": "YOUR_CONSUMER_ID"
+    },
+    "keyValueReplacements": {
+      "x-apideck-app-id": "{{appId}}",
+      "x-apideck-consumer-id": "{{consumerId}}"
+    }
+  },
+  "tests": {
+    "contractTests": [
+      {
+        "openApiOperation": "*::/*",
+        "statusSuccess": {
+          "enabled": true
+        }
+      }
+    ]
+  }
+}

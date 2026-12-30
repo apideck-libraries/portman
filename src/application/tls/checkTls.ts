@@ -1,6 +1,5 @@
 import net from 'net'
 import tls from 'tls'
-import { OpenAPIV3 } from 'openapi-types'
 
 /** Hybrid post-quantum key exchange groups (TLS 1.3), tried one at a time. */
 export const PQ_GROUPS = ['X25519MLKEM768', 'SecP256r1MLKEM768', 'SecP384r1MLKEM1024']
@@ -27,17 +26,34 @@ type HandshakeResult =
 
 export type TlsConnect = typeof tls.connect
 
+// Match the existing nonempty brace check without repeatedly scanning the
+// remainder of the URL for each opening brace.
+function hasUnresolvedVariable(url: string): boolean {
+  let start = url.indexOf('{')
+  while (start !== -1) {
+    const end = url.indexOf('}', start + 1)
+    if (end === -1) return false
+    if (end > start + 1) return true
+    start = url.indexOf('{', end + 1)
+  }
+  return false
+}
+
 /**
  * Resolve the host to test: the --baseUrl override first, else the first server of the
  * OpenAPI document, with server variables replaced by their default values.
  */
 export const resolveTlsTarget = (
   baseUrl: string | undefined,
-  oas?: Partial<OpenAPIV3.Document>
+  oas?: unknown
 ): TlsTarget | { skipped: string } => {
   let url = baseUrl || ''
   if (!url) {
-    const server = oas?.servers?.[0]
+    const server = (
+      oas as
+        | { servers?: { url: string; variables?: Record<string, { default?: unknown }> }[] }
+        | undefined
+    )?.servers?.[0]
     if (!server?.url)
       return {
         skipped: 'no base URL: set --baseUrl or add servers to the spec'
@@ -48,7 +64,8 @@ export const resolveTlsTarget = (
     }
   }
   if (url.startsWith('{{')) return { skipped: `the base URL is a Postman variable (${url})` }
-  if (/{[^}]+}/.test(url)) return { skipped: `the base URL has unresolved variables (${url})` }
+  if (hasUnresolvedVariable(url))
+    return { skipped: `the base URL has unresolved variables (${url})` }
   // OpenAPI allows relative server URLs. They have no host, so do not guess one.
   if (url.startsWith('/')) return { skipped: `the base URL is relative (${url}): set --baseUrl` }
 

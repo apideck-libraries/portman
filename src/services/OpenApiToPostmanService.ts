@@ -1,7 +1,7 @@
-import fs from 'fs-extra'
+import fs from '../utils/filesystem'
 import oaConverter from 'openapi-to-postmanv2'
 import { OpenAPIV3 } from 'openapi-types'
-import ora from 'ora'
+import { startProgress } from '../utils/progress'
 import path from 'path'
 
 export interface IOpenApiToPostmanConfig {
@@ -46,10 +46,7 @@ export class OpenApiToPostmanService {
         }
       }
 
-      const spinner = ora({
-        prefixText: ' ',
-        text: 'Converting OpenApi to Postman Collection'
-      }).start()
+      const progress = startProgress('Converting OpenApi to Postman Collection')
 
       // Convert OpenApi to Postman collection
       oaConverter.convertV2(
@@ -60,12 +57,14 @@ export class OpenApiToPostmanService {
         converterOptions,
         (err, status) => {
           if (err) {
-            spinner.fail(err.toString())
+            progress.fail(err.toString())
             reject(err)
+            return
           }
           if (!status.result) {
-            spinner.fail(status.reason)
+            progress.fail(status.reason)
             reject(status.reason)
+            return
           } else if (outputFile) {
             const filePath = path.resolve(outputFile)
 
@@ -73,15 +72,16 @@ export class OpenApiToPostmanService {
               fs.outputFileSync(filePath, JSON.stringify(status.output[0].data, null, 4))
             } catch (error) {
               console.log('Could not write to file', error)
-              spinner.fail(error.toString())
+              progress.fail(error.toString())
               reject(error)
+              return
             }
 
             // Return Postman collection
-            spinner.succeed('Conversion successful')
+            progress.succeed('Conversion successful')
             resolve(status.output[0].data)
           } else {
-            spinner.succeed('Conversion successful')
+            progress.succeed('Conversion successful')
             resolve(status.output[0].data)
           }
         }

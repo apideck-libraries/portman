@@ -1,5 +1,5 @@
 import * as Either from 'fp-ts/lib/Either'
-import fs from 'fs-extra'
+import fs from '../utils/filesystem'
 import { Collection } from 'postman-collection'
 import { TestSuite, VariationWriter } from '../application'
 import { getConfig } from '../lib'

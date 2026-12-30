@@ -1,0 +1,1274 @@
+{
+  "info": {
+    "name": "Scalar Galaxy",
+    "version": {
+      "raw": "1.0.0",
+      "major": 1,
+      "minor": 0,
+      "patch": 0,
+      "prerelease": [],
+      "build": [],
+      "string": "1.0.0"
+    },
+    "description": {
+      "content": "A supported subset of Scalar Galaxy, a fictional API. Adapted from Scalar revision 89d77d0 under the MIT license. See SCALAR-LICENSE.\n\nContact Support:\n Email: support@scalar.com",
+      "type": "text/plain"
+    },
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Planets",
+      "item": [
+        {
+          "name": "Get all planets",
+          "request": {
+            "method": "GET",
+            "url": {
+              "path": [
+                "planets"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "disabled": true,
+                  "description": {
+                    "content": "The number of items to return",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "key": "offset",
+                  "value": "0",
+                  "disabled": true,
+                  "description": {
+                    "content": "The number of items to skip before starting to collect the result set",
+                    "type": "text/plain"
+                  }
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "It's easy to say you know them all, but do you really? Retrieve all the planets and check whether you missed one."
+          },
+          "response": [
+            {
+              "name": "OK",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "path": [
+                    "planets"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "10",
+                      "disabled": true,
+                      "description": {
+                        "content": "The number of items to return",
+                        "type": "text/plain"
+                      }
+                    },
+                    {
+                      "key": "offset",
+                      "value": "0",
+                      "disabled": true,
+                      "description": {
+                        "content": "The number of items to skip before starting to collect the result set",
+                        "type": "text/plain"
+                      }
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": [],\n  \"meta\": {\n    \"limit\": 0,\n    \"offset\": 0,\n    \"total\": 0,\n    \"next\": \"\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// [GET]::/planets - Status code is 2xx",
+                  "pm.test(\"[GET]::/planets - Status code is 2xx\", function () {",
+                  "pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "// [GET]::/planets - Content-Type is application/json",
+                  "pm.test(\"[GET]::/planets - Content-Type is application/json\", function () {",
+                  "const value = pm.response.headers.get(\"Content-Type\");",
+                  "pm.expect(value).to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Query planets",
+          "request": {
+            "method": "QUERY",
+            "url": {
+              "path": [
+                "planets"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"type\": [\n    \"terrestrial\"\n  ],\n  \"minHabitabilityIndex\": 0,\n  \"sort\": \"name\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Search the planet catalog by sending a query payload with the HTTP QUERY method (new in OpenAPI 3.2). QUERY is safe and idempotent like GET, but accepts a request body so you can express richer filters than a URL query string allows."
+          },
+          "response": [
+            {
+              "name": "Matching planets",
+              "originalRequest": {
+                "method": "QUERY",
+                "url": {
+                  "path": [
+                    "planets"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"\",\n  \"type\": [\n    \"terrestrial\"\n  ],\n  \"minHabitabilityIndex\": 0,\n  \"sort\": \"name\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"data\": [],\n  \"meta\": {\n    \"limit\": 0,\n    \"offset\": 0,\n    \"total\": 0,\n    \"next\": \"\"\n  }\n}"
+            },
+            {
+              "name": "Bad Request",
+              "originalRequest": {
+                "method": "QUERY",
+                "url": {
+                  "path": [
+                    "planets"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"\",\n  \"type\": [\n    \"terrestrial\"\n  ],\n  \"minHabitabilityIndex\": 0,\n  \"sort\": \"name\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"\",\n  \"title\": \"\",\n  \"status\": 0,\n  \"detail\": \"\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// [QUERY]::/planets - Status code is 2xx",
+                  "pm.test(\"[QUERY]::/planets - Status code is 2xx\", function () {",
+                  "pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "// [QUERY]::/planets - Content-Type is application/json",
+                  "pm.test(\"[QUERY]::/planets - Content-Type is application/json\", function () {",
+                  "const value = pm.response.headers.get(\"Content-Type\");",
+                  "pm.expect(value).to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a planet",
+          "request": {
+            "method": "POST",
+            "url": {
+              "path": [
+                "planets"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"description\": \"\",\n  \"type\": \"terrestrial\",\n  \"habitabilityIndex\": 0,\n  \"physicalProperties\": {\n    \"mass\": 0,\n    \"radius\": 0,\n    \"gravity\": 0,\n    \"temperature\": {\n      \"min\": 0,\n      \"max\": 0,\n      \"average\": 0\n    }\n  },\n  \"atmosphere\": [\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    },\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    }\n  ],\n  \"discoveredAt\": \"\",\n  \"image\": \"\",\n  \"satellites\": [\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    },\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    }\n  ],\n  \"creator\": {\n    \"name\": \"\"\n  },\n  \"tags\": [],\n  \"successCallbackUrl\": \"\",\n  \"failureCallbackUrl\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Time to play god and create a new planet. What do you think? Ah, don't think too much. What could go wrong anyway?"
+          },
+          "response": [
+            {
+              "name": "Created",
+              "originalRequest": {
+                "method": "POST",
+                "url": {
+                  "path": [
+                    "planets"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"\",\n  \"description\": \"\",\n  \"type\": \"terrestrial\",\n  \"habitabilityIndex\": 0,\n  \"physicalProperties\": {\n    \"mass\": 0,\n    \"radius\": 0,\n    \"gravity\": 0,\n    \"temperature\": {\n      \"min\": 0,\n      \"max\": 0,\n      \"average\": 0\n    }\n  },\n  \"atmosphere\": [\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    },\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    }\n  ],\n  \"discoveredAt\": \"\",\n  \"image\": \"\",\n  \"satellites\": [\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    },\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    }\n  ],\n  \"creator\": {\n    \"name\": \"\"\n  },\n  \"tags\": [],\n  \"successCallbackUrl\": \"\",\n  \"failureCallbackUrl\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": 0,\n  \"name\": \"\",\n  \"description\": \"\",\n  \"type\": \"terrestrial\",\n  \"habitabilityIndex\": 0,\n  \"physicalProperties\": {\n    \"mass\": 0,\n    \"radius\": 0,\n    \"gravity\": 0,\n    \"temperature\": {\n      \"min\": 0,\n      \"max\": 0,\n      \"average\": 0\n    }\n  },\n  \"atmosphere\": [\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    },\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    }\n  ],\n  \"discoveredAt\": \"\",\n  \"image\": \"\",\n  \"satellites\": [\n    {\n      \"name\": \"\",\n      \"id\": 0,\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    },\n    {\n      \"name\": \"\",\n      \"id\": 0,\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    }\n  ],\n  \"creator\": {\n    \"id\": 0,\n    \"name\": \"\"\n  },\n  \"tags\": [],\n  \"lastUpdated\": \"\",\n  \"successCallbackUrl\": \"\",\n  \"failureCallbackUrl\": \"\"\n}"
+            },
+            {
+              "name": "Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "url": {
+                  "path": [
+                    "planets"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"\",\n  \"description\": \"\",\n  \"type\": \"terrestrial\",\n  \"habitabilityIndex\": 0,\n  \"physicalProperties\": {\n    \"mass\": 0,\n    \"radius\": 0,\n    \"gravity\": 0,\n    \"temperature\": {\n      \"min\": 0,\n      \"max\": 0,\n      \"average\": 0\n    }\n  },\n  \"atmosphere\": [\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    },\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    }\n  ],\n  \"discoveredAt\": \"\",\n  \"image\": \"\",\n  \"satellites\": [\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    },\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    }\n  ],\n  \"creator\": {\n    \"name\": \"\"\n  },\n  \"tags\": [],\n  \"successCallbackUrl\": \"\",\n  \"failureCallbackUrl\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"\",\n  \"title\": \"\",\n  \"status\": 0,\n  \"detail\": \"\"\n}"
+            },
+            {
+              "name": "Forbidden",
+              "originalRequest": {
+                "method": "POST",
+                "url": {
+                  "path": [
+                    "planets"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"\",\n  \"description\": \"\",\n  \"type\": \"terrestrial\",\n  \"habitabilityIndex\": 0,\n  \"physicalProperties\": {\n    \"mass\": 0,\n    \"radius\": 0,\n    \"gravity\": 0,\n    \"temperature\": {\n      \"min\": 0,\n      \"max\": 0,\n      \"average\": 0\n    }\n  },\n  \"atmosphere\": [\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    },\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    }\n  ],\n  \"discoveredAt\": \"\",\n  \"image\": \"\",\n  \"satellites\": [\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    },\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    }\n  ],\n  \"creator\": {\n    \"name\": \"\"\n  },\n  \"tags\": [],\n  \"successCallbackUrl\": \"\",\n  \"failureCallbackUrl\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"\",\n  \"title\": \"\",\n  \"status\": 0,\n  \"detail\": \"\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// [POST]::/planets - Status code is 2xx",
+                  "pm.test(\"[POST]::/planets - Status code is 2xx\", function () {",
+                  "pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "// [POST]::/planets - Content-Type is application/json",
+                  "pm.test(\"[POST]::/planets - Content-Type is application/json\", function () {",
+                  "const value = pm.response.headers.get(\"Content-Type\");",
+                  "pm.expect(value).to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get a planet",
+          "request": {
+            "method": "GET",
+            "url": {
+              "path": [
+                "planets",
+                ":planetId"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "type": "any",
+                  "key": "planetId",
+                  "value": "1",
+                  "description": {
+                    "content": "(Required) The ID of the planet to get",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "You'll better learn a little bit more about the planets. It might come in handy once space travel is available for everyone."
+          },
+          "response": [
+            {
+              "name": "Planet Found",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "path": [
+                    "planets",
+                    ":planetId"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "type": "any",
+                      "key": "planetId",
+                      "value": "1",
+                      "description": {
+                        "content": "(Required) The ID of the planet to get",
+                        "type": "text/plain"
+                      }
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": 0,\n  \"name\": \"\",\n  \"description\": \"\",\n  \"type\": \"terrestrial\",\n  \"habitabilityIndex\": 0,\n  \"physicalProperties\": {\n    \"mass\": 0,\n    \"radius\": 0,\n    \"gravity\": 0,\n    \"temperature\": {\n      \"min\": 0,\n      \"max\": 0,\n      \"average\": 0\n    }\n  },\n  \"atmosphere\": [\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    },\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    }\n  ],\n  \"discoveredAt\": \"\",\n  \"image\": \"\",\n  \"satellites\": [\n    {\n      \"name\": \"\",\n      \"id\": 0,\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    },\n    {\n      \"name\": \"\",\n      \"id\": 0,\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    }\n  ],\n  \"creator\": {\n    \"id\": 0,\n    \"name\": \"\"\n  },\n  \"tags\": [],\n  \"lastUpdated\": \"\",\n  \"successCallbackUrl\": \"\",\n  \"failureCallbackUrl\": \"\"\n}"
+            },
+            {
+              "name": "Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "path": [
+                    "planets",
+                    ":planetId"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "type": "any",
+                      "key": "planetId",
+                      "value": "1",
+                      "description": {
+                        "content": "(Required) The ID of the planet to get",
+                        "type": "text/plain"
+                      }
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"\",\n  \"title\": \"\",\n  \"status\": 0,\n  \"detail\": \"\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// [GET]::/planets/:planetId - Status code is 2xx",
+                  "pm.test(\"[GET]::/planets/:planetId - Status code is 2xx\", function () {",
+                  "pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "// [GET]::/planets/:planetId - Content-Type is application/json",
+                  "pm.test(\"[GET]::/planets/:planetId - Content-Type is application/json\", function () {",
+                  "const value = pm.response.headers.get(\"Content-Type\");",
+                  "pm.expect(value).to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Copy a planet",
+          "request": {
+            "method": "COPY",
+            "url": {
+              "path": [
+                "planets",
+                ":planetId"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "type": "any",
+                  "key": "planetId",
+                  "value": "1",
+                  "description": {
+                    "content": "(Required) The ID of the planet to get",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Destination",
+                "value": "/planets/999",
+                "description": {
+                  "content": "(Required) The location where the copied planet should be created",
+                  "type": "text/plain"
+                }
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Duplicate an existing planet using the WebDAV-style COPY method. This demonstrates how OpenAPI 3.2 describes custom HTTP methods."
+          },
+          "response": [
+            {
+              "name": "Planet copied",
+              "originalRequest": {
+                "method": "COPY",
+                "url": {
+                  "path": [
+                    "planets",
+                    ":planetId"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "type": "any",
+                      "key": "planetId",
+                      "value": "1",
+                      "description": {
+                        "content": "(Required) The ID of the planet to get",
+                        "type": "text/plain"
+                      }
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Destination",
+                    "value": "/planets/999",
+                    "description": {
+                      "content": "(Required) The location where the copied planet should be created",
+                      "type": "text/plain"
+                    }
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": 0,\n  \"name\": \"\",\n  \"description\": \"\",\n  \"type\": \"terrestrial\",\n  \"habitabilityIndex\": 0,\n  \"physicalProperties\": {\n    \"mass\": 0,\n    \"radius\": 0,\n    \"gravity\": 0,\n    \"temperature\": {\n      \"min\": 0,\n      \"max\": 0,\n      \"average\": 0\n    }\n  },\n  \"atmosphere\": [\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    },\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    }\n  ],\n  \"discoveredAt\": \"\",\n  \"image\": \"\",\n  \"satellites\": [\n    {\n      \"name\": \"\",\n      \"id\": 0,\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    },\n    {\n      \"name\": \"\",\n      \"id\": 0,\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    }\n  ],\n  \"creator\": {\n    \"id\": 0,\n    \"name\": \"\"\n  },\n  \"tags\": [],\n  \"lastUpdated\": \"\",\n  \"successCallbackUrl\": \"\",\n  \"failureCallbackUrl\": \"\"\n}"
+            },
+            {
+              "name": "Not Found",
+              "originalRequest": {
+                "method": "COPY",
+                "url": {
+                  "path": [
+                    "planets",
+                    ":planetId"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "type": "any",
+                      "key": "planetId",
+                      "value": "1",
+                      "description": {
+                        "content": "(Required) The ID of the planet to get",
+                        "type": "text/plain"
+                      }
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Destination",
+                    "value": "/planets/999",
+                    "description": {
+                      "content": "(Required) The location where the copied planet should be created",
+                      "type": "text/plain"
+                    }
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"\",\n  \"title\": \"\",\n  \"status\": 0,\n  \"detail\": \"\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// [COPY]::/planets/:planetId - Status code is 2xx",
+                  "pm.test(\"[COPY]::/planets/:planetId - Status code is 2xx\", function () {",
+                  "pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "// [COPY]::/planets/:planetId - Content-Type is application/json",
+                  "pm.test(\"[COPY]::/planets/:planetId - Content-Type is application/json\", function () {",
+                  "const value = pm.response.headers.get(\"Content-Type\");",
+                  "pm.expect(value).to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update a planet",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "path": [
+                "planets",
+                ":planetId"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "type": "any",
+                  "key": "planetId",
+                  "value": "1",
+                  "description": {
+                    "content": "(Required) The ID of the planet to get",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"description\": \"\",\n  \"type\": \"terrestrial\",\n  \"habitabilityIndex\": 0,\n  \"physicalProperties\": {\n    \"mass\": 0,\n    \"radius\": 0,\n    \"gravity\": 0,\n    \"temperature\": {\n      \"min\": 0,\n      \"max\": 0,\n      \"average\": 0\n    }\n  },\n  \"atmosphere\": [\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    },\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    }\n  ],\n  \"discoveredAt\": \"\",\n  \"image\": \"\",\n  \"satellites\": [\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    },\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    }\n  ],\n  \"creator\": {\n    \"name\": \"\"\n  },\n  \"tags\": [],\n  \"successCallbackUrl\": \"\",\n  \"failureCallbackUrl\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Sometimes you make mistakes, that's fine. No worries, you can update all planets."
+          },
+          "response": [
+            {
+              "name": "Planet updated successfully",
+              "originalRequest": {
+                "method": "PUT",
+                "url": {
+                  "path": [
+                    "planets",
+                    ":planetId"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "type": "any",
+                      "key": "planetId",
+                      "value": "1",
+                      "description": {
+                        "content": "(Required) The ID of the planet to get",
+                        "type": "text/plain"
+                      }
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"\",\n  \"description\": \"\",\n  \"type\": \"terrestrial\",\n  \"habitabilityIndex\": 0,\n  \"physicalProperties\": {\n    \"mass\": 0,\n    \"radius\": 0,\n    \"gravity\": 0,\n    \"temperature\": {\n      \"min\": 0,\n      \"max\": 0,\n      \"average\": 0\n    }\n  },\n  \"atmosphere\": [\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    },\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    }\n  ],\n  \"discoveredAt\": \"\",\n  \"image\": \"\",\n  \"satellites\": [\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    },\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    }\n  ],\n  \"creator\": {\n    \"name\": \"\"\n  },\n  \"tags\": [],\n  \"successCallbackUrl\": \"\",\n  \"failureCallbackUrl\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": 0,\n  \"name\": \"\",\n  \"description\": \"\",\n  \"type\": \"terrestrial\",\n  \"habitabilityIndex\": 0,\n  \"physicalProperties\": {\n    \"mass\": 0,\n    \"radius\": 0,\n    \"gravity\": 0,\n    \"temperature\": {\n      \"min\": 0,\n      \"max\": 0,\n      \"average\": 0\n    }\n  },\n  \"atmosphere\": [\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    },\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    }\n  ],\n  \"discoveredAt\": \"\",\n  \"image\": \"\",\n  \"satellites\": [\n    {\n      \"name\": \"\",\n      \"id\": 0,\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    },\n    {\n      \"name\": \"\",\n      \"id\": 0,\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    }\n  ],\n  \"creator\": {\n    \"id\": 0,\n    \"name\": \"\"\n  },\n  \"tags\": [],\n  \"lastUpdated\": \"\",\n  \"successCallbackUrl\": \"\",\n  \"failureCallbackUrl\": \"\"\n}"
+            },
+            {
+              "name": "Bad Request",
+              "originalRequest": {
+                "method": "PUT",
+                "url": {
+                  "path": [
+                    "planets",
+                    ":planetId"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "type": "any",
+                      "key": "planetId",
+                      "value": "1",
+                      "description": {
+                        "content": "(Required) The ID of the planet to get",
+                        "type": "text/plain"
+                      }
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"\",\n  \"description\": \"\",\n  \"type\": \"terrestrial\",\n  \"habitabilityIndex\": 0,\n  \"physicalProperties\": {\n    \"mass\": 0,\n    \"radius\": 0,\n    \"gravity\": 0,\n    \"temperature\": {\n      \"min\": 0,\n      \"max\": 0,\n      \"average\": 0\n    }\n  },\n  \"atmosphere\": [\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    },\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    }\n  ],\n  \"discoveredAt\": \"\",\n  \"image\": \"\",\n  \"satellites\": [\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    },\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    }\n  ],\n  \"creator\": {\n    \"name\": \"\"\n  },\n  \"tags\": [],\n  \"successCallbackUrl\": \"\",\n  \"failureCallbackUrl\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"\",\n  \"title\": \"\",\n  \"status\": 0,\n  \"detail\": \"\"\n}"
+            },
+            {
+              "name": "Forbidden",
+              "originalRequest": {
+                "method": "PUT",
+                "url": {
+                  "path": [
+                    "planets",
+                    ":planetId"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "type": "any",
+                      "key": "planetId",
+                      "value": "1",
+                      "description": {
+                        "content": "(Required) The ID of the planet to get",
+                        "type": "text/plain"
+                      }
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"\",\n  \"description\": \"\",\n  \"type\": \"terrestrial\",\n  \"habitabilityIndex\": 0,\n  \"physicalProperties\": {\n    \"mass\": 0,\n    \"radius\": 0,\n    \"gravity\": 0,\n    \"temperature\": {\n      \"min\": 0,\n      \"max\": 0,\n      \"average\": 0\n    }\n  },\n  \"atmosphere\": [\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    },\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    }\n  ],\n  \"discoveredAt\": \"\",\n  \"image\": \"\",\n  \"satellites\": [\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    },\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    }\n  ],\n  \"creator\": {\n    \"name\": \"\"\n  },\n  \"tags\": [],\n  \"successCallbackUrl\": \"\",\n  \"failureCallbackUrl\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"\",\n  \"title\": \"\",\n  \"status\": 0,\n  \"detail\": \"\"\n}"
+            },
+            {
+              "name": "Not Found",
+              "originalRequest": {
+                "method": "PUT",
+                "url": {
+                  "path": [
+                    "planets",
+                    ":planetId"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "type": "any",
+                      "key": "planetId",
+                      "value": "1",
+                      "description": {
+                        "content": "(Required) The ID of the planet to get",
+                        "type": "text/plain"
+                      }
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"\",\n  \"description\": \"\",\n  \"type\": \"terrestrial\",\n  \"habitabilityIndex\": 0,\n  \"physicalProperties\": {\n    \"mass\": 0,\n    \"radius\": 0,\n    \"gravity\": 0,\n    \"temperature\": {\n      \"min\": 0,\n      \"max\": 0,\n      \"average\": 0\n    }\n  },\n  \"atmosphere\": [\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    },\n    {\n      \"compound\": \"\",\n      \"percentage\": 0\n    }\n  ],\n  \"discoveredAt\": \"\",\n  \"image\": \"\",\n  \"satellites\": [\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    },\n    {\n      \"name\": \"\",\n      \"description\": \"\",\n      \"diameter\": 0,\n      \"type\": \"moon\",\n      \"orbit\": {\n        \"planet\": \"\",\n        \"orbitalPeriod\": 0,\n        \"distance\": 0\n      }\n    }\n  ],\n  \"creator\": {\n    \"name\": \"\"\n  },\n  \"tags\": [],\n  \"successCallbackUrl\": \"\",\n  \"failureCallbackUrl\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"\",\n  \"title\": \"\",\n  \"status\": 0,\n  \"detail\": \"\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// [PUT]::/planets/:planetId - Status code is 2xx",
+                  "pm.test(\"[PUT]::/planets/:planetId - Status code is 2xx\", function () {",
+                  "pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "// [PUT]::/planets/:planetId - Content-Type is application/json",
+                  "pm.test(\"[PUT]::/planets/:planetId - Content-Type is application/json\", function () {",
+                  "const value = pm.response.headers.get(\"Content-Type\");",
+                  "pm.expect(value).to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete a planet",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "path": [
+                "planets",
+                ":planetId"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "type": "any",
+                  "key": "planetId",
+                  "value": "1",
+                  "description": {
+                    "content": "(Required) The ID of the planet to get",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "This endpoint was used to delete planets. Unfortunately, that caused a lot of trouble for planets with life. So, this endpoint is now deprecated and should not be used anymore."
+          },
+          "response": [
+            {
+              "name": "No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "url": {
+                  "path": [
+                    "planets",
+                    ":planetId"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "type": "any",
+                      "key": "planetId",
+                      "value": "1",
+                      "description": {
+                        "content": "(Required) The ID of the planet to get",
+                        "type": "text/plain"
+                      }
+                    }
+                  ]
+                },
+                "header": []
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "cookie": []
+            },
+            {
+              "name": "Not Found",
+              "originalRequest": {
+                "method": "DELETE",
+                "url": {
+                  "path": [
+                    "planets",
+                    ":planetId"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "type": "any",
+                      "key": "planetId",
+                      "value": "1",
+                      "description": {
+                        "content": "(Required) The ID of the planet to get",
+                        "type": "text/plain"
+                      }
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"\",\n  \"title\": \"\",\n  \"status\": 0,\n  \"detail\": \"\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// [DELETE]::/planets/:planetId - Status code is 2xx",
+                  "pm.test(\"[DELETE]::/planets/:planetId - Status code is 2xx\", function () {",
+                  "pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://galaxy.scalar.com",
+      "type": "string"
+    }
+  ]
+}

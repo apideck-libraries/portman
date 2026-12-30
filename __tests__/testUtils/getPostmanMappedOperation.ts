@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from '../../src/utils/filesystem'
 import { Collection, FormParam, QueryParam } from 'postman-collection'
 import { OpenApiParser } from '../../src/oas'
 import { PostmanMappedOperation, PostmanParser } from '../../src/postman'

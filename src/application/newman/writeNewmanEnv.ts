@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from '../../utils/filesystem'
 import { CollectionDefinition } from 'postman-collection'
 
 export const writeNewmanEnv = (obj: CollectionDefinition, newmanEnvFilePath: string): void => {

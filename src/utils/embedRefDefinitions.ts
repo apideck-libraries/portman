@@ -1,3 +1,7 @@
+import { resolvePointer } from './jsonPointer'
+import { mapSchemaChildren } from './jsonSchemaKeywords'
+export { resolvePointer, resolveLocalRef } from './jsonPointer'
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyObject = Record<string, any>
 
@@ -8,58 +12,7 @@ export interface EmbedRefDefinitionsResult {
   resolved: boolean
 }
 
-// Keys whose values are data, not schemas, so a "$ref" string inside them must not be followed
-const DATA_KEYS = new Set(['example', 'examples', 'enum', 'const', 'default'])
-
-// Keys whose values map arbitrary names to schemas. The names are not keywords, so a property
-// called "default" or "x-foo" is a schema like any other
-const SCHEMA_MAP_KEYS = new Set([
-  'properties',
-  'patternProperties',
-  'dependentSchemas',
-  'definitions',
-  '$defs'
-])
-
-// Vendor extensions hold arbitrary metadata, just like the data keywords
-const isDataKey = (key: string): boolean => DATA_KEYS.has(key) || key.startsWith('x-')
-
 const DEFINITIONS_KEY = 'definitions'
-
-export const resolvePointer = (doc: AnyObject, ref: string): unknown => {
-  if (!ref.startsWith('#/')) return undefined
-  const tokens = ref
-    .slice(2)
-    .split('/')
-    .map(token => decodeURIComponent(token).replace(/~1/g, '/').replace(/~0/g, '~'))
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let node: any = doc
-  for (const token of tokens) {
-    if (node === null || typeof node !== 'object' || !(token in node)) return undefined
-    node = node[token]
-  }
-  return node
-}
-
-/**
- * Follows a chain of local `$ref`s (e.g. a response object that points at
- * `#/components/responses/Foo`) until it reaches an object without `$ref`.
- * Returns the input unchanged when it can't be resolved.
- */
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types, @typescript-eslint/no-explicit-any
-export const resolveLocalRef = <T = any>(obj: T, doc?: AnyObject): T => {
-  let current: any = obj // eslint-disable-line @typescript-eslint/no-explicit-any
-  const seen = new Set<string>()
-  while (doc && current && typeof current === 'object' && typeof current.$ref === 'string') {
-    const ref = current.$ref as string
-    if (seen.has(ref)) return obj
-    seen.add(ref)
-    const target = resolvePointer(doc, ref)
-    if (target === undefined) return obj
-    current = target
-  }
-  return current
-}
 
 const definitionNameFor = (ref: string, taken: Set<string>): string => {
   const componentMatch = ref.match(/^#\/components\/schemas\/([^/]+)$/)
@@ -105,30 +58,20 @@ export const embedRefDefinitions = (
     if (Array.isArray(node)) return node.map(rewrite)
     if (node === null || typeof node !== 'object') return node
 
-    const out: AnyObject = {}
-    for (const [key, value] of Object.entries(node)) {
-      if (key === '$ref' && typeof value === 'string') {
-        if (!value.startsWith('#/') || resolvePointer(oasDoc, value) === undefined) {
-          resolved = false
-          out[key] = value
-          continue
-        }
-        let name = nameByRef.get(value)
-        if (!name) {
-          name = definitionNameFor(value, taken)
-          nameByRef.set(value, name)
-          pending.push({ ref: value, name })
-        }
-        out[key] = `#/${DEFINITIONS_KEY}/${encodeURIComponent(name)}`
-      } else if (isDataKey(key)) {
-        out[key] = value
-      } else if (SCHEMA_MAP_KEYS.has(key) && value && typeof value === 'object') {
-        out[key] = Object.fromEntries(
-          Object.entries(value).map(([name, subSchema]) => [name, rewrite(subSchema)])
-        )
-      } else {
-        out[key] = rewrite(value)
+    const out = mapSchemaChildren(node, child => rewrite(child)) as AnyObject
+    const ref = node.$ref
+    if (typeof ref === 'string') {
+      if (!ref.startsWith('#/') || resolvePointer(oasDoc, ref) === undefined) {
+        resolved = false
+        return out
       }
+      let name = nameByRef.get(ref)
+      if (!name) {
+        name = definitionNameFor(ref, taken)
+        nameByRef.set(ref, name)
+        pending.push({ ref, name })
+      }
+      out.$ref = `#/${DEFINITIONS_KEY}/${encodeURIComponent(name)}`
     }
     return out
   }

@@ -1,0 +1,24 @@
+meta {
+  name: CRM API - Contract tests
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{bearerToken}}
+}
+
+vars:pre-request {
+  bearerToken: YOUR_ACCESS_TOKEN
+  appId: YOUR_APP_ID
+  consumerId: YOUR_CONSUMER_ID
+}
+
+docs {
+  Welcome to the CRM API from Apideck.
+  
+  Contact Support:
+   Email: hello@apideck.com
+}

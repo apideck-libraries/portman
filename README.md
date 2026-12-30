@@ -8,18 +8,21 @@
 
 # Portman 👨🏽‍🚀
 
-Port OpenAPI Spec to Postman Collection, with contract & variation tests included!
+Generate API requests and contract, variation and integration tests from OpenAPI. Enrich requests with variables and overrides, then export or run them with Portman.
 
-Portman leverages OpenAPI documents, with all its defined API request/response properties, to power your Postman collection.
-Let Portman do all the work and inject contract & variation tests with a minimum of configuration.
-Customize the Postman requests & variables with a wide range of options to assign & overwrite variables.
+Portman leverages OpenAPI documents, with all its defined API request/response properties, to generate Postman, Bruno and .HTTP requests. Let Portman do all the work and inject contract & variation tests with a minimum of configuration. Customize the requests & variables with a wide range of options to assign & overwrite variables.
 
-> [!IMPORTANT]  
-> **Important Change:** If you are using version 1.28.0 with a custom Postman config file specified by the `--postmanConfigFile` flag, please ensure that the `parametersResolution` option is set to either "Example" or "Schema". The options `requestParametersResolution` and `exampleParametersResolution` are deprecated openapi-to-postman options.
+## What's new in v2
+
+- The OpenCollection pipeline is the default. Postman remains the default output.
+- Export Postman, Bruno, OpenCollection or portable HTTP requests.
+- Run requests and checks with the native Portman runner and write a JSON report.
+- Basic OpenAPI 3.2 support includes `QUERY` and `additionalOperations`. See [the limitations](#openapi-32-support).
+- The [architecture guide](architecture.md) explains the conversion, enrichment and export stages.
 
 ## Why use Portman?
 
-Convert your OpenAPI spec to Postman, generate contract & variation tests, upload the Postman collection & run the tests through Newman.
+Convert your OpenAPI spec, generate contract and variation tests, and run them with Portman or an external runtime.
 Include the Portman CLI as part of an automated process for injecting the power of Portman directly into your CI/CD pipeline.
 
 [Read the full blog post](https://blog.apideck.com/announcing-portman)
@@ -31,6 +34,11 @@ With Portman, you can:
 - [x] Convert an OpenAPI document to a Postman collection
   - [x] Support for OpenAPI 3.0
   - [x] Support for OpenAPI 3.1
+  - [x] Basic OpenAPI 3.2 support, including `QUERY` and `additionalOperations` in the OpenCollection pipeline [learn more](#openapi-32-support)
+- [x] Export Bruno collections and Bruno JSON [learn more](#bruno-export)
+- [x] Export OpenCollection bundles and directories [learn more](#opencollection-export)
+- [x] Export portable HTTP requests with compatibility reporting [learn more](#http-export)
+- [x] Run requests and checks with the native Portman runner and write JSON reports [learn more](#native-execution-and-reporting)
 - Extend the Postman collection with capabilities
   - [x] Inject Postman Contract Tests - [learn more](./examples/testsuite-contract-tests/readme.md)
   - [x] Assign collection variables - [learn more](./examples/testsuite-assign-variables/readme.md)
@@ -41,42 +49,39 @@ With Portman, you can:
   - [x] Fuzz Postman requests - [learn more](./examples/testsuite-fuzzing-tests/readme.md)
   - [x] Security regression tests mapped to the OWASP API Top 10 - [learn more](./examples/testsuite-security-tests/readme.md)
 - [x] Upload the Postman collection to your Postman app - [learn more](#configure-automatic-upload-to-postman-app)
-- [x] Test the Postman collection with Newman - [learn more](#run-newman-with-newman-options)
+- [x] Export Postman collections for external Newman execution - [learn more](#run-newman-externally)
 - [x] Split the configuration into multiple files using $ref
 - [x] Manage everything in config file for easy local or CI/CD usage - [learn more](#pass-all-cli-options-as-jsonyaml-file)
 
 ## Getting started
 
-1. [Install Portman](#installation)
-2. Initialize Portman CLI configuration by running: `$ portman --init`
+Run Portman against an existing OpenAPI specification using NPX.
 
-OR
+```sh
+npx @apideck/portman -l my-openapi-spec.yaml
+```
 
-1. [Install Portman](#installation)
-2. Copy `.env.example` to `.env` and add environment variables you need available to your collection
-3. Copy/rename and customize each of the \_\_\_\_.default.json config files in the root directory to suit your needs
-4. Start converting your OpenAPI document to Postman
+For a hosted specification, use `-u` instead.
 
-OR
+```sh
+npx @apideck/portman -u https://petstore3.swagger.io/api/v3/openapi.json
+```
 
-If you have an existing OpenAPI specification, try running Portman without any special setup to see how it can generate a Postman collection with contract tests with it's default configuration.
+Portman generates a Postman collection with a request for each operation and contract tests for the responses. See the [contract testing example](./examples/testsuite-contract-tests/readme.md) and its [configuration](./examples/testsuite-contract-tests/default-portman-config.json).
 
-1. [Install Portman](#installation)
-2. Run portman on your OpenAPI spec, ie: 
-- `npx portman -l my-openapi-spec.yaml` 
-- (if your spec is hosted use the `-u` parameter, ie:
-  - `npx portman -u https://petstore3.swagger.io/api/v3/openapi.json`
-
-This will generate a postman collection that contains a request for every method:endpoint combination defined in your spec, and include a set of "Contract Tests" for each one.  You can learn more about contract tests, and how to examine the generated collection [here](./examples/testsuite-contract-tests/readme.md).
-
-(Running portman with no explicit configuration is the same as running it with [this configuration file](./examples/testsuite-contract-tests/default-portman-config.json))
-
-All configuration options to convert from OpenAPI to Postman can be found in the [openapi-to-postman](https://github.com/postmanlabs/openapi-to-postman/blob/develop/OPTIONS.md) package documentation.
-All configuration options to filter flags/tags/methods/operations/... from OpenAPI can be found in the [openapi-format](https://github.com/thim81/openapi-format#openapi-filter-options) package documentation or using the online [openapi-format playground](https://openapi-format-playground.vercel.app/).
+For OpenAPI filtering options, see the [OpenAPI Format documentation](https://github.com/thim81/openapi-format#openapi-filter-options).
 
 ## Installation
 
-### Local Installation (recommended)
+### NPX usage (recommended)
+
+To execute the CLI without installing it via npm, use the npx method.
+
+```shell
+$ npx @apideck/portman -l your-openapi-file.yaml
+```
+
+### Local Installation
 
 You can add the Portman CLI to the `node_modules` by using:
 
@@ -99,79 +104,48 @@ you are using an older version of npm, `./node_modules/.bin/portman -l your-open
 $ npm install -g @apideck/portman
 ```
 
-### NPX usage
-
-To execute the CLI without installing it via npm, use the npx method.
-
-```shell
-$ npx @apideck/portman -l your-openapi-file.yaml
-```
-
 ## CLI Usage
 
-```
-Usage: -u <url> -l <local> -b <baseUrl> -t <includeTests>
-
-Options:
- --help                     Show help                                                                        [boolean]
- --version                  Show version number                                                              [boolean]
- --url,-u                   URL of OAS to port to Postman collection                                         [string]
- --local, -l                Use local OAS to port to Postman collection                                      [string]
- --baseUrl, -b              Override spec baseUrl to use in Postman                                          [string]
- --output, -o               Write the Postman collection to an output file                                   [string]
- --oaOutput                 Write the (filtered) OpenAPI file to an output file                              [string]
- --runNewman, -n            Run Newman on newly created collection                                           [boolean]
- --checkTls                 Test the base URL for post-quantum TLS key exchange (X25519MLKEM768)            [boolean]
- --newmanRunOptions         JSON stringified object to pass options for configuring Newman                   [string]
- --newmanOptionsFile        Path/URL to Newman options file to pass options for configuring Newman           [string]
- --jsonReport               Write a machine-readable JSON report of the Newman run to this file path          [string]
- --newmanIterationData, -d  Iteration data to run Newman with newly created collection                       [string]
- --localPostman             Use local Postman collection, skips OpenAPI conversion                           [string]
- --syncPostman              Upload generated collection to Postman (default: false)                          [boolean]
- --syncPostmanCollectionIds Synchronises the IDs of newly created postman collections with those already
-                            on Postman, useful when you want to use Postman pull request (default: false)    [boolean]
- --postmanFastSync          Postman sync creates new collection (new UID),instead of update (default: false) [boolean]
- --postmanRefreshCache      Postman sync will refresh all local cached Postman API data (default: false)     [boolean]
- --postmanUid, -p           Postman collection UID to upload with the generated Postman collection           [string]
- --postmanWorkspaceName     Postman Workspace name to target the upload of the generated Postman collection  [string]
- --includeTests, -t         Inject Portman test suite (default: true)                                        [boolean]
- --bundleContractTests      Bundle Portman contract tests in a separate folder in Postman (default: false)   [boolean]
- --portmanConfigFile, -c    Path/URL to Portman settings config file (portman-config.json)                   [string]
- --postmanConfigFile,-s     Path to openapi-to-postman config file (postman-config.json)                     [string]
- --filterFile               Path/URL to openapi-format config file (oas-format-filter.json)                  [string]
- --envFile                  Path to the .env file to inject environment variables                            [string]
- --collectionName           Overwrite OpenAPI title to set the Postman collection name                       [string]
- --cliOptionsFile           Path/URL to Portman CLI options file                                             [string]
- --ignoreCircularRefs       Ignore circular references in OpenAPI spec (default: false)                      [boolean]
- --logAssignVariables       Toggle logging of assigned variables (default: true)                             [boolean]
- --warn/--no-warn           Toggle warnings for missing openApiOperationIds (default: true)                  [boolean]
- --init                     Configure Portman CLI options in an interactive manner                           [string]
- --extraUnknownFormats      Add extra unknown formats to json schema tests                                   [array]
-```
-
-### Environment variables as Postman variables
-
-Portman uses `dotenv` to not only access variables for functionality, but you can also add environment variables that you'd like declared within your Postman environment.
-Simply prefix any variable name with `PORTMAN_`, and it will be available for use in your Postman collection as the camel-cased equivalent. For example:
-
-```
-PORTMAN_CONSUMER_ID=test_user_id
-```
-
-will be available in your collection or tests by referencing:
-
-```
-{{consumerId}}
-```
-
-It is possible to set a spec-specific `.env` file, that lives next to your config files. The path can be passed in via `envFile` cli option.
-This is useful if you have Portman managing multiple specs that have unique environment requirements.
-
-By default, Portman will leverage any ENVIRONMENT variable that is defined that starts with `PORTMAN_`.
-
-Another option to set variables is by configuring them as `collectionVariables` in the [globals section](#portman---globals-property) of your Portman configuration.
+Usage `portman -u <url> | -l <path> [options]`. See the [CLI options](#cli-options) below.
 
 ### CLI Options
+
+| Option | Description |
+| --- | --- |
+| `--url`, `-u <url>` | Load an OpenAPI document from a URL |
+| `--local`, `-l <path>` | Load a local OpenAPI document |
+| `--baseUrl`, `-b <url>` | Override the server URL |
+| `--format` | `postman` (default), `opencollection`, `bruno`, `bruno-json` or `http` |
+| `--output`, `-o <path>` | Set the output file or directory |
+| `--layout` | OpenCollection layout, `bundled` (default) or `directory` |
+| `--compatibility` | `strict` (default) or `warn` to allow omitted assertions where supported |
+| `--conversionReport <path>` | Write the conversion report as JSON |
+| `--runPortman` | Execute requests and checks with the native runner |
+| `--portmanReport <path>` | Write the native run report as JSON. Requires `--runPortman` |
+| `--portmanEnvironment <name>` | Select the environment for native execution |
+| `--portmanTimeout <ms>` | Set the default native request timeout |
+| `--portmanFollowRedirects` | Follow same-origin redirects in native runs |
+| `--includeTests`, `-t <boolean>` | Include generated tests, enabled by default |
+| `--bundleContractTests` | Group contract tests in a separate folder |
+| `--portmanConfigFile`, `-c <path>` | Load Portman enrichment settings |
+| `--postmanConfigFile`, `-s <path>` | Load converter settings |
+| `--cliOptionsFile <path>` | Load CLI options from JSON or YAML |
+| `--filterFile <path>`, `--oaOutput <path>` | Filter OpenAPI or write the filtered document |
+| `--envFile <path>` | Load environment variables |
+| `--collectionName <name>` | Override the collection name |
+| `--extraUnknownFormats` | Allow additional formats in schema validation |
+| `--ignoreCircularRefs` | Keep circular references during loading |
+| `--logAssignVariables <boolean>` | Toggle variable assignment logging |
+| `--warn` | Toggle warnings for missing operation IDs |
+| `--checkTls` | Check the server for post-quantum TLS key exchange |
+| `--syncPostman` | Upload the Postman collection |
+| `--postmanUid`, `-p <uid>` | Select the Postman collection to update |
+| `--postmanWorkspaceName <name>` | Select the Postman workspace |
+| `--postmanFastSync`, `--postmanRefreshCache` | Recreate the collection during sync or refresh the sync cache |
+| `--init` | Initialize configuration in an interactive terminal |
+| `--pipeline` | `opencollection` (default) or `v1` (OpenAPI to Postman) |
+| `--help` | Show CLI help |
+| `--version` | Show installed version |
 
 ###### Initialize Portman CLI configuration
 
@@ -189,16 +163,11 @@ The `init` option is interactive and needs a terminal (TTY). In non-interactive 
 portman -u https://specs.apideck.com/crm.yml
 ```
 
-###### Overwrite the baseUrl in spec and run Newman
+###### Override the base URL and export a Postman collection
 
 ```
-portman -u https://specs.apideck.com/crm.yml -b http://localhost:3050 -n true
-```
-
-###### Path pass to a local data file for Newman to use for iterations
-
-```
-portman -u https://specs.apideck.com/crm.yml -b http://localhost:3050 -n true -d ./tmp/newman/data/crm.json
+portman -u https://specs.apideck.com/crm.yml -b http://localhost:3050 -o collection.json
+npx newman run collection.json --ignore-redirects
 ```
 
 ###### Pass the path to a local spec (useful when updating your specs) and output Postman collection locally
@@ -296,16 +265,6 @@ By passing the CLI options as parameter, you can overwrite the defined CLI optio
 
 For more details, review the [cli-options example](https://github.com/apideck-libraries/portman/tree/main/examples/cli-options).
 
-###### Run Newman with Newman options
-
-All [Newman configuration options](https://learning.postman.com/docs/running-collections/using-newman-cli/command-line-integration-with-newman/#options) to run Newman can be passed along through Portman.
-
-```
-portman -u https://specs.apideck.com/crm.yml -c ./tmp/crm/portman-config.json --runNewman --newmanOptionsFile ./tmp/crm/newman-options.json
-```
-
-For more details, review the [cli-options example](https://github.com/apideck-libraries/portman/tree/main/examples/cli-options).
-
 ###### Check the base URL for post-quantum TLS
 
 Use `--checkTls` to test if the API server accepts post-quantum key exchange. Portman takes the `--baseUrl`, or else
@@ -335,77 +294,153 @@ becomes practical. In December 2026 the NSA advised organisations to move to pos
   It does not test certificates or signatures.
 - It skips `http` URLs, relative server URLs and base URLs that are Postman variables. Set `--baseUrl` for those.
 
-###### Write a JSON report of the Newman run
-
-Use `--jsonReport <path>` together with `--runNewman` to write a machine-readable report of the Newman run. The report is
-meant for CI tooling and AI coding agents: every failure is mapped back to the OpenAPI operation and Portman test type, so
-there is no need to parse the Newman CLI output.
-
-```
-portman -l ./tmp/specs/crm.yml -b http://localhost:3050 --runNewman --jsonReport ./tmp/newman/report.json
-```
-
-The option can also be set in the [CLI options file](#pass-all-cli-options-as-jsonyaml-file) as `"jsonReport": "./tmp/newman/report.json"`.
-
-The report is written on success and on failure, before Portman exits. The exit code does not change: a run with
-failures still exits with code `1`. The report is only written to a file; stdout is shared with the Newman CLI reporter.
-
-Example report:
-
-```json
-{
-  "version": 1,
-  "portmanVersion": "1.35.2",
-  "spec": "./tmp/specs/crm.yml",
-  "baseUrl": "http://localhost:3050",
-  "startedAt": "2026-10-31T17:11:29.860Z",
-  "finishedAt": "2026-10-31T17:11:29.969Z",
-  "summary": { "requests": 2, "assertions": 8, "failedAssertions": 1, "failures": 1, "passed": false },
-  "runError": null,
-  "failures": [
-    {
-      "request": "Get lead",
-      "method": "GET",
-      "url": "http://localhost:3050/crm/leads/123",
-      "openApiOperation": "GET::/crm/leads/{id}",
-      "openApiOperationId": "leadsOne",
-      "variation": false,
-      "failureType": "assertion",
-      "assertion": "[GET]::/crm/leads/:id - Schema is valid",
-      "testType": "schemaValidation",
-      "message": "expected data to satisfy schema but found following errors: \ndata.name should be string",
-      "response": { "status": 200, "responseTime": 3, "body": "{\"id\":\"123\",\"name\":42}", "bodyTruncated": false }
-    }
-  ]
-}
-```
-
-| Field                            | Description                                                                                                                                                                            |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`                        | Report format version. It is only increased for breaking changes; new fields can be added without a version change.                                                                    |
-| `summary.passed`                 | `true` when there are no failures and no run error.                                                                                                                                    |
-| `runError`                       | Error that stopped the Newman run, if any.                                                                                                                                             |
-| `failures[].failureType`         | `assertion`, `requestError` (e.g. connection refused), `scriptError` or `other`.                                                                                                       |
-| `failures[].openApiOperation`    | The OpenAPI operation as `METHOD::/path`, the same notation used for `openApiOperation` targeting in the Portman config.                                                               |
-| `failures[].openApiOperationId`  | The OpenAPI `operationId`, when the spec defines one.                                                                                                                                  |
-| `failures[].testType`            | For assertions: `schemaValidation`, `statusSuccess`, `statusCode`, `contentType`, `jsonBody`, `headersPresent`, `responseTime`, `content`, `variation` or `unknown` (custom tests).  |
-| `failures[].variation`           | `true` when the request is part of the Portman variation tests.                                                                                                                        |
-| `failures[].response.body`       | Response body, truncated to 4096 characters (`bodyTruncated` indicates truncation).                                                                                                    |
-
-TIP: Newman runs with `abortOnFailure: false` by default so all requests execute and all failures are collected in the report.
-
-NOTE: Newman is set to ignore redirects to allow for testing redirect response codes. If you are running collections within Postman UI, you'll need to ensure Postman is set to the same, or your redirect tests will fail.
-
-> Postman > Preferences > Automatically follow redirects > OFF
-
 ### Output
 
-Without specifying the output location, your generated Postman Collection is written to `./tmp/converted/${specName}.json` if you are manually importing to Postman or need to inspect for debugging.
+Without an explicit output location, Portman writes the generated collection to a `converted` directory inside a unique system temporary directory, such as `<system-temp>/portman-<id>/converted/<collectionName>.json`. The CLI prints the output path. Use `--output` to keep the collection at a known location.
 
 By using `-o` or `--output` parameter, you can define the location where the Postman collection will be written.
 
 ```
 portman -l ./tmp/specs/crm.yml -o ./tmp/specs/crm.Postman.json
+```
+
+### Environment variables as Postman variables
+
+Portman uses `dotenv` to not only access variables for functionality, but you can also add environment variables that you'd like declared within your Postman environment.
+Simply prefix any variable name with `PORTMAN_`, and it will be available for use in your Postman collection as the camel-cased equivalent. For example:
+
+```
+PORTMAN_CONSUMER_ID=test_user_id
+```
+
+will be available in your collection or tests by referencing:
+
+```
+{{consumerId}}
+```
+
+It is possible to set a spec-specific `.env` file, that lives next to your config files. The path can be passed in via `envFile` cli option.
+This is useful if you have Portman managing multiple specs that have unique environment requirements.
+
+By default, Portman will leverage any ENVIRONMENT variable that is defined that starts with `PORTMAN_`.
+
+Another option to set variables is by configuring them as `collectionVariables` in the [globals section](#portman---globals-property) of your Portman configuration.
+
+## Portman Conversion pipeline
+
+See the [architecture guide](architecture.md) for the conversion, enrichment, export and execution flow.
+
+Portman stores assertions, assignments and source operation references in its own internal model, independently of the serialized OpenCollection specification.
+
+Select `--pipeline v1` to use the Portman v1 converter powered by OpenAPI to Postman.
+
+### Postman export
+
+The CLI generates a Postman Collection v2.1 JSON file by default. The OpenCollection pipeline converts the OpenAPI operations into requests, then applies your Portman configuration to add contract checks, variations, variable assignments and request overwrites. Use `--format postman` to make the output format explicit.
+
+```sh
+portman -l api.yaml --format postman -c portman-config.json -o ./tmp/collection.json
+```
+
+Import the JSON file into Postman to inspect and run the requests. Collection variables and generated test scripts are included in the export. To run it in CI, follow the [Newman instructions](#run-newman-externally). Use `--syncPostman` to upload the collection to your Postman workspace, as described in [automatic upload](#configure-automatic-upload-to-postman-app).
+
+Library callers can export the enriched collection with `portman.export({ format: 'postman' })`. The result contains the collection in `data` and compatibility issues in `report`. The CLI can save that report with `--conversionReport <path>`.
+
+### Bruno export
+
+Export requests to [Bruno](https://docs.usebruno.com/), an API client with a CLI for running collections.
+
+```sh
+portman -l api.yaml --format bruno -c portman-config.json -o ./tmp/bruno
+```
+
+See the [generated Bruno collection](examples/export-bruno/bruno/) and its [export example](examples/export-bruno/README.md).
+
+The output directory must be empty or new. Run the generated collection with `bru run -r --env "Environment 1"` from that directory. The library's `export({ format: 'bruno' })` returns a `BrunoArtifact` containing a map of relative file paths to contents. Use `writeBrunoCollection` to write it to disk.
+
+Bruno exports disable redirect following by default. An explicit request setting is preserved, including `followRedirects: true`. Embedded path values containing URL delimiters require encoding before running in Bruno. Portman reports a warning when it detects such values during export.
+
+For a single Bruno JSON export, use `--format bruno-json --output ./tmp/bruno.json`. Import the file into Bruno. The library also supports `export({ format: 'bruno-json' })`.
+
+### HTTP export
+
+Export portable `.http` request files. The [HTTP Request in Editor specification](https://github.com/JetBrains/http-request-in-editor-spec/blob/master/spec.md) describes the format. Requests can be sent with the [JetBrains HTTP Client](https://www.jetbrains.com/help/idea/http-client-in-product-code-editor.html) or [REST Client for VS Code](https://github.com/Huachao/vscode-restclient).
+
+```sh
+portman -l api.yaml --format http -c portman-config.json -o ./tmp/requests.http
+```
+
+See the [generated `.http` file](examples/export-http/requests.http) and its [export example](examples/export-http/README.md).
+
+The exporter omits checks and warns about each omission by default. Use `--conversionReport <path>` to save the details, or `--compatibility strict` to reject exports containing checks & assertions. Only the first environment is included. Unsupported authentication, bodies and variable assignments still cause errors.
+
+### OpenCollection export
+
+Export a bundled YAML file with the default layout.
+
+```sh
+portman -l api.yaml --format opencollection -c portman-config.json --layout bundled -o ./tmp/collection.yml
+```
+
+To write a directory with `opencollection.yml`, request files and environments, select the directory layout. Use a new or empty output directory.
+
+```sh
+portman -l api.yaml --format opencollection -c portman-config.json --layout directory -o ./tmp/opencollection
+```
+
+### Native execution and reporting
+
+Use `portman -l api.yaml --runPortman --portmanReport ./tmp/native-report.json` to run the enriched requests with Portman. The CLI still writes the selected output format. Failed assertions or request errors produce a nonzero exit code after the report is written. Select an environment with `--portmanEnvironment` and set the default request timeout with `--portmanTimeout` in milliseconds. Native runs return redirect responses directly by default. Use `--portmanFollowRedirects` to follow same-origin redirects. Explicit request settings take precedence.
+
+A native report contains the collection name, a summary and per-request results. For example, an abbreviated report might look like this.
+
+```json
+{
+  "collection": "Example API",
+  "summary": {
+    "requests": 1,
+    "passed": 1,
+    "failed": 0,
+    "assertions": 1,
+    "failedAssertions": 0,
+    "notRunAssertions": 0
+  },
+  "requests": [
+    {
+      "requestId": "getItems",
+      "name": "Get items",
+      "method": "GET",
+      "outcome": "passed",
+      "elapsedMs": 120,
+      "status": 200,
+      "assertions": [{ "name": "Status is 200", "passed": true }]
+    }
+  ]
+}
+```
+
+The native runner supports HTTP requests, structured assertions, variable assignments, basic, bearer and API key authentication, and JSON, text, XML and URL-encoded bodies. It rejects runtime scripts, unsupported authentication and body types, and cross-origin redirects. HTTP status alone does not fail a request unless an assertion checks it. Checks blocked by a request error are reported as **Not run** and included in the assertion total.
+
+### OpenAPI 3.2 support
+
+The Portman conversion supports basic OpenAPI 3.2 conversion, including standard HTTP methods, `QUERY` and `additionalOperations`.
+
+Querystring parameters, streaming `itemSchema` definitions and `$self` reference resolution are not supported and produce errors. Bruno export requires uppercase custom method names in strict mode because Bruno CLI uppercases methods. The loader requires a `paths` object to generate requests and does not perform full OpenAPI specification validation.
+
+See the [Scalar Galaxy OpenAPI 3.2 example](examples/openapi-3.2/readme.md) for a runnable conversion using `QUERY` and a custom method.
+
+The v1 pipeline does not support OpenAPI 3.2.
+
+## Upgrading from v1
+
+1. Run your existing configuration and compare it with `--pipeline v1` if needed.
+2. Update authentication variables and review the [migration differences](#intentional-migration-differences).
+3. Replace `--runNewman` with a separate [Newman run](#run-newman-externally), or use `--runPortman` for native execution.
+4. Review the [breaking changes](CHANGELOG.md#breaking-changes) and use `--conversionReport report.json` to inspect compatibility issues.
+
+```sh
+portman -l api.yaml --format postman -o collection.json
+portman -l api.yaml --runPortman --portmanReport report.json
 ```
 
 ## Portman settings
@@ -512,6 +547,7 @@ For more details, review the [content-variation example](https://github.com/apid
 
 - **name (String)** : As Integration tests will normally contain multiple operations, this is the folder name that will be generated in the Integration Tests folder in your Postman collection.
 - **operations (Array)** : Array of operations to be performed
+  - **openApiRequest (String | optional)** : Default request content type for the operation's variations. A variation can override it with its own `openApiRequest`.
 
 ### Portman - `contentTests` properties
 
@@ -902,6 +938,36 @@ The configuration defined in the `globals` will be executed on the full Postman 
 
 For more details on the `globals` configuration options , review the [globals example](https://github.com/apideck-libraries/portman/tree/main/examples/portman-globals) and [ordering example](https://github.com/apideck-libraries/portman/tree/main/examples/postman-ordering)
 
+## Intentional migration differences
+
+- The OpenCollection pipeline preserves an explicitly configured `Accept` header. The v1 pipeline may replace it with a media type from the OpenAPI responses.
+- Removing query parameters with a wildcard removes all matching entries. The v1 pipeline ignores wildcard removal.
+- `keyValueReplacements` accepts `bearerToken` to replace the bearer token. The v1 pipeline leaves the authentication value unchanged.
+- An operation with several tags is added to the folder of its first tag. The v1 pipeline adds a copy to the folder of every tag.
+- Basic and digest authentication use the `{{username}}` and `{{password}}` variables. The v1 pipeline uses `{{basicAuthUsername}}`, `{{basicAuthPassword}}`, `{{digestAuthUsername}}` and `{{digestAuthPassword}}`. Rename these variables in your environments. In an environment file, use `PORTMAN_USERNAME` and `PORTMAN_PASSWORD`.
+
+The `Example` and `Schema` parameter resolution modes are supported. In Example mode, missing request examples use defaults, enum values and deterministic values for common types, formats and constraints. The converter warns when it cannot generate a suitable value. Schema mode uses deterministic enum selection and typed placeholders. The converter repairs a single media type whose `schema`, `example`, `examples` or `encoding` fields were indented beside it, and records a warning. Ambiguous malformed media types still fail validation.
+
+Pattern-based examples support literals, ASCII character classes and negated classes, `.`, `\d`, `\w`, `\s`, `\D`, `\W`, `\S`, bounded repetitions and simple alternatives such as `(?:EUR|USD)`. Groups may be followed by `?`, as in `^(\+1)?\d{10}$`. Nested groups and other group quantifiers are unsupported. Examples prefer a nonempty value when the pattern permits one. Generated strings are limited to 4,096 characters. Complex or unsupported patterns produce a warning requesting an explicit example.
+
+Authentication settings representable in OpenCollection are mapped into the request model. Postman-only authentication settings are retained for Postman exports and cause an error for OpenCollection exports when they cannot be represented.
+
+Library callers can supply an input converter to `convert(options, baseUrl, converter)` or register an output plugin with `registerOutputPlugin(name, plugin)`. The exported `InputConverter` and `OutputPlugin` interfaces define these boundaries.
+
+## Run Newman externally
+
+Portman no longer bundles Newman. Export a Postman collection and run Newman in your own project.
+
+```sh
+npm install --save-dev newman
+portman -l api.yaml -o collection.json
+npx newman run collection.json --ignore-redirects --reporters cli,json --reporter-json-export newman-report.json
+```
+
+Pass Newman options and reporters directly to Newman. Newman continues after failures by default. Avoid `--bail` to collect all failures. Use `--ignore-redirects` to test 3xx responses directly. The deprecated `--runNewman` flag exits with an error after export because no tests were run.
+
+The deprecated `--jsonReport` option no longer writes a Newman report. Use Newman's JSON reporter in your own project, or use `--runPortman --portmanReport <path>` for a native report.
+
 <hr>
 
 ## Configure automatic upload to Postman App
@@ -967,10 +1033,6 @@ For AI coding agents:
 - **Docs MCP server:** `https://getportman.com/mcp` gives agents the Portman docs, config templates and comparisons (`claude mcp add --transport http portman-docs https://getportman.com/mcp`).
 - **Agent skill:** `npx skills add apideck/api-skills --skill apideck-portman`.
 - **Config schema:** `https://getportman.com/schema/portman-config.json` for editor and agent validation.
-
-# Future ideas
-
-- [ ] Make Postman security dynamic
 
 # Resources
 

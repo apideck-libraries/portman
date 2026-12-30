@@ -3,7 +3,7 @@ import { PostmanMappedOperation, PostmanParser } from '../postman'
 import { OasMappedOperation, OpenApiParser } from '../oas'
 
 import { Collection, CollectionDefinition } from 'postman-collection'
-import fs from 'fs-extra'
+import fs from './filesystem'
 
 describe('parseTpl', () => {
   let postmanParser: PostmanParser
