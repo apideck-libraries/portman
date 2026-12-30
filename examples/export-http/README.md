@@ -16,11 +16,13 @@ portman -l examples/testsuite-contract-tests/crm.openapi.yml -c examples/export-
 
 The local server must implement the same CRM routes to send these requests. You can also edit the `@baseUrl` declaration at the top of an exported file. Both requests reference it as `{{baseUrl}}`. Use a URL without a trailing slash.
 
-Before sending requests, replace the example application and consumer IDs. The requests use `Authorization: Bearer {{bearerToken}}`. The example configuration sets `globals.collectionVariables.bearerToken` to a placeholder, which Portman exports as a variable declaration.
+The requests use `Authorization: Bearer {{bearerToken}}` and reference `appId` and `consumerId` in their headers. The example configuration sets these three variables to placeholders, which Portman exports as declarations.
 
 ```http
 @baseUrl = http://localhost:3000
 @bearerToken = YOUR_ACCESS_TOKEN
+@appId = YOUR_APP_ID
+@consumerId = YOUR_CONSUMER_ID
 ```
 
-Replace `YOUR_ACCESS_TOKEN` in your local copy of the HTTP file and keep the file containing the token out of version control. You can also remove the placeholder declaration and supply `bearerToken` through your HTTP client's environment configuration. Portman does not require the token at export time.
+Replace the placeholders in your local copy of the HTTP file and keep the file containing the token out of version control. You can also remove the placeholder declarations and supply the values through your HTTP client's environment configuration. Portman does not require the token at export time.
