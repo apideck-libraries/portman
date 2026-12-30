@@ -27,7 +27,7 @@ describe('assignCollectionVariables', () => {
     fixedValueCounter = 0
     options = {} as PortmanOptions
     globals = {} as GlobalConfig
-  })
+  }, 30000)
 
   afterEach(() => {
     jest.clearAllMocks()

@@ -28,10 +28,10 @@ See the [Scalar Galaxy example](examples/openapi-3.2/readme.md) for a runnable `
 
 ### Breaking changes
 
-- **Default pipeline** - The CLI now uses OpenCollection. Select `--pipeline legacy` for the previous Postman conversion behavior.
+- **Default pipeline** - The CLI now uses OpenCollection. Select `--pipeline v1` for the previous Postman conversion behavior.
 - **Newman execution** - Portman no longer bundles or runs Newman. `--runNewman` fails after export. Remove the flag from CI and run Newman separately against the exported collection. Use `npx newman run collection.json --ignore-redirects --reporters cli,json --reporter-json-export newman-report.json` for Newman runs.
 - **Newman reports** - `--jsonReport` no longer writes a report. Use Newman's JSON reporter or use `--runPortman --portmanReport <path>` for native reports.
-- **Postman input** - `localPostman` requires `--pipeline legacy`.
+- **Postman input** - `localPostman` requires `--pipeline v1`.
 - **Converter options** - Some legacy Postman converter options are unsupported by the OpenCollection converter and produce warnings. Review the warnings or select the legacy pipeline.
 - **Authentication variables** - Basic and digest authentication use `{{username}}` and `{{password}}` in the OpenCollection pipeline. Update environments that use the legacy authentication variable names.
 - **Tag folders** - When grouping by tags, operations with multiple tags appear under the first tag. The legacy pipeline copies them into every tag folder.
@@ -39,7 +39,7 @@ See the [Scalar Galaxy example](examples/openapi-3.2/readme.md) for a runnable `
 - **Runtime scripts** - Custom Postman scripts are preserved in Postman exports, produce warnings for Bruno and cannot run in the native runner.
 - **Config** - The retired `overwriteRequestPathIdVariables` option is rejected. Use `overwriteRequestPathVariables` with an explicit key and value.
 - **Config** - Optional form fields are now disabled by default. Set enableOptionalParameters to true in the Postman config file to send them.
-- **Dependencies** - Node.js 22.13 or later is required.
+- **Dependencies** - Node.js 22.19 or later is required.
 
 ### Improvements and fixes
 
@@ -54,18 +54,25 @@ See the [Scalar Galaxy example](examples/openapi-3.2/readme.md) for a runnable `
 - chore: add Scalar Galaxy OpenAPI 3.2 example
 - chore: Bump dependencies
 
-## [Unreleased] v1.36.0
+## v1.36.0 - (2026-12-30)
 
-- CLI - Add `--checkTls` to test the base URL for post-quantum TLS key exchange (X25519MLKEM768).
-- CLI - Add `--jsonReport` to write a machine-readable JSON report of the Newman run.
-- CLI - Store temporary artifacts under the system temp directory and the Postman cache in `.portman/cache.json`.
-- fix: wildcard response content types when a response remains a reference.
-- fix: Schema - Validate recursive response schemas using embedded definitions with `ignoreCircularRefs`.
-- fix: contract checks for response objects that remain references after loading.
-- fix: Schema - Preserve free-form objects, maps and `allOf` members in strict validation.
-- chore: bump dependencies
-- chore: Dependencies - require Node.js 22.13 or later
-- chore: Security - Add an OWASP API Top 10 regression test example.
+- feat: Validate responses with circular `$ref`s when using `ignoreCircularRefs`, by embedding the referenced schemas as JSON schema definitions (#762, #680)
+- feat: Security regression test example mapped to the OWASP API Top 10 (`examples/testsuite-security-tests`) (#763)
+- feat: --jsonReport for machine-readable Newman run results (#754)
+- fix: Match wildcard content types in `openApiResponse` (e.g. `200::application/*`) for responses that stay a `$ref` when `ignoreCircularRefs` is set (#773)
+- fix: Strict schema validation (`additionalProperties: false`) (#763)
+  feat: add --checkTls option for post-quantum TLS (#769)
+- fix: Handle IPv6 addresses and relative URLs in TLS checks (#769)
+- fix: Replace the root request body correctly unless `overwrite` is set to `false` (#776)
+- fix: Default Newman `abortOnFailure` to `false` (#771)
+- fix: Fail with a clear error when interactive `--init` runs without a terminal (#756)
+- fix: Use the system temporary directory for intermediate files (#752)
+- fix: Move the default Postman cache to `.portman/cache.json` (#752)
+- fix: Declare `@apidevtools/json-schema-ref-parser` as a runtime dependency (#777)
+- chore: Verify failed Newman runs still produce a non-zero CLI exit code (#755)
+- chore: Upgrade Swagger Parser, JSON Schema Ref Parser, neotraverse and other dependencies. Remove Husky Git hooks (#778)
+- chore: Require Node.js 22.19 or later (#753, #778)
+- docs: Update the README banner (#775)
 
 ## v1.35.3 - (2026-11-25)
 
@@ -286,13 +293,13 @@ OpenAPI:
 
 All the query parameters are enabled in the Postman collection.
 
-<img src="./examples/postman-to-k6/images/enable-optional-parameters-before.png" width="1021" >
+<img src="./examples/postman-to-k6/images/enable-optional-parameters-before.png" width="1021" alt="before-query-params" >
 
 **AFTER**
 
 Only the required query parameters are enabled in the Postman collection.
 
-<img src="./examples/postman-to-k6/images/enable-optional-parameters-after.png" width="1018" >
+<img src="./examples/postman-to-k6/images/enable-optional-parameters-after.png" width="1018" alt="after-query-params" >
 
 You can modify this default behaviour by using `--postmanConfigFile` parameters.
 This will allow you to provide a specific configuration file that will be used for converting the OpenAPI specification to Postman.

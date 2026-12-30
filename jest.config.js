@@ -6,7 +6,9 @@ module.exports = {
   transform: {
     '^.+\\.(ts|tsx|js)$': 'ts-jest'
   },
-  transformIgnorePatterns: ['/node_modules/(?!@faker-js/faker/)'],
+  transformIgnorePatterns: [
+    '/node_modules/(?!(@faker-js/faker|@apidevtools/json-schema-ref-parser|js-yaml|argparse)/)'
+  ],
   modulePaths: ['src'],
   moduleNameMapper: {
     // Resolve the real package entry for tests that need Faker's actual API.

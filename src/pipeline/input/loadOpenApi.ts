@@ -7,6 +7,73 @@ export interface OpenApiFileOptions {
   serverBase?: string
 }
 
+// The ref parser blocks private URLs by default. Allow an explicitly supplied
+// loopback origin for local development without allowing other private origins.
+function localSourceResolver(source: string) {
+  let url: URL
+  try {
+    url = new URL(source)
+  } catch {
+    return undefined
+  }
+  if (
+    !['http:', 'https:'].includes(url.protocol) ||
+    !/^(localhost|127(?:\.\d{1,3}){3}|\[::1\])$/i.test(url.hostname) ||
+    url.username ||
+    url.password
+  )
+    return undefined
+  const origin = url.origin
+  return {
+    localSource: {
+      order: 1,
+      canRead: (file: { url: string }) => {
+        try {
+          const target = new URL(file.url)
+          return target.origin === origin && !target.username && !target.password
+        } catch {
+          return false
+        }
+      },
+      read: async (file: { url: string }) => {
+        const signal = AbortSignal.timeout(60000)
+        let target = new URL(file.url)
+        let response: Response
+        for (let redirects = 0; ; redirects++) {
+          if (target.origin !== origin || target.username || target.password)
+            throw new Error('Local OpenAPI redirect must stay on the supplied origin')
+          response = await fetch(target, { redirect: 'manual', signal })
+          if (![301, 302, 303, 307, 308].includes(response.status)) break
+          const location = response.headers.get('location')
+          await response.body?.cancel()
+          if (!location || redirects >= 5) throw new Error('Invalid local OpenAPI redirect')
+          target = new URL(location, target)
+        }
+        if (!response.ok || !response.body) {
+          await response.body?.cancel()
+          throw new Error('Unable to read local OpenAPI reference: HTTP ' + response.status)
+        }
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+        const chunks: string[] = []
+        let length = 0
+        for (;;) {
+          const { done, value } = await reader.read()
+          if (done) break
+          length += value.byteLength
+          if (length > 50 * 1024 * 1024) {
+            await reader.cancel()
+            throw new Error('Local OpenAPI reference exceeds 50 MiB')
+          }
+          chunks.push(decoder.decode(value, { stream: true }))
+        }
+        chunks.push(decoder.decode())
+        return chunks.join('')
+      }
+    }
+  }
+}
+
 // Relative server URLs in a remotely hosted description use its retrieval URL.
 // Keep server template variables intact when URL resolves the address.
 function resolveRemoteServers(document: any, source: string): void {
@@ -69,7 +136,8 @@ export async function loadOpenApiFile(
   options: OpenApiFileOptions = {}
 ): Promise<OpenApiDocument> {
   const parser = new $RefParser()
-  const parsed = (await parser.parse(source)) as any
+  const resolve = localSourceResolver(source)
+  const parsed = (await parser.parse(source, resolve ? { resolve } : undefined)) as any
   if (!parsed || (!/^3\.\d+\.\d+/.test(String(parsed.openapi || '')) && parsed.swagger !== '2.0'))
     throw new Error('Expected an OpenAPI 3.x or Swagger 2.0 document')
   if (!parsed.info?.title) throw new Error('OpenAPI title is required')
@@ -79,6 +147,7 @@ export async function loadOpenApiFile(
   if (/^3\.2\./.test(parsed.openapi || '') && parsed.$self)
     throw new Error('OpenAPI 3.2 $self resolution is not supported yet')
   const document = (await parser.dereference(source, parsed, {
+    ...(resolve ? { resolve } : {}),
     dereference: { circular: options.ignoreCircularRefs ? 'ignore' : false }
   })) as any
   checkOpenApiFeatures(document)

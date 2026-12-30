@@ -148,6 +148,54 @@ it('resolves remote references and relative server URLs against the source URL',
   }
 })
 
+it('allows local redirects on the supplied origin and blocks other loopback origins', async () => {
+  let otherRequests = 0
+  const other = http.createServer((_request, response) => {
+    otherRequests++
+    response.end('{}')
+  })
+  const listen = (server: http.Server) =>
+    new Promise<void>((resolve, reject) => {
+      server.once('error', reject)
+      server.listen(0, '127.0.0.1', resolve)
+    })
+  const close = (server: http.Server) =>
+    new Promise<void>((resolve, reject) =>
+      server.close(error => (error ? reject(error) : resolve()))
+    )
+  await listen(other)
+  const otherUrl = 'http://127.0.0.1:' + (other.address() as { port: number }).port
+  const server = http.createServer((request, response) => {
+    if (request.url === '/entry' || request.url === '/redirect') {
+      response.writeHead(302, { location: request.url === '/entry' ? '/api' : otherUrl })
+      response.end()
+      return
+    }
+    response.setHeader('Content-Type', 'application/json')
+    response.end(
+      JSON.stringify({
+        openapi: '3.0.3',
+        info: { title: 'Local', version: '1' },
+        paths: {},
+        ...(request.url === '/external'
+          ? { components: { schemas: { External: { $ref: otherUrl } } } }
+          : {})
+      })
+    )
+  })
+  try {
+    await listen(server)
+    const origin = 'http://127.0.0.1:' + (server.address() as { port: number }).port
+    expect((await loadOpenApiFile(origin + '/entry')).info?.title).toBe('Local')
+    await expect(loadOpenApiFile(origin + '/redirect')).rejects.toThrow()
+    await expect(loadOpenApiFile(origin + '/external')).rejects.toThrow()
+    expect(otherRequests).toBe(0)
+  } finally {
+    if (server.listening) await close(server)
+    await close(other)
+  }
+})
+
 it('runs the OpenCollection CLI flow without the legacy parser', async () => {
   const source = path.join(directory, 'api.json')
   const config = path.join(directory, 'config.json')

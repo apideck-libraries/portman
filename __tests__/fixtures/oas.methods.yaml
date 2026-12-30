@@ -162,7 +162,7 @@ components:
           "title": "Another post",
           "body": "Other post content"
         }
-      ]
+        ]
     Post:
       type: object
       properties:
@@ -230,7 +230,7 @@ components:
           "email": "Nikita@garfield.biz",
           "body": "quia molestiae reprehenderit quasi aspernatur"
         }
-      ]
+        ]
     Comment:
       type: object
       properties:
