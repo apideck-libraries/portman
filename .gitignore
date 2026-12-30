@@ -18,6 +18,7 @@ postman-testsuite.json
 
 .DS_Store
 .idea
+.openidea
 /examples/testsuite-default-checks/tmp/
 /examples/testsuite-content-checks/tmp/
 /examples/testsuite-overwrites/tmp/
