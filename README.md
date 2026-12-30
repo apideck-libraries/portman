@@ -25,7 +25,12 @@ Include the Portman CLI as part of an automated process for injecting the power 
 
 Portman v2 is available for testing! 
 
-The beta introduces a new OpenCollection pipeline, native Bruno and HTTP exports, a built-in test runner with JSON reporting, and basic OpenAPI 3.2 support.
+The beta introduces a new OpenCollection pipeline, with support for:
+
+- Postman, Bruno, OpenCollection and HTTP exports
+- Native test execution and JSON reporting
+- Basic OpenAPI 3.2 support
+- Conversion reports and improved compatibility checks
 
 Try it with your existing OpenAPI spec:
 
