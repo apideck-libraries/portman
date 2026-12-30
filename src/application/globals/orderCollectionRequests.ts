@@ -7,6 +7,9 @@ export const orderCollectionRequests = (obj: any, orderOfOperations: any = []): 
   const orderOfOperationsNorm = orderOfOperations.map(item => {
     item = item.replace(regStart, ':').replace(regEnd, '').replace(regEx, '/')
 
+    // Let a wildcard match any characters, one at the end already matches any suffix
+    item = item.replace(/\*(?!$)/g, '.*')
+
     // Add string terminator for exact match if not wildcarded
     return item.endsWith('*') ? item : `${item}$`
   })
