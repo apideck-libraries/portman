@@ -1,0 +1,15 @@
+@baseUrl = https://unify.apideck.com
+
+### List leads
+GET {{baseUrl}}/crm/leads
+x-apideck-consumer-id: my-consumer-id
+x-apideck-app-id: my-app-id
+Accept: application/json
+Authorization: Bearer {{bearerToken}}
+
+### Get lead
+GET {{baseUrl}}/crm/leads/123
+x-apideck-consumer-id: my-consumer-id
+x-apideck-app-id: my-app-id
+Accept: application/json
+Authorization: Bearer {{bearerToken}}

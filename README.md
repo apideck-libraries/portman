@@ -354,6 +354,8 @@ Export requests to [Bruno](https://docs.usebruno.com/), an API client with a CLI
 portman -l api.yaml --format bruno -c portman-config.json -o ./tmp/bruno
 ```
 
+See the [generated Bruno collection](examples/export-bruno/bruno/) and its [export example](examples/export-bruno/README.md).
+
 The output directory must be empty or new. Run the generated collection with `bru run -r --env "Environment 1"` from that directory. The library's `export({ format: 'bruno' })` returns a `BrunoArtifact` containing a map of relative file paths to contents. Use `writeBrunoCollection` to write it to disk.
 
 Bruno exports disable redirect following by default. An explicit request setting is preserved, including `followRedirects: true`. Embedded path values containing URL delimiters require encoding before running in Bruno. Portman reports a warning when it detects such values during export.
@@ -367,6 +369,8 @@ Export portable `.http` request files. The [HTTP Request in Editor specification
 ```sh
 portman -l api.yaml --format http -c portman-config.json -o ./tmp/requests.http
 ```
+
+See the [generated `.http` file](examples/export-http/requests.http) and its [export example](examples/export-http/README.md).
 
 The exporter omits checks and warns about each omission by default. Use `--conversionReport <path>` to save the details, or `--compatibility strict` to reject exports containing checks & assertions. Only the first environment is included. Unsupported authentication, bodies and variable assignments still cause errors.
 

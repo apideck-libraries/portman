@@ -1,0 +1,9 @@
+{
+  "name": "CRM API - Contract tests",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ],
+  "version": "1.3.0"
+}

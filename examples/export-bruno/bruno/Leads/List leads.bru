@@ -1,0 +1,52 @@
+meta {
+  name: List leads
+  type: http
+  seq: 1
+  tags: [
+    Leads
+  ]
+}
+
+get {
+  url: {{baseUrl}}/crm/leads
+  body: none
+  auth: inherit
+}
+
+params:query {
+  @description('Include raw response. Mostly used for debugging purposes')
+  ~raw: true
+  @description('Cursor to start from. You can find cursors for next/previous pages in the meta.cursors property of the response.')
+  ~cursor:
+  @description('Number of records to return')
+  ~limit: 20
+}
+
+headers {
+  @description('(Required) ID of the consumer which you want to get or push data from')
+  x-apideck-consumer-id: my-consumer-id
+  @description('(Required) The ID of your Unify application')
+  x-apideck-app-id: my-app-id
+  Accept: application/json
+  @description('Provide the service id you want to call (e.g., pipedrive). [See the full list in the connector section.](#section/Connectors) Only needed when a consumer has activated multiple integrations for a Unified API.')
+  ~x-apideck-service-id: pipedrive
+}
+
+tests {
+  // [GET]::/crm/leads - Status code is 2xx
+  test("[GET]::/crm/leads - Status code is 2xx", function () {
+  expect(res.getStatus()).to.be.within(200, 299);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+}
+
+docs {
+  List leads
+}
