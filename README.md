@@ -14,15 +14,29 @@ Portman leverages OpenAPI documents, with all its defined API request/response p
 Let Portman do all the work and inject contract & variation tests with a minimum of configuration.
 Customize the Postman requests & variables with a wide range of options to assign & overwrite variables.
 
-> [!IMPORTANT]  
-> **Important Change:** If you are using version 1.28.0 with a custom Postman config file specified by the `--postmanConfigFile` flag, please ensure that the `parametersResolution` option is set to either "Example" or "Schema". The options `requestParametersResolution` and `exampleParametersResolution` are deprecated openapi-to-postman options.
-
 ## Why use Portman?
 
 Convert your OpenAPI spec to Postman, generate contract & variation tests, upload the Postman collection & run the tests through Newman.
 Include the Portman CLI as part of an automated process for injecting the power of Portman directly into your CI/CD pipeline.
 
 [Read the full blog post](https://blog.apideck.com/announcing-portman)
+
+## 🚀 Portman v2 beta
+
+Portman v2 is available for testing! 
+
+The beta introduces a new OpenCollection pipeline, native Bruno and HTTP exports, a built-in test runner with JSON reporting, and basic OpenAPI 3.2 support.
+
+Try it with your existing OpenAPI spec:
+
+```sh
+npx @apideck/portman@beta -l api.yaml
+```
+
+We’d love your feedback on compatibility, generated requests, test results and migration from v1.
+
+- [Explore what's new and upgrading from v1](https://github.com/apideck-libraries/portman/blob/v2-opencollection/README.md#upgrading-from-v1)
+- [Share feedback or report issues](https://github.com/apideck-libraries/portman/issues)
 
 ## Features
 
