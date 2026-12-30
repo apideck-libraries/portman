@@ -45,8 +45,8 @@
   },
   "dependencies": {
     "@apideck/better-ajv-errors": "^0.3.7",
-    "@apidevtools/json-schema-ref-parser": "11.7.2",
-    "@apidevtools/swagger-parser": "^10.1.1",
+    "@apidevtools/json-schema-ref-parser": "16.1.12",
+    "@apidevtools/swagger-parser": "^13.1.1",
     "@faker-js/faker": "^10.6.0",
     "ajv": "^8.18.0",
     "chalk": "^4.1.2",
@@ -55,7 +55,7 @@
     "fp-ts": "^2.16.11",
     "fs-extra": "^10.1.0",
     "lodash": "^4.18.1",
-    "neotraverse": "^0.6.18",
+    "neotraverse": "^1.0.2",
     "newman": "^6.2.3",
     "node-emoji": "^1.11.0",
     "openapi-format": "^1.34.0",
@@ -100,6 +100,6 @@
     "access": "public"
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.19.0"
   }
 }
