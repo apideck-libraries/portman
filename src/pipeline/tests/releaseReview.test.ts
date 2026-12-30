@@ -102,8 +102,18 @@ async function runClient(program: string, args: string[], cwd: string) {
     })
     return { exitCode: 0, stdout }
   } catch (error) {
-    const failure = error as { code?: string | number; stdout?: string; stderr?: string }
-    if (typeof failure.code !== 'number') throw error
+    const failure = error as {
+      code?: string | number
+      killed?: boolean
+      signal?: string
+      stdout?: string
+      stderr?: string
+    }
+    if (typeof failure.code !== 'number') {
+      throw new Error(
+        `Client failed (code=${failure.code}, killed=${failure.killed}, signal=${failure.signal}): ${(failure.stderr || '').slice(-4000)}\n${(failure.stdout || '').slice(-4000)}`
+      )
+    }
     return { exitCode: failure.code, stdout: failure.stdout + '\n' + failure.stderr }
   }
 }
