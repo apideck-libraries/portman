@@ -1,15 +1,21 @@
+@bearerToken = YOUR_ACCESS_TOKEN
+
+@appId = YOUR_APP_ID
+
+@consumerId = YOUR_CONSUMER_ID
+
 @baseUrl = https://unify.apideck.com
 
 ### List leads
 GET {{baseUrl}}/crm/leads
-x-apideck-consumer-id: my-consumer-id
-x-apideck-app-id: my-app-id
+x-apideck-consumer-id: {{consumerId}}
+x-apideck-app-id: {{appId}}
 Accept: application/json
 Authorization: Bearer {{bearerToken}}
 
 ### Get lead
 GET {{baseUrl}}/crm/leads/123
-x-apideck-consumer-id: my-consumer-id
-x-apideck-app-id: my-app-id
+x-apideck-consumer-id: {{consumerId}}
+x-apideck-app-id: {{appId}}
 Accept: application/json
 Authorization: Bearer {{bearerToken}}
