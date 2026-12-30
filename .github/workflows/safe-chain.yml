@@ -27,7 +27,7 @@ jobs:
           safe-chain setup-ci
 
       - name: Install dependencies (full tree scan)
-        # Remove these package exclusions once the selected releases meet the minimum age.
+        # TODO: Remove these package exclusions once the selected releases meet the minimum age.
         env:
           SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS: "@apidevtools/json-schema-ref-parser,openapi-format,js-yaml"
         run: |
