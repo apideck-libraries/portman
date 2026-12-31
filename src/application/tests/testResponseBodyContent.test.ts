@@ -590,4 +590,29 @@ describe('testResponseBodyContent', () => {
     const pmTest = pmOperation.getTests()
     expect(pmTest.script.exec).toMatchSnapshot()
   })
+
+  it('should bracket-quote keys with spaces/colons and escape quotes/backslashes in values', async () => {
+    const contentTests = [
+      {
+        key: 'data[0].first name',
+        value: 'say "hi"'
+      },
+      {
+        key: 'hydra:totalItems',
+        value: 1
+      },
+      {
+        key: 'data[0].path',
+        contains: 'back\\slash'
+      }
+    ]
+    pmOperation = testResponseBodyContent(contentTests, pmOperation)
+    const pmTest = pmOperation.getTests()
+    const script = Array.isArray(pmTest.script.exec) ? pmTest.script.exec.join('') : ''
+
+    expect(script).toContain('jsonData?.data?.[0]?.["first name"]')
+    expect(script).toContain('jsonData?.["hydra:totalItems"]')
+    expect(script).toContain('pm.expect(_resData0FirstName).to.eql("say \\"hi\\"");')
+    expect(script).toContain('pm.expect(_resData0Path).to.include("back\\\\slash");')
+  })
 })

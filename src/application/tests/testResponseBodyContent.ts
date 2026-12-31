@@ -59,7 +59,7 @@ export const testResponseBodyContent = (
 
           pmHelperContains = [
             `const ${pathArrayVarName} = ${keyArrayPath};\n`,
-            `const ${sourceVarName} = ${pathArrayVarName}.find(c => c.${keyPaths[1]} === "${check.value}");\n`
+            `const ${sourceVarName} = ${pathArrayVarName}.find(c => c.${keyPaths[1]} === ${JSON.stringify(check.value)});\n`
           ].join('')
 
           // Set last part as key
@@ -100,8 +100,7 @@ export const testResponseBodyContent = (
 
       pmTestKey = [
         `// Response body should ${label} "${keyLabel}"\n`,
-        `pm.test("[${pmOperation.method.toUpperCase()}]${split}${pmOperation.path}`,
-        ` - Content check if '${keyLabel}' ${negateLabel}", function() {\n`,
+        `pm.test(${JSON.stringify(`[${pmOperation.method.toUpperCase()}]${split}${pmOperation.path} - Content check if '${keyLabel}' ${negateLabel}`)}, function() {\n`,
         `   pm.expect(${pathVarName} ${negate} undefined).to.be.true;\n`,
         `});\n`
       ].join('')
@@ -111,18 +110,17 @@ export const testResponseBodyContent = (
       let checkValue = check.value
       if (typeof check.value === 'string') {
         // Quote string value
-        checkValue = `"${check.value}"`
+        checkValue = JSON.stringify(check.value)
         // Get collection variables
         if (check.value.includes('{{') && check.value.includes('}}')) {
-          checkValue = `pm.collectionVariables.get("${check.value.replace(/{{|}}/g, '')}")`
+          checkValue = `pm.collectionVariables.get(${JSON.stringify(check.value.replace(/{{|}}/g, ''))})`
         }
       }
 
       pmTestValue = [
         `// Response body should have value "${check.value}" for "${keyLabel}"\n`,
         `if (${pathVarName} !== undefined) {\n`,
-        `pm.test("[${pmOperation.method.toUpperCase()}]${split}${pmOperation.path}`,
-        ` - Content check if value for '${keyLabel}' matches '${check.value}'", function() {\n`,
+        `pm.test(${JSON.stringify(`[${pmOperation.method.toUpperCase()}]${split}${pmOperation.path} - Content check if value for '${keyLabel}' matches '${check.value}'`)}, function() {\n`,
         `  pm.expect(${pathVarName}).to.eql(${checkValue});\n`,
         `})};\n`
       ].join('')
@@ -132,18 +130,17 @@ export const testResponseBodyContent = (
       let checkContains = check.contains
       if (typeof check.contains === 'string') {
         // Quote string value
-        checkContains = `"${check.contains}"`
+        checkContains = JSON.stringify(check.contains)
         // Get collection variables
         if (check.contains.includes('{{') && check.contains.includes('}}')) {
-          checkContains = `pm.collectionVariables.get("${check.contains.replace(/{{|}}/g, '')}")`
+          checkContains = `pm.collectionVariables.get(${JSON.stringify(check.contains.replace(/{{|}}/g, ''))})`
         }
       }
 
       pmTestContains = [
         `// Response body should contain value "${check.contains}" for "${keyLabel}"\n`,
         `if (${pathVarName} !== undefined) {\n`,
-        `pm.test("[${pmOperation.method.toUpperCase()}]${split}${pmOperation.path}`,
-        ` - Content check if value for '${keyLabel}' contains '${check.contains}'", function() {\n`,
+        `pm.test(${JSON.stringify(`[${pmOperation.method.toUpperCase()}]${split}${pmOperation.path} - Content check if value for '${keyLabel}' contains '${check.contains}'`)}, function() {\n`,
         `  pm.expect(${pathVarName}).to.include(${checkContains});\n`,
         `})};\n`
       ].join('')
@@ -156,14 +153,13 @@ export const testResponseBodyContent = (
           if (typeof item === 'string') {
             let checkOneOfItem = item
             if (checkOneOfItem.includes('{{') && checkOneOfItem.includes('}}')) {
-              checkOneOfItem = `pm.collectionVariables.get("${checkOneOfItem.replace(
-                /{{|}}/g,
-                ''
-              )}")`
+              checkOneOfItem = `pm.collectionVariables.get(${JSON.stringify(
+                checkOneOfItem.replace(/{{|}}/g, '')
+              )})`
               return checkOneOfItem
             }
             // Quote string value
-            return `"${checkOneOfItem}"`
+            return JSON.stringify(checkOneOfItem)
           }
           return item
         })
@@ -171,8 +167,7 @@ export const testResponseBodyContent = (
         pmTestOneOf = [
           `// Response body should be one of the values "${check.oneOf}" for "${keyLabel}"\n`,
           `if (${pathVarName} !== undefined) {\n`,
-          `pm.test("[${pmOperation.method.toUpperCase()}]${split}${pmOperation.path}`,
-          ` - Content check if value for '${keyLabel}' is matching one of: '${check.oneOf}'", function() {\n`,
+          `pm.test(${JSON.stringify(`[${pmOperation.method.toUpperCase()}]${split}${pmOperation.path} - Content check if value for '${keyLabel}' is matching one of: '${check.oneOf}'`)}, function() {\n`,
           `  pm.expect(${pathVarName}).to.be.oneOf([${safeOneOf}]);\n`,
           `})};\n`
         ].join('')

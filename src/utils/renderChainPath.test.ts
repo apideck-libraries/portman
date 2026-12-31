@@ -242,4 +242,25 @@ describe('renderChainPath', () => {
     const result = sanitizeKeyForVar(key)
     expect(result).toEqual('var_1$')
   })
+
+  it('should bracket-quote keys with spaces or colons without duplicate optional chaining', () => {
+    expect(renderChainPath('jsonData.data[0].first name')).toBe(
+      'jsonData?.data?.[0]?.["first name"]'
+    )
+    expect(renderChainPath('jsonData.hydra:totalItems')).toBe('jsonData?.["hydra:totalItems"]')
+    expect(renderChainPath('meta.next page')).toBe('meta?.["next page"]')
+  })
+
+  it('should handle already-quoted property keys containing dots without splitting them', () => {
+    expect(renderBracketPath('jsonData["user.name"]')).toBe('jsonData["user.name"]')
+    expect(renderChainPath('jsonData["user.name"]')).toBe('jsonData?.["user.name"]')
+    expect(renderChainPath("data['user.profile.name']")).toBe("data?.['user.profile.name']")
+    expect(renderChainPath('jsonData["user.name"].id')).toBe('jsonData?.["user.name"]?.id')
+  })
+
+  it('should render paths without prepending jsonData unnecessarily', () => {
+    expect(renderChainPath('data[0]')).toBe('data?.[0]')
+    expect(renderChainPath('data[0].items[1]')).toBe('data?.[0]?.items?.[1]')
+    expect(renderChainPath("data['items'][0]")).toBe("data?.['items']?.[0]")
+  })
 })
