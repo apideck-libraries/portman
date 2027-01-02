@@ -454,3 +454,90 @@ it('supports standard encoders and immediate header replacement, with explicit v
   expect(report.requests[0].outcome).toBe('passed')
   expect(new Headers(fetcher.mock.calls[0][1]?.headers).get('x-encoded')).toBe('YWJj')
 })
+
+it('sends pre-serialized JSON strings without double encoding', async () => {
+  const { collection, http } = scriptedRequest('portman.request.body = JSON.stringify({a: 2})')
+  http.body = { type: 'json', data: '{"a":1}' }
+  const fetcher = jest.fn(async (_url: any, _init?: RequestInit) => new Response('OK'))
+  const report = await executePortmanCollection(collection, { fetch: fetcher })
+  expect(report.requests[0].outcome).toBe('passed')
+  expect(fetcher.mock.calls[0][1]?.body).toBe('{"a":2}')
+})
+
+it('allows repeated HTTP calls with large variables below the per-message limit', async () => {
+  const send = jest.fn(noRequest)
+  const result = await runNativeScript(
+    script(`
+    portman.variables.set("large", "x".repeat(200000));
+    for (let i = 0; i < 10; i++) await portman.sendRequest({url: "https://example.test"});
+  `),
+    input,
+    send
+  )
+  expect(send).toHaveBeenCalledTimes(10)
+  expect(result.changes.large).toHaveLength(200000)
+})
+
+it('limits individual messages and logs independently', async () => {
+  await expect(
+    runNativeScript(script('portman.variables.set("big", "x".repeat(1100000))'), input, noRequest)
+  ).rejects.toThrow('message exceeds 1 MiB limit')
+  await expect(
+    runNativeScript(script('console.log("x".repeat(66000))'), input, noRequest)
+  ).rejects.toThrow('script logs exceed 64 KiB limit')
+})
+
+it('logs errors and circular objects without throwing', async () => {
+  const result = await runNativeScript(
+    script(`
+    const circular = {}; circular.self = circular;
+    console.log(new Error("broken"));
+    console.log(circular);
+  `),
+    input,
+    noRequest
+  )
+  expect(result.logs[0]).toContain('broken')
+  expect(result.logs[1]).toContain('Circular')
+})
+
+it('resolves nested values for signing the outgoing body', async () => {
+  const { createHmac } = await import('crypto')
+  const { collection, http } = scriptedRequest(`
+    portman.variables.set("host", "https://example.test");
+    portman.variables.set("user", "Alice");
+    const body = portman.variables.resolve(portman.request.body);
+    const url = portman.variables.resolve(portman.request.url);
+    const signature = await crypto.subtle.sign("HMAC",
+      await crypto.subtle.importKey("raw", new TextEncoder().encode("secret"), {name:"HMAC",hash:"SHA-256"}, false, ["sign"]),
+      new TextEncoder().encode(url + JSON.stringify(body)));
+    portman.request.body = body;
+    portman.request.headers.set("X-Signature", Array.from(new Uint8Array(signature), b => b.toString(16).padStart(2, "0")).join(""));
+  `)
+  http.url = '{{host}}/signed'
+  http.params = []
+  http.body = { type: 'json', data: '{"u":"{{user}}","nested":["{{user}}"]}' }
+  const fetcher = jest.fn(async (_url: any, _init?: RequestInit) => new Response('OK'))
+  const report = await executePortmanCollection(collection, { fetch: fetcher })
+  expect(report.requests[0].outcome).toBe('passed')
+  const [url, init] = fetcher.mock.calls[0]
+  expect(String(url)).toBe('https://example.test/signed')
+  expect(init?.body).toBe('{"u":"Alice","nested":["Alice"]}')
+  const signature = createHmac('sha256', 'secret')
+    .update(String(url) + init?.body)
+    .digest('hex')
+  expect(new Headers(init?.headers).get('x-signature')).toBe(signature)
+})
+
+it('reports unresolved and circular values during explicit resolution', async () => {
+  await expect(
+    runNativeScript(script('portman.variables.resolve("{{missing}}")'), input, noRequest)
+  ).rejects.toThrow('Unresolved variable: missing')
+  await expect(
+    runNativeScript(
+      script('const x = {}; x.self = x; portman.variables.resolve(x)'),
+      input,
+      noRequest
+    )
+  ).rejects.toThrow('Cannot resolve a circular value')
+})

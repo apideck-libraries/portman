@@ -6,6 +6,7 @@ import { describeExecutionFailure, describeNetworkFailure } from './errorDetails
 import { NativeScriptError, runNativeScripts } from './nativeScript'
 import type { NativeScriptRequest } from './nativeScript'
 import { isEqual } from 'lodash'
+import { interpolate as interpolateTemplate, variableText } from './templateVariables'
 import { ScopedVariableStore } from './scopedVariables'
 import type { RequestVariables } from './scopedVariables'
 import { executeVariableActions, validateVariableActions } from './variableActions'
@@ -68,24 +69,11 @@ function interpolate(
   variables: Record<string, string>,
   allowMissing = false
 ): string {
-  let result = String(value)
-  for (let i = 0; i < 10; i++) {
-    if (!/\{\{[^{}]+\}\}/.test(result)) return result
-    result = result.replace(/\{\{([^{}]+)\}\}/g, (_match, name: string) => {
-      if (!Object.prototype.hasOwnProperty.call(variables, name)) {
-        if (allowMissing) return '{{' + name + '}}'
-        throw new ExecutionError('Unresolved variable: ' + name)
-      }
-      return variables[name]
-    })
+  try {
+    return interpolateTemplate(value, variables, allowMissing)
+  } catch (error) {
+    throw new ExecutionError(error instanceof Error ? error.message : String(error))
   }
-  if (allowMissing) return result
-  if (/\{\{[^{}]+\}\}/.test(result)) throw new ExecutionError('Variable interpolation cycle')
-  return result
-}
-
-function scriptValue(value: unknown): string {
-  return typeof value === 'string' ? value : (JSON.stringify(value) ?? '')
 }
 
 function scriptRequest(
@@ -268,19 +256,9 @@ function applyScriptEdits(
         throw new ExecutionError('Unsupported native request body: ' + type)
       if (type !== 'json' && typeof value !== 'string')
         throw new ExecutionError('A ' + type + ' body must be a string')
-      let rawJson = false
-      if (type === 'json' && typeof original?.data === 'string') {
-        try {
-          JSON.parse(original.data)
-        } catch {
-          // An unquoted template may make the original JSON incomplete.
-          rawJson = true
-        }
-      }
       http.body = {
         type,
-        data:
-          type === 'json' && !(rawJson && typeof value === 'string') ? JSON.stringify(value) : value
+        data: type === 'json' && typeof value !== 'string' ? JSON.stringify(value) : value
       }
     }
   }
@@ -307,7 +285,7 @@ async function sendScriptRequest(
   if (!request || typeof request.url !== 'string')
     throw new ExecutionError('Script request requires a URL')
   const variables: Record<string, string> = Object.create(null)
-  for (const [name, value] of Object.entries(values || {})) variables[name] = scriptValue(value)
+  for (const [name, value] of Object.entries(values || {})) variables[name] = variableText(value)
   const url = new URL(interpolate(request.url, variables))
   for (const entry of request.query || [])
     url.searchParams.append(interpolate(entry.name, variables), interpolate(entry.value, variables))

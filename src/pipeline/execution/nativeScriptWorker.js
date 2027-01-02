@@ -2,13 +2,13 @@
 const { parentPort, workerData } = require('node:worker_threads')
 const vm = require('node:vm')
 const { webcrypto } = require('node:crypto')
-const { TextEncoder, TextDecoder } = require('node:util')
+const { TextEncoder, TextDecoder, inspect } = require('node:util')
+const { resolveValue } = require('./templateVariables')
 
 const variables = Object.assign(Object.create(null), workerData.input.variables)
 const changes = Object.create(null)
 const removed = new Set()
 const request = workerData.input.request
-const logs = []
 const pending = new Map()
 let nextId = 0
 let scriptIndex = 0
@@ -16,9 +16,18 @@ let scriptIndex = 0
 const send = value => parentPort.postMessage(JSON.parse(JSON.stringify(value)))
 const log = (...values) => {
   const line = values
-    .map(value => (typeof value === 'string' ? value : JSON.stringify(value)))
+    .map(value =>
+      typeof value === 'string'
+        ? value
+        : inspect(value, {
+            depth: 4,
+            maxArrayLength: 100,
+            maxStringLength: 4096,
+            customInspect: false,
+            getters: false
+          })
+    )
     .join(' ')
-  logs.push(line)
   send({ type: 'log', line })
 }
 
@@ -81,6 +90,7 @@ function attachUrl() {
 const portman = {
   variables: {
     get: name => structuredClone(variables[String(name)]),
+    resolve: value => resolveValue(value, variables),
     set: (name, value) => {
       name = String(name)
       if (value === undefined || typeof value === 'function' || typeof value === 'symbol')
@@ -158,7 +168,7 @@ async function main() {
       return
     }
   }
-  send({ type: 'done', changes, removed: [...removed], request, logs })
+  send({ type: 'done', changes, removed: [...removed], request })
 }
 
 main().catch(error =>

@@ -34,6 +34,9 @@ type Send = (
   variables: Record<string, unknown>
 ) => Promise<NativeScriptResponse>
 
+const maxMessageBytes = 1024 * 1024
+const maxLogBytes = 64 * 1024
+
 export class NativeScriptError extends Error {
   constructor(
     message: string,
@@ -73,7 +76,7 @@ export async function runNativeScripts(
     let index = 0
     let calls = 0
     const logs: string[] = []
-    let outputSize = 0
+    let logBytes = 0
     let timer: NodeJS.Timeout
     const finish = (error?: Error, result?: NativeScriptResult) => {
       if (settled) return
@@ -104,25 +107,35 @@ export async function runNativeScripts(
     })
     worker.on('message', message => {
       if (settled) return
-      outputSize += JSON.stringify(message).length
-      if (outputSize > 1024 * 1024) return fail('output exceeds limit')
+      if (Buffer.byteLength(JSON.stringify(message)) > maxMessageBytes)
+        return fail('message exceeds 1 MiB limit')
       if (message.type === 'start') {
         index = message.index
         calls = 0
         resetTimer()
       } else if (message.type === 'log') {
+        logBytes += Buffer.byteLength(String(message.line), 'utf8')
+        if (logBytes > maxLogBytes) return fail('script logs exceed 64 KiB limit')
         logs.push(message.line)
       } else if (message.type === 'error') {
         index = message.index
         fail(message.error)
-      } else if (message.type === 'done') finish(undefined, message as NativeScriptResult)
+      } else if (message.type === 'done') finish(undefined, { ...message, logs })
       else if (message.type === 'call') {
         if (++calls > 10) return fail('HTTP request limit exceeded')
         Promise.resolve()
           .then(() => send(message.request, message.variables))
           .then(
             response => {
-              if (!settled) worker.postMessage({ type: 'reply', id: message.id, response })
+              if (settled) return
+              const reply = { type: 'reply', id: message.id, response }
+              if (Buffer.byteLength(JSON.stringify(reply)) > maxMessageBytes)
+                worker.postMessage({
+                  type: 'reply',
+                  id: message.id,
+                  error: 'Response exceeds 1 MiB message limit'
+                })
+              else worker.postMessage(reply)
             },
             error => {
               if (!settled)
