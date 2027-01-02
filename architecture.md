@@ -115,6 +115,8 @@ The native runner executes the enriched model directly using HTTP requests. It e
 
 The native runner rejects unsupported runtime scripts, authentication and request settings. An HTTP status alone does not fail a request unless an assertion checks it. Newman is no longer bundled. Export a Postman collection and run Newman separately. Bruno execution also happens outside Portman. Postman synchronization is an optional publishing step.
 
+The runner uses a [scoped variable store](src/pipeline/execution/scopedVariables.ts) for one execution. Resolution, from highest to lowest priority, is runtime, explicit run overrides, request, nearest folder, environment and collection. Portman scripts and generated assignments write to runtime scope. Request values expire after the request, folder values belong to their folder, and environment and collection writes remain in memory for the run. Script unsets mask lower scopes. JSON values retain their types until request interpolation requires text.
+
 See [the native runner](src/pipeline/execution/nativeRunner.ts), [the native assertions](src/pipeline/execution/nativeAssertions.ts) and [the CLI reporter](src/pipeline/execution/nativeReporter.ts).
 
 ## Library entry points

@@ -22,18 +22,21 @@ export interface AssertionResult {
   warnings?: string[]
 }
 
-function checkValue(value: any, input: ValueCheck, variables: Record<string, string>): boolean {
+function checkValue(value: any, input: ValueCheck, variables: Record<string, unknown>): boolean {
   const resolve = (entry: any): any => {
     if (Array.isArray(entry)) return entry.map(resolve)
     if (typeof entry !== 'string') return entry
     const exact = /^\{\{([^{}]+)\}\}$/.exec(entry)
-    if (exact && typeof value === 'number' && exact[1] in variables) {
+    if (exact && exact[1] in variables) {
       const raw = variables[exact[1]]
-      if (raw.trim() !== '' && Number.isFinite(Number(raw))) return Number(raw)
+      if (typeof raw !== 'string') return raw
+      if (typeof value === 'number' && raw.trim() !== '' && Number.isFinite(Number(raw)))
+        return Number(raw)
     }
     return entry.replace(/\{\{([^{}]+)\}\}/g, (_match, key: string) => {
       if (!(key in variables)) throw new Error('Unresolved variable: ' + key)
-      return variables[key]
+      const raw = variables[key]
+      return typeof raw === 'string' ? raw : (JSON.stringify(raw) ?? '')
     })
   }
   const check: ValueCheck = {
@@ -61,7 +64,7 @@ function checkValue(value: any, input: ValueCheck, variables: Record<string, str
 export function evaluateAssertion(
   assertion: PortmanAssertion,
   response: NativeResponse,
-  variables: Record<string, string> = {}
+  variables: Record<string, unknown> = {}
 ): AssertionResult {
   let passed = false
   let failure = 'Assertion failed'

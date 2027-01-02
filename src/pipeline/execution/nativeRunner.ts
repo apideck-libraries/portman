@@ -6,14 +6,15 @@ import { AssertionResult, evaluateAssertion, NativeResponse } from './nativeAsse
 import { describeExecutionFailure, describeNetworkFailure } from './errorDetails'
 import { runNativeScript } from './nativeScript'
 import type { NativeScriptRequest, ScriptPatch } from './nativeScript'
+import { ScopedVariableStore } from './scopedVariables'
+import type { RequestVariables } from './scopedVariables'
 import {
   bodyContentType,
   prepareAuthentication,
   prepareHeaders,
   textBody,
   effectiveAuth,
-  selectedBody,
-  variableValueString
+  selectedBody
 } from '../utils/requestParts'
 
 export interface NativeRunOptions {
@@ -60,14 +61,6 @@ class ExecutionError extends Error {
   }
 }
 
-function addVariables(target: Record<string, string>, variables: any[] = []): void {
-  for (const variable of variables) {
-    if (variable.disabled || !variable.name) continue
-    if (variable.secret) continue
-    target[variable.name] = variableValueString(variable.value)
-  }
-}
-
 function interpolate(
   value: string,
   variables: Record<string, string>,
@@ -91,24 +84,6 @@ function interpolate(
 
 function scriptValue(value: unknown): string {
   return typeof value === 'string' ? value : (JSON.stringify(value) ?? '')
-}
-
-function addTypedVariables(target: Record<string, unknown>, variables: any[] = []): void {
-  for (const variable of variables) {
-    if (variable.disabled || variable.secret || !variable.name) continue
-    let value = variable.value
-    if (Array.isArray(value)) value = (value.find(v => v.selected) || value[0])?.value
-    if (value && typeof value === 'object' && 'data' in value) {
-      if (['number', 'boolean', 'object', 'null'].includes(value.type)) {
-        try {
-          value = JSON.parse(String(value.data))
-        } catch {
-          value = value.data
-        }
-      } else value = value.data
-    }
-    target[variable.name] = value
-  }
 }
 
 function scriptRequest(
@@ -525,11 +500,7 @@ async function runNativeRequest(
   folderPath: string[],
   collection: PortmanCollection,
   options: NativeRunOptions,
-  globalVariables: Record<string, string>,
-  envVariables: Record<string, string>,
-  assignedVariables: Record<string, string>,
-  scriptVariables: Record<string, unknown>,
-  removedVariables: Set<string>
+  scope: RequestVariables
 ): Promise<NativeRequestResult> {
   const result: NativeRequestResult = {
     requestId: op.requestId,
@@ -569,31 +540,13 @@ async function runNativeRequest(
     if (collection.metadata.issues?.some(issue => issue.severity === 'error'))
       throw new ExecutionError('Collection has unresolved compatibility errors')
     if (!item.http) throw new ExecutionError('Only HTTP requests are supported')
-    const variables: Record<string, string> = Object.assign(
-      Object.create(null),
-      globalVariables,
-      envVariables
-    )
-    addVariables(variables, defaults.variables)
-    addVariables(variables, item.runtime?.variables)
-    Object.assign(variables, options.variables || {})
-    Object.assign(variables, assignedVariables)
-    for (const [name, value] of Object.entries(scriptVariables))
-      variables[name] = scriptValue(value)
-    for (const name of removedVariables) delete variables[name]
+    let variables = scope.strings()
     const scripts = [
       ...(collection.metadata.globalScripts || []).filter(script => script.runtime === 'portman'),
       ...op.scripts.filter(script => script.runtime === 'portman')
     ]
     const patches: ScriptPatch[] = []
     if (scripts.length) {
-      const typed: Record<string, unknown> = Object.create(null)
-      addTypedVariables(typed, collection.collection.request?.variables)
-      Object.assign(typed, envVariables)
-      addTypedVariables(typed, defaults.variables)
-      addTypedVariables(typed, item.runtime?.variables)
-      Object.assign(typed, options.variables || {}, assignedVariables, scriptVariables)
-      for (const name of removedVariables) delete typed[name]
       const request = scriptRequest(item, op, defaults, variables)
       const controller = new AbortController()
       try {
@@ -601,8 +554,8 @@ async function runNativeRequest(
           const output = await runNativeScript(
             script,
             {
-              variables: typed,
-              environment: envVariables,
+              variables: scope.values(),
+              environment: scope.values('environment'),
               request
             },
             (input, values) =>
@@ -615,19 +568,9 @@ async function runNativeRequest(
               ),
             options.scriptTimeoutMs
           )
-          for (const name of output.removed) {
-            delete variables[name]
-            delete typed[name]
-            delete scriptVariables[name]
-            delete assignedVariables[name]
-            removedVariables.add(name)
-          }
-          for (const [name, value] of Object.entries(output.changes)) {
-            variables[name] = scriptValue(value)
-            typed[name] = value
-            scriptVariables[name] = value
-            removedVariables.delete(name)
-          }
+          for (const name of output.removed) scope.unset(name)
+          for (const [name, value] of Object.entries(output.changes)) scope.set(name, value)
+          variables = scope.strings()
           for (const patch of output.patches) {
             patches.push(patch)
             if (patch.kind === 'header') {
@@ -674,7 +617,7 @@ async function runNativeRequest(
     result.status = response.status
     result.elapsedMs = response.elapsedMs
     result.assertions = op.assertions
-      .map(assertion => evaluateAssertion(assertion, response, variables))
+      .map(assertion => evaluateAssertion(assertion, response, scope.values()))
       .filter(assertion => !assertion.skipped)
     for (const assertion of nativeAssertions) {
       const passed = response.status === Number(assertion.value)
@@ -689,9 +632,7 @@ async function runNativeRequest(
     for (const assignment of op.variableAssignments) {
       const value = assignVariable(assignment, response, spec.body)
       if (value !== undefined) {
-        assignedVariables[assignment.name] = scriptValue(value)
-        scriptVariables[assignment.name] = value
-        removedVariables.delete(assignment.name)
+        scope.set(assignment.name, value)
       }
     }
     result.outcome = result.assertions.some(assertion => !assertion.passed) ? 'failed' : 'passed'
@@ -740,13 +681,11 @@ export async function executePortmanCollection(
     (!Number.isFinite(options.timeoutMs) || options.timeoutMs <= 0)
   )
     throw new Error('timeoutMs must be a positive number')
-  const globalVariables: Record<string, string> = Object.create(null)
-  addVariables(globalVariables, collection.collection.request?.variables)
-  const envVariables: Record<string, string> = Object.create(null)
-  const assignedVariables: Record<string, string> = Object.create(null)
-  const scriptVariables: Record<string, unknown> = Object.create(null)
-  const removedVariables = new Set<string>()
-  addVariables(envVariables, environment?.variables)
+  const store = new ScopedVariableStore(
+    collection.collection.request?.variables,
+    environment?.variables,
+    options.variables
+  )
   const byPath = new Map(
     Object.values(collection.operations).map(op => [op.itemPath.join('/'), op])
   )
@@ -756,13 +695,15 @@ export async function executePortmanCollection(
     parent: number[] = [],
     defaults: any = collection.collection.request || {},
     blocked = '',
-    folderPath: string[] = []
+    folderPath: string[] = [],
+    folderIds: string[] = []
   ): Promise<void> => {
     for (let index = 0; index < items.length; index++) {
       const item = items[index]
       const location = [...parent, index]
       if (item.items) {
         const folder = item.request || {}
+        store.addFolder(location.join('/'), folder.variables)
         const folderBlocked =
           folder.scripts?.length || folder.actions?.length
             ? 'Folder scripts or actions are unsupported'
@@ -777,7 +718,8 @@ export async function executePortmanCollection(
             settings: folder.settings || defaults.settings
           },
           folderBlocked,
-          [...folderPath, item.info?.name || 'Folder']
+          [...folderPath, item.info?.name || 'Folder'],
+          [...folderIds, location.join('/')]
         )
         continue
       }
@@ -791,11 +733,7 @@ export async function executePortmanCollection(
         folderPath,
         collection,
         options,
-        globalVariables,
-        envVariables,
-        assignedVariables,
-        scriptVariables,
-        removedVariables
+        store.request(folderIds, item.runtime?.variables)
       )
       requests.push(result)
     }

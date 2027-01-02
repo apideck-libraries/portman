@@ -127,7 +127,7 @@ export interface NativeScriptResponse {
 
 export interface NativeScriptContext {
   variables: Record<string, unknown>
-  environment: Record<string, string>
+  environment: Record<string, unknown>
   request: NativeScriptRequest
 }
 
