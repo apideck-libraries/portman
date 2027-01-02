@@ -3,7 +3,7 @@ import { orderedReplacements, replaceValues } from '../core/replacements'
 import { clone, PortmanCollection, PortmanOperation } from '../core/model'
 import { AssertionResult, evaluateAssertion, NativeResponse } from './nativeAssertions'
 import { describeExecutionFailure, describeNetworkFailure } from './errorDetails'
-import { runNativeScripts } from './nativeScript'
+import { NativeScriptError, runNativeScripts } from './nativeScript'
 import type { NativeScriptRequest } from './nativeScript'
 import { isEqual } from 'lodash'
 import { ScopedVariableStore } from './scopedVariables'
@@ -62,11 +62,6 @@ class ExecutionError extends Error {
     Object.setPrototypeOf(this, ExecutionError.prototype)
   }
 }
-
-type ScriptPatch =
-  | { kind: 'header'; name: string; value: string | null }
-  | { kind: 'url' | 'method'; value: string }
-  | { kind: 'body'; value: unknown }
 
 function interpolate(
   value: string,
@@ -183,34 +178,113 @@ function scriptDraft(
   }
 }
 
-function scriptChanges(before: NativeScriptRequest, after: NativeScriptRequest): ScriptPatch[] {
-  const patches: ScriptPatch[] = []
-  if (before.url !== after.url || !isEqual(before.query, after.query)) {
-    const query = new URLSearchParams()
-    for (const entry of after.query || []) query.append(entry.name, entry.value)
-    const queryText = query
-      .toString()
-      .replace(/%7B%7B/gi, '{{')
-      .replace(/%7D%7D/gi, '}}')
-    const [address, ...hash] = after.url.split('#')
-    patches.push({
-      kind: 'url',
-      value:
-        address + (queryText ? '?' + queryText : '') + (hash.length ? '#' + hash.join('#') : '')
-    })
+// Apply changes to the OpenCollection request before normal HTTP serialization.
+// In particular, query changes must leave the original path template intact.
+function applyScriptEdits(
+  item: any,
+  op: PortmanOperation,
+  defaults: any,
+  before: NativeScriptRequest,
+  after: NativeScriptRequest
+) {
+  const http = { ...item.http }
+  let nextOp = op
+  const nextDefaults = { ...defaults }
+  const auth = effectiveAuth(http.auth, defaults.auth, op.disableAuth)
+  const urlChanged = before.url !== after.url
+  const queryChanged = !isEqual(before.query, after.query)
+  if (urlChanged || queryChanged) {
+    if (urlChanged) http.url = after.url
+    else {
+      const hashIndex = String(http.url || '').indexOf('#')
+      const address = hashIndex < 0 ? http.url : http.url.slice(0, hashIndex)
+      const hash = hashIndex < 0 ? '' : http.url.slice(hashIndex)
+      http.url = address.split('?')[0] + hash
+    }
+    http.params = [
+      ...(http.params || []).filter(param => param.type !== 'query'),
+      ...(after.query || []).map(entry => ({ type: 'query', name: entry.name, value: entry.value }))
+    ]
+    if (auth && auth !== 'inherit' && auth.type === 'apikey' && auth.placement === 'query') {
+      const previous = (before.query || []).filter(entry => entry.name === auth.key)
+      const current = (after.query || []).filter(entry => entry.name === auth.key)
+      if (!isEqual(previous, current)) nextOp = { ...nextOp, disableAuth: true }
+    }
   }
-  if (before.method !== after.method) patches.push({ kind: 'method', value: after.method })
+  if (before.method !== after.method) http.method = after.method
   const oldHeaders = Object.fromEntries(
-    Object.entries(before.headers).map(([k, v]) => [k.toLowerCase(), v])
+    Object.entries(before.headers).map(([name, value]) => [name.toLowerCase(), value])
   )
   const newHeaders = Object.fromEntries(
-    Object.entries(after.headers).map(([k, v]) => [k.toLowerCase(), v])
+    Object.entries(after.headers).map(([name, value]) => [name.toLowerCase(), value])
   )
-  for (const name of new Set([...Object.keys(oldHeaders), ...Object.keys(newHeaders)]))
-    if (oldHeaders[name] !== newHeaders[name])
-      patches.push({ kind: 'header', name, value: newHeaders[name] ?? null })
-  if (!isEqual(before.body, after.body)) patches.push({ kind: 'body', value: after.body })
-  return patches
+  const changedHeaders = new Set(
+    [...Object.keys(oldHeaders), ...Object.keys(newHeaders)].filter(
+      name => oldHeaders[name] !== newHeaders[name]
+    )
+  )
+  if (changedHeaders.size) {
+    const retain = (headers: any[] = []) =>
+      headers.filter(header => !changedHeaders.has(String(header.name).toLowerCase()))
+    nextDefaults.headers = retain(defaults.headers)
+    http.headers = [
+      ...retain(http.headers),
+      ...[...changedHeaders].flatMap(name =>
+        newHeaders[name] === undefined ? [] : [{ name, value: newHeaders[name] }]
+      )
+    ]
+    const authHeader =
+      auth && auth !== 'inherit'
+        ? auth.type === 'basic' || auth.type === 'bearer'
+          ? 'authorization'
+          : auth.type === 'apikey' && auth.placement !== 'query'
+            ? auth.key?.toLowerCase()
+            : undefined
+        : undefined
+    if (authHeader && changedHeaders.has(authHeader)) nextOp = { ...nextOp, disableAuth: true }
+  }
+  if (!isEqual(before.body, after.body)) {
+    const original = selectedBody(http.body)
+    const value = after.body
+    if (value === undefined) http.body = undefined
+    else if (original?.type === 'form-urlencoded') {
+      const entries = Array.isArray(value)
+        ? value
+        : value && typeof value === 'object'
+          ? Object.entries(value).map(([name, entry]) => ({ name, value: entry }))
+          : undefined
+      if (
+        !entries ||
+        entries.some(entry => !entry || typeof entry.name !== 'string' || entry.value == null)
+      )
+        throw new ExecutionError('Form body must contain named values')
+      http.body = {
+        type: 'form-urlencoded',
+        data: entries.map(entry => ({ ...entry, value: String(entry.value) }))
+      }
+    } else {
+      const type = original?.type || (typeof value === 'string' ? 'text' : 'json')
+      if (!['json', 'text', 'xml', 'sparql'].includes(type))
+        throw new ExecutionError('Unsupported native request body: ' + type)
+      if (type !== 'json' && typeof value !== 'string')
+        throw new ExecutionError('A ' + type + ' body must be a string')
+      let rawJson = false
+      if (type === 'json' && typeof original?.data === 'string') {
+        try {
+          JSON.parse(original.data)
+        } catch {
+          // An unquoted template may make the original JSON incomplete.
+          rawJson = true
+        }
+      }
+      http.body = {
+        type,
+        data:
+          type === 'json' && !(rawJson && typeof value === 'string') ? JSON.stringify(value) : value
+      }
+    }
+  }
+  return { item: { ...item, http }, op: nextOp, defaults: nextDefaults }
 }
 
 function checkedActions(action: () => void): void {
@@ -221,100 +295,6 @@ function checkedActions(action: () => void): void {
       error instanceof Error ? error.message : 'OpenCollection action failed'
     )
   }
-}
-
-function applyScriptPatches(
-  spec: ReturnType<typeof requestSpec>,
-  patches: ScriptPatch[],
-  variables: Record<string, string>
-): void {
-  const headers = new Headers(spec.init.headers)
-  for (const patch of patches) {
-    if (patch.kind === 'header') {
-      if (patch.value === null) headers.delete(patch.name)
-      else headers.set(patch.name, interpolate(patch.value, variables))
-    } else if (patch.kind === 'url') {
-      const hashIndex = patch.value.indexOf('#')
-      const address = hashIndex < 0 ? patch.value : patch.value.slice(0, hashIndex)
-      const queryIndex = address.indexOf('?')
-      const url = new URL(
-        interpolate(queryIndex < 0 ? address : address.slice(0, queryIndex), variables)
-      )
-      if (hashIndex >= 0) url.hash = interpolate(patch.value.slice(hashIndex), variables)
-      if (queryIndex >= 0)
-        for (const [name, value] of new URLSearchParams(address.slice(queryIndex + 1)))
-          url.searchParams.append(interpolate(name, variables), interpolate(value, variables))
-      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
-        throw new ExecutionError('Request URL must use HTTP or HTTPS without embedded credentials')
-      spec.url = url
-    } else if (patch.kind === 'method') {
-      spec.init.method = patch.value.toUpperCase()
-    } else if (patch.kind === 'body') {
-      if (patch.value === undefined) {
-        spec.init.body = undefined
-        spec.body = undefined
-        continue
-      }
-      spec.init.body =
-        typeof patch.value === 'string'
-          ? interpolate(patch.value, variables)
-          : interpolate(JSON.stringify(patch.value) ?? '', variables)
-      try {
-        spec.body = JSON.parse(String(spec.init.body))
-      } catch {
-        spec.body = spec.init.body
-      }
-      if (typeof patch.value !== 'string' && !headers.has('content-type'))
-        headers.set('content-type', 'application/json')
-    }
-  }
-  if (spec.init.body !== undefined && ['GET', 'HEAD'].includes(spec.init.method || ''))
-    throw new ExecutionError('GET and HEAD requests cannot have a body in the native runner')
-  spec.init.headers = headers
-}
-
-// Remove superseded templates before interpolation. A script may supply a
-// header or body whose original template references an unset variable.
-function prepareScriptOverrides(
-  item: any,
-  op: PortmanOperation,
-  defaults: any,
-  patches: ScriptPatch[]
-) {
-  const http = { ...item.http }
-  const headers = new Set(patches.filter(p => p.kind === 'header').map(p => p.name.toLowerCase()))
-  const withoutPatched = (entries: any[] = []) =>
-    entries.filter(entry => !headers.has(String(entry.name).toLowerCase()))
-  http.headers = withoutPatched(http.headers)
-  const nextDefaults = { ...defaults, headers: withoutPatched(defaults.headers) }
-  const auth = effectiveAuth(http.auth, defaults.auth, op.disableAuth)
-  const authHeader =
-    auth && auth !== 'inherit'
-      ? auth.type === 'basic' || auth.type === 'bearer'
-        ? 'authorization'
-        : auth.type === 'apikey' && auth.placement !== 'query'
-          ? auth.key?.toLowerCase()
-          : undefined
-      : undefined
-  const replacesUrl = patches.some(p => p.kind === 'url')
-  const nextOp =
-    (authHeader && headers.has(authHeader)) ||
-    (replacesUrl &&
-      auth &&
-      auth !== 'inherit' &&
-      auth.type === 'apikey' &&
-      auth.placement === 'query')
-      ? { ...op, disableAuth: true }
-      : op
-  for (const patch of patches) {
-    if (patch.kind === 'url') {
-      http.url = patch.value
-      http.params = (http.params || []).filter(param => param.type !== 'query')
-    }
-    if (patch.kind === 'method') http.method = patch.value
-    if (patch.kind === 'body') http.body = undefined
-  }
-  return { item: { ...item, http }, op: nextOp, defaults: nextDefaults }
 }
 
 async function sendScriptRequest(
@@ -623,7 +603,7 @@ async function runNativeRequest(
         )
       )
     let variables = scope.strings()
-    const patches: ScriptPatch[] = []
+    let prepared = { item, op, defaults }
     if (scripts.length) {
       const request = scriptDraft(item, op, defaults, variables)
       const controller = new AbortController()
@@ -648,9 +628,10 @@ async function runNativeRequest(
         for (const name of output.removed) scope.unset(name)
         for (const [name, value] of Object.entries(output.changes)) scope.set(name, value)
         variables = scope.strings()
-        patches.push(...scriptChanges(request, output.request))
+        prepared = applyScriptEdits(item, op, defaults, request, output.request)
         if (output.logs.length) (result.scriptLogs ||= []).push(...output.logs)
       } catch (error) {
+        if (error instanceof NativeScriptError && error.logs.length) result.scriptLogs = error.logs
         throw new ExecutionError(
           error instanceof Error ? error.message : 'Native pre-request script failed'
         )
@@ -666,9 +647,6 @@ async function runNativeRequest(
       )
     )
       throw new ExecutionError('Unsupported OpenCollection assertion')
-    const prepared = patches.length
-      ? prepareScriptOverrides(item, op, defaults, patches)
-      : { item, op, defaults }
     const spec = requestSpec(
       prepared.item,
       prepared.op,
@@ -676,7 +654,6 @@ async function runNativeRequest(
       variables,
       options.followRedirects
     )
-    if (patches.length) applyScriptPatches(spec, patches, variables)
     const response = await sendRequest(
       spec,
       options.fetch || fetch,

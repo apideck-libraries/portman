@@ -2,6 +2,7 @@
 const { parentPort, workerData } = require('node:worker_threads')
 const vm = require('node:vm')
 const { webcrypto } = require('node:crypto')
+const { TextEncoder, TextDecoder } = require('node:util')
 
 const variables = Object.assign(Object.create(null), workerData.input.variables)
 const changes = Object.create(null)
@@ -13,28 +14,43 @@ let nextId = 0
 let scriptIndex = 0
 
 const send = value => parentPort.postMessage(JSON.parse(JSON.stringify(value)))
-const log = (...values) =>
-  logs.push(
-    values.map(value => (typeof value === 'string' ? value : JSON.stringify(value))).join(' ')
-  )
+const log = (...values) => {
+  const line = values
+    .map(value => (typeof value === 'string' ? value : JSON.stringify(value)))
+    .join(' ')
+  logs.push(line)
+  send({ type: 'log', line })
+}
 
 // Headers remain directly editable as properties. The convenience methods are
 // non-enumerable so they do not cross the message boundary.
 function attachHeaders() {
-  const headers = request.headers
-  Object.defineProperties(headers, {
-    get: { configurable: true, value: name => headers[String(name).toLowerCase()] },
-    set: {
-      configurable: true,
-      value: (name, value) => {
-        headers[String(name).toLowerCase()] = String(value)
+  const decorate = headers => {
+    if (!headers || typeof headers !== 'object' || Array.isArray(headers))
+      throw new TypeError('Request headers must be an object')
+    Object.defineProperties(headers, {
+      get: { configurable: true, value: name => headers[String(name).toLowerCase()] },
+      set: {
+        configurable: true,
+        value: (name, value) => {
+          headers[String(name).toLowerCase()] = String(value)
+        }
+      },
+      remove: {
+        configurable: true,
+        value: name => {
+          delete headers[String(name).toLowerCase()]
+        }
       }
-    },
-    remove: {
-      configurable: true,
-      value: name => {
-        delete headers[String(name).toLowerCase()]
-      }
+    })
+    return headers
+  }
+  let headers = decorate(request.headers)
+  Object.defineProperty(request, 'headers', {
+    enumerable: true,
+    get: () => headers,
+    set: value => {
+      headers = decorate(value)
     }
   })
 }
@@ -64,13 +80,13 @@ function attachUrl() {
 
 const portman = {
   variables: {
-    get: name => variables[String(name)],
+    get: name => structuredClone(variables[String(name)]),
     set: (name, value) => {
       name = String(name)
       if (value === undefined || typeof value === 'function' || typeof value === 'symbol')
         throw new TypeError('Variable value must be JSON serializable')
-      variables[name] = value
-      changes[name] = value
+      variables[name] = structuredClone(value)
+      changes[name] = variables[name]
       removed.delete(name)
     },
     unset: name => {
@@ -120,6 +136,10 @@ async function main() {
       portman,
       URL,
       URLSearchParams,
+      TextEncoder,
+      TextDecoder,
+      btoa,
+      atob,
       crypto: webcrypto,
       console: { log, warn: log, error: log },
       setTimeout,
@@ -133,7 +153,6 @@ async function main() {
     try {
       const code = workerData.scripts[index].code
       await vm.runInContext('(async function(){\n' + code + '\n})()', context)
-      attachHeaders()
     } catch (error) {
       send({ type: 'error', index, error: String((error && error.message) || error) })
       return

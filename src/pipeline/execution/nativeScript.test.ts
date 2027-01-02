@@ -350,3 +350,107 @@ it('provides standard URL and crypto globals and observes query edits immediatel
   expect(result.request.headers['x-id']).toBe(result.changes.uuid)
   expect(result.request.query).toEqual([{ name: 'q', value: 'two' }])
 })
+
+function scriptedRequest(code: string, method = 'POST') {
+  const portman = new Portman()
+  portman.loadOpenApi({
+    openapi: '3.0.3',
+    info: { title: 'Request edits', version: '1' },
+    servers: [{ url: 'https://example.test' }],
+    paths: {
+      '/items/{id}': {
+        [method.toLowerCase()]: {
+          operationId: 'item',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { '200': { description: 'OK' } }
+        }
+      }
+    }
+  })
+  portman.convert()
+  const collection = portman.enrich({
+    globals: { collectionVariables: { id: 'a/b', settings: { enabled: false } } },
+    operationScripts: [
+      {
+        openApiOperationId: 'item',
+        scripts: [{ type: 'before-request', runtime: 'portman', code }]
+      }
+    ]
+  })
+  const op = Object.values(collection.operations)[0]
+  const http = requestAt(collection.collection, op.itemPath).http!
+  http.params = [
+    { type: 'path', name: 'id', value: '{{id}}' },
+    { type: 'query', name: 'existing', value: 'yes' }
+  ]
+  return { collection, http }
+}
+
+it('keeps path encoding when only query parameters change', async () => {
+  const { collection } = scriptedRequest(
+    'portman.request.query.push({name:"page",value:"2"})',
+    'GET'
+  )
+  const fetcher = jest.fn(async (_url: any) => new Response('OK'))
+  const report = await executePortmanCollection(collection, { fetch: fetcher })
+  expect(report.requests[0].outcome).toBe('passed')
+  expect(String(fetcher.mock.calls[0][0])).toBe(
+    'https://example.test/items/a%2Fb?existing=yes&page=2'
+  )
+})
+
+it('preserves form encoding, repeated names and disabled fields after edits', async () => {
+  const { collection, http } = scriptedRequest('portman.request.body[0].value = "new & value"')
+  http.body = {
+    type: 'form-urlencoded',
+    data: [
+      { name: 'q', value: 'old' },
+      { name: 'q', value: 'second' },
+      { name: 'hidden', value: 'no', disabled: true }
+    ]
+  }
+  const fetcher = jest.fn(async (_url: any, _init?: RequestInit) => new Response('OK'))
+  const report = await executePortmanCollection(collection, { fetch: fetcher })
+  expect(report.requests[0].outcome).toBe('passed')
+  const init = fetcher.mock.calls[0][1]!
+  expect(new Headers(init.headers).get('content-type')).toBe('application/x-www-form-urlencoded')
+  expect(init.body).toBe('q=new+%26+value&q=second')
+})
+
+it('keeps the XML content type when replacing the body', async () => {
+  const { collection, http } = scriptedRequest('portman.request.body = "<item>new</item>"')
+  http.body = { type: 'xml', data: '<item>old</item>' }
+  const fetcher = jest.fn(async (_url: any, _init?: RequestInit) => new Response('OK'))
+  const report = await executePortmanCollection(collection, { fetch: fetcher })
+  expect(report.requests[0].outcome).toBe('passed')
+  const init = fetcher.mock.calls[0][1]!
+  expect(new Headers(init.headers).get('content-type')).toBe('application/xml')
+  expect(init.body).toBe('<item>new</item>')
+})
+
+it('retains logs on failure and does not send the main request', async () => {
+  const { collection } = scriptedRequest('console.log("before failure"); throw Error("broken")')
+  const fetcher = jest.fn(async () => new Response('OK'))
+  const report = await executePortmanCollection(collection, { fetch: fetcher })
+  expect(report.requests[0]).toMatchObject({
+    outcome: 'error',
+    scriptLogs: ['before failure'],
+    error: expect.stringContaining('broken')
+  })
+  expect(fetcher).not.toHaveBeenCalled()
+})
+
+it('supports standard encoders and immediate header replacement, with explicit variable writes', async () => {
+  const { collection } = scriptedRequest(`
+    const settings = portman.variables.get("settings");
+    settings.enabled = true;
+    if (portman.variables.get("settings").enabled) throw Error("not a copy");
+    portman.variables.set("settings", settings);
+    portman.request.headers = { "x-first": "one" };
+    portman.request.headers.set("X-Encoded", btoa(String.fromCharCode(...new TextEncoder().encode("abc"))));
+  `)
+  const fetcher = jest.fn(async (_url: any, _init?: RequestInit) => new Response('OK'))
+  const report = await executePortmanCollection(collection, { fetch: fetcher })
+  expect(report.requests[0].outcome).toBe('passed')
+  expect(new Headers(fetcher.mock.calls[0][1]?.headers).get('x-encoded')).toBe('YWJj')
+})

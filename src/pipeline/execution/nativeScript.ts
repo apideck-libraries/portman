@@ -34,6 +34,16 @@ type Send = (
   variables: Record<string, unknown>
 ) => Promise<NativeScriptResponse>
 
+export class NativeScriptError extends Error {
+  constructor(
+    message: string,
+    public readonly logs: string[]
+  ) {
+    super(message)
+    Object.setPrototypeOf(this, NativeScriptError.prototype)
+  }
+}
+
 /** Run trusted scripts in one worker for the current request. */
 export async function runNativeScripts(
   scripts: RuntimeScript[],
@@ -62,6 +72,8 @@ export async function runNativeScripts(
     let settled = false
     let index = 0
     let calls = 0
+    const logs: string[] = []
+    let outputSize = 0
     let timer: NodeJS.Timeout
     const finish = (error?: Error, result?: NativeScriptResult) => {
       if (settled) return
@@ -73,11 +85,12 @@ export async function runNativeScripts(
     }
     const fail = (message: string) =>
       finish(
-        new Error(
+        new NativeScriptError(
           'Native pre-request script #' +
             (index + 1) +
             ' failed (main request not sent): ' +
-            message
+            message,
+          logs
         )
       )
     const resetTimer = () => {
@@ -91,11 +104,14 @@ export async function runNativeScripts(
     })
     worker.on('message', message => {
       if (settled) return
-      if (JSON.stringify(message).length > 1024 * 1024) return fail('output exceeds limit')
+      outputSize += JSON.stringify(message).length
+      if (outputSize > 1024 * 1024) return fail('output exceeds limit')
       if (message.type === 'start') {
         index = message.index
         calls = 0
         resetTimer()
+      } else if (message.type === 'log') {
+        logs.push(message.line)
       } else if (message.type === 'error') {
         index = message.index
         fail(message.error)
