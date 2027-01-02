@@ -79,6 +79,12 @@
           },
           "type": "array"
         },
+        "collectionPortmanPreRequestScripts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "collectionPreRequestScripts": {
           "items": {
             "type": "string"
@@ -450,7 +456,8 @@
           "runtime": {
             "enum": [
               "postman",
-              "bruno"
+              "bruno",
+              "portman"
             ],
             "type": "string"
           },
@@ -1703,7 +1710,8 @@
                                 "runtime": {
                                   "enum": [
                                     "postman",
-                                    "bruno"
+                                    "bruno",
+                                    "portman"
                                   ],
                                   "type": "string"
                                 },
@@ -2165,7 +2173,8 @@
                           "runtime": {
                             "enum": [
                               "postman",
-                              "bruno"
+                              "bruno",
+                              "portman"
                             ],
                             "type": "string"
                           },

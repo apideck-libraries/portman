@@ -55,7 +55,7 @@ export interface VariableAssignment {
 }
 
 export interface RuntimeScript {
-  runtime: 'postman' | 'bruno'
+  runtime: 'postman' | 'bruno' | 'portman'
   phase: 'before-request' | 'tests'
   code: string
   prepend?: boolean

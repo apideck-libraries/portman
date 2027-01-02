@@ -4,6 +4,8 @@ import { orderedReplacements, replaceValues } from '../core/replacements'
 import { clone, PortmanCollection, PortmanOperation, VariableAssignment } from '../core/model'
 import { AssertionResult, evaluateAssertion, NativeResponse } from './nativeAssertions'
 import { describeExecutionFailure, describeNetworkFailure } from './errorDetails'
+import { runNativeScript } from './nativeScript'
+import type { NativeScriptRequest, ScriptPatch } from './nativeScript'
 import {
   bodyContentType,
   prepareAuthentication,
@@ -18,6 +20,7 @@ export interface NativeRunOptions {
   environment?: string
   variables?: Record<string, string>
   timeoutMs?: number
+  scriptTimeoutMs?: number
   followRedirects?: boolean
   fetch?: typeof fetch
   onRequestStart?: (request: Pick<NativeRequestResult, 'requestId' | 'name' | 'method'>) => void
@@ -34,6 +37,7 @@ export interface NativeRequestResult {
   status?: number
   assertions: AssertionResult[]
   error?: string
+  scriptLogs?: string[]
 }
 
 export interface NativeRunReport {
@@ -64,18 +68,198 @@ function addVariables(target: Record<string, string>, variables: any[] = []): vo
   }
 }
 
-function interpolate(value: string, variables: Record<string, string>): string {
+function interpolate(
+  value: string,
+  variables: Record<string, string>,
+  allowMissing = false
+): string {
   let result = String(value)
   for (let i = 0; i < 10; i++) {
     if (!/\{\{[^{}]+\}\}/.test(result)) return result
     result = result.replace(/\{\{([^{}]+)\}\}/g, (_match, name: string) => {
-      if (!Object.prototype.hasOwnProperty.call(variables, name))
+      if (!Object.prototype.hasOwnProperty.call(variables, name)) {
+        if (allowMissing) return '{{' + name + '}}'
         throw new ExecutionError('Unresolved variable: ' + name)
+      }
       return variables[name]
     })
   }
+  if (allowMissing) return result
   if (/\{\{[^{}]+\}\}/.test(result)) throw new ExecutionError('Variable interpolation cycle')
   return result
+}
+
+function scriptValue(value: unknown): string {
+  return typeof value === 'string' ? value : (JSON.stringify(value) ?? '')
+}
+
+function addTypedVariables(target: Record<string, unknown>, variables: any[] = []): void {
+  for (const variable of variables) {
+    if (variable.disabled || variable.secret || !variable.name) continue
+    let value = variable.value
+    if (Array.isArray(value)) value = (value.find(v => v.selected) || value[0])?.value
+    if (value && typeof value === 'object' && 'data' in value) {
+      if (['number', 'boolean', 'object', 'null'].includes(value.type)) {
+        try {
+          value = JSON.parse(String(value.data))
+        } catch {
+          value = value.data
+        }
+      } else value = value.data
+    }
+    target[variable.name] = value
+  }
+}
+
+function scriptRequest(
+  item: any,
+  op: PortmanOperation,
+  defaults: any,
+  variables: Record<string, string>
+): NativeScriptRequest {
+  const http = item.http
+  const loose = (value: string) => interpolate(value, variables, true)
+  const headers: Record<string, string> = Object.create(null)
+  for (const [name, header] of prepareHeaders(
+    [...(defaults.headers || []), ...(http.headers || [])],
+    loose
+  ))
+    headers[name] = header.value
+  const auth = prepareAuthentication(
+    effectiveAuth(http.auth, defaults.auth, op.disableAuth),
+    loose,
+    true
+  )
+  if (auth.header) headers[auth.header.name.toLowerCase()] = auth.header.value
+  const body = selectedBody(http.body)
+  return {
+    url: preparePathParameters(
+      http.url || '',
+      http.params || [],
+      op.source?.path,
+      loose,
+      encodeURIComponent
+    ),
+    method: String(http.method || 'GET').toUpperCase(),
+    headers,
+    ...(body ? { body: body.data } : {})
+  }
+}
+
+function applyScriptPatches(
+  spec: ReturnType<typeof requestSpec>,
+  patches: ScriptPatch[],
+  variables: Record<string, string>
+): void {
+  const headers = new Headers(spec.init.headers)
+  for (const patch of patches) {
+    if (patch.kind === 'header') {
+      if (patch.value === null) headers.delete(patch.name)
+      else headers.set(patch.name, interpolate(patch.value, variables))
+    } else if (patch.kind === 'url') {
+      const url = new URL(interpolate(patch.value, variables))
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
+        throw new ExecutionError('Request URL must use HTTP or HTTPS without embedded credentials')
+      spec.url = url
+    } else if (patch.kind === 'method') {
+      spec.init.method = patch.value.toUpperCase()
+    } else if (patch.kind === 'body') {
+      spec.init.body =
+        typeof patch.value === 'string'
+          ? interpolate(patch.value, variables)
+          : interpolate(JSON.stringify(patch.value) ?? '', variables)
+      try {
+        spec.body = JSON.parse(String(spec.init.body))
+      } catch {
+        spec.body = spec.init.body
+      }
+      if (typeof patch.value !== 'string' && !headers.has('content-type'))
+        headers.set('content-type', 'application/json')
+    }
+  }
+  if (spec.init.body !== undefined && ['GET', 'HEAD'].includes(spec.init.method || ''))
+    throw new ExecutionError('GET and HEAD requests cannot have a body in the native runner')
+  spec.init.headers = headers
+}
+
+// Remove superseded templates before interpolation. A script may supply a
+// header or body whose original template references an unset variable.
+function prepareScriptOverrides(
+  item: any,
+  op: PortmanOperation,
+  defaults: any,
+  patches: ScriptPatch[]
+) {
+  const http = { ...item.http }
+  const headers = new Set(patches.filter(p => p.kind === 'header').map(p => p.name.toLowerCase()))
+  const withoutPatched = (entries: any[] = []) =>
+    entries.filter(entry => !headers.has(String(entry.name).toLowerCase()))
+  http.headers = withoutPatched(http.headers)
+  const nextDefaults = { ...defaults, headers: withoutPatched(defaults.headers) }
+  const auth = effectiveAuth(http.auth, defaults.auth, op.disableAuth)
+  const authHeader =
+    auth && auth !== 'inherit'
+      ? auth.type === 'basic' || auth.type === 'bearer'
+        ? 'authorization'
+        : auth.type === 'apikey' && auth.placement !== 'query'
+          ? auth.key?.toLowerCase()
+          : undefined
+      : undefined
+  const nextOp = authHeader && headers.has(authHeader) ? { ...op, disableAuth: true } : op
+  for (const patch of patches) {
+    if (patch.kind === 'url') http.url = patch.value
+    if (patch.kind === 'method') http.method = patch.value
+    if (patch.kind === 'body') http.body = undefined
+  }
+  return { item: { ...item, http }, op: nextOp, defaults: nextDefaults }
+}
+
+async function sendScriptRequest(
+  request: NativeScriptRequest,
+  values: Record<string, unknown>,
+  fetcher: typeof fetch,
+  signal: AbortSignal,
+  timeoutMs: number
+) {
+  if (!request || typeof request.url !== 'string')
+    throw new ExecutionError('Script request requires a URL')
+  const variables: Record<string, string> = Object.create(null)
+  for (const [name, value] of Object.entries(values || {})) variables[name] = scriptValue(value)
+  const url = new URL(interpolate(request.url, variables))
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
+    throw new ExecutionError('Script request must use HTTP or HTTPS without embedded credentials')
+  const method = String(request.method || 'GET').toUpperCase()
+  const headers = new Headers()
+  for (const [name, value] of Object.entries(request.headers || {}))
+    headers.set(interpolate(name, variables), interpolate(String(value), variables))
+  const body =
+    request.body === undefined
+      ? undefined
+      : typeof request.body === 'string'
+        ? interpolate(request.body, variables)
+        : interpolate(JSON.stringify(request.body), variables)
+  if (body !== undefined && ['GET', 'HEAD'].includes(method))
+    throw new ExecutionError('GET and HEAD requests cannot have a body in the native runner')
+  if (body !== undefined && typeof request.body !== 'string' && !headers.has('content-type'))
+    headers.set('content-type', 'application/json')
+  const scopedFetch: typeof fetch = (input, init) =>
+    fetcher(input, {
+      ...init,
+      signal: AbortSignal.any([signal, ...(init?.signal ? [init.signal] : [])])
+    })
+  const response = await sendRequest(
+    {
+      url,
+      init: { method, headers, body, redirect: 'manual' },
+      body: request.body,
+      followRedirects: false,
+      maxRedirects: 0
+    },
+    scopedFetch,
+    timeoutMs,
+    1024 * 1024
+  )
+  return { status: response.status, headers: response.headers, text: response.text }
 }
 
 function requestSpec(
@@ -197,7 +381,8 @@ function requestSpec(
 async function sendRequest(
   spec: ReturnType<typeof requestSpec>,
   fetcher: typeof fetch,
-  timeoutMs: number
+  timeoutMs: number,
+  maxResponseBytes?: number
 ): Promise<NativeResponse> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -233,7 +418,24 @@ async function sendRequest(
       await response.body?.cancel()
       url = next
     }
-    const text = await response.text()
+    let text: string
+    if (maxResponseBytes && response.body) {
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let size = 0
+      text = ''
+      for (;;) {
+        const chunk = await reader.read()
+        if (chunk.done) break
+        size += chunk.value.byteLength
+        if (size > maxResponseBytes) {
+          await reader.cancel()
+          throw new ExecutionError('Native script HTTP response exceeds size limit')
+        }
+        text += decoder.decode(chunk.value, { stream: true })
+      }
+      text += decoder.decode()
+    } else text = await response.text()
     let body: unknown
     try {
       body = JSON.parse(text)
@@ -259,7 +461,7 @@ function assignVariable(
   assignment: VariableAssignment,
   response: NativeResponse,
   requestBody: unknown
-): string | undefined {
+): unknown {
   let value: unknown
   if (assignment.source === 'value') value = assignment.value
   else if (assignment.source === 'response.header')
@@ -273,8 +475,7 @@ function assignVariable(
         : requestBody
     value = assignment.path && assignment.path !== '.' ? get(source, assignment.path) : source
   }
-  if (value === undefined) return undefined
-  return typeof value === 'string' ? value : JSON.stringify(value)
+  return value
 }
 
 function openCollectionAssertionName(assertion: any): string {
@@ -291,7 +492,9 @@ async function runNativeRequest(
   options: NativeRunOptions,
   globalVariables: Record<string, string>,
   envVariables: Record<string, string>,
-  assignedVariables: Record<string, string>
+  assignedVariables: Record<string, string>,
+  scriptVariables: Record<string, unknown>,
+  removedVariables: Set<string>
 ): Promise<NativeRequestResult> {
   const result: NativeRequestResult = {
     requestId: op.requestId,
@@ -311,13 +514,20 @@ async function runNativeRequest(
   try {
     if (
       blocked ||
-      collection.metadata.globalScripts?.length ||
+      collection.metadata.globalScripts?.some(
+        script => script.runtime !== 'portman' || script.phase !== 'before-request'
+      ) ||
       collection.collection.request?.scripts?.length
     )
       throw new ExecutionError(blocked || 'Collection scripts are unsupported')
     if (collection.collection.request?.actions?.length || item.runtime?.actions?.length)
       throw new ExecutionError('OpenCollection actions are unsupported')
-    if (op.scripts.length || item.runtime?.scripts?.length)
+    if (
+      op.scripts.some(
+        script => script.runtime !== 'portman' || script.phase !== 'before-request'
+      ) ||
+      item.runtime?.scripts?.length
+    )
       throw new ExecutionError('Runtime scripts are unsupported')
     if (collection.metadata.runtimeAuth || op.runtimeAuth)
       throw new ExecutionError('Runtime authentication is unsupported')
@@ -333,6 +543,71 @@ async function runNativeRequest(
     addVariables(variables, item.runtime?.variables)
     Object.assign(variables, options.variables || {})
     Object.assign(variables, assignedVariables)
+    for (const [name, value] of Object.entries(scriptVariables))
+      variables[name] = scriptValue(value)
+    for (const name of removedVariables) delete variables[name]
+    const scripts = [
+      ...(collection.metadata.globalScripts || []).filter(script => script.runtime === 'portman'),
+      ...op.scripts.filter(script => script.runtime === 'portman')
+    ]
+    const patches: ScriptPatch[] = []
+    if (scripts.length) {
+      const typed: Record<string, unknown> = Object.create(null)
+      addTypedVariables(typed, collection.collection.request?.variables)
+      Object.assign(typed, envVariables)
+      addTypedVariables(typed, defaults.variables)
+      addTypedVariables(typed, item.runtime?.variables)
+      Object.assign(typed, options.variables || {}, assignedVariables, scriptVariables)
+      for (const name of removedVariables) delete typed[name]
+      const request = scriptRequest(item, op, defaults, variables)
+      const controller = new AbortController()
+      try {
+        for (const script of scripts) {
+          const output = await runNativeScript(
+            script,
+            {
+              variables: typed,
+              environment: envVariables,
+              request
+            },
+            (input, values) =>
+              sendScriptRequest(
+                input,
+                values,
+                options.fetch || fetch,
+                controller.signal,
+                options.timeoutMs || 30000
+              ),
+            options.scriptTimeoutMs
+          )
+          for (const name of output.removed) {
+            delete variables[name]
+            delete typed[name]
+            delete scriptVariables[name]
+            delete assignedVariables[name]
+            removedVariables.add(name)
+          }
+          for (const [name, value] of Object.entries(output.changes)) {
+            variables[name] = scriptValue(value)
+            typed[name] = value
+            scriptVariables[name] = value
+            removedVariables.delete(name)
+          }
+          for (const patch of output.patches) {
+            patches.push(patch)
+            if (patch.kind === 'header') {
+              if (patch.value === null) delete request.headers[patch.name]
+              else request.headers[patch.name] = patch.value
+            } else if (patch.kind === 'url') request.url = patch.value
+            else if (patch.kind === 'method') request.method = patch.value
+            else if (patch.kind === 'body') request.body = patch.value
+          }
+          if (output.logs.length) (result.scriptLogs ||= []).push(...output.logs)
+        }
+      } finally {
+        controller.abort()
+      }
+    }
     const nativeAssertions = (item.runtime?.assertions || []).filter((a: any) => !a.disabled)
     if (
       nativeAssertions.some(
@@ -341,7 +616,17 @@ async function runNativeRequest(
       )
     )
       throw new ExecutionError('Unsupported OpenCollection assertion')
-    const spec = requestSpec(item, op, defaults, variables, options.followRedirects)
+    const prepared = patches.length
+      ? prepareScriptOverrides(item, op, defaults, patches)
+      : { item, op, defaults }
+    const spec = requestSpec(
+      prepared.item,
+      prepared.op,
+      prepared.defaults,
+      variables,
+      options.followRedirects
+    )
+    if (patches.length) applyScriptPatches(spec, patches, variables)
     const response = await sendRequest(
       spec,
       options.fetch || fetch,
@@ -364,7 +649,11 @@ async function runNativeRequest(
     }
     for (const assignment of op.variableAssignments) {
       const value = assignVariable(assignment, response, spec.body)
-      if (value !== undefined) assignedVariables[assignment.name] = value
+      if (value !== undefined) {
+        assignedVariables[assignment.name] = scriptValue(value)
+        scriptVariables[assignment.name] = value
+        removedVariables.delete(assignment.name)
+      }
     }
     result.outcome = result.assertions.some(assertion => !assertion.passed) ? 'failed' : 'passed'
   } catch (error) {
@@ -416,6 +705,8 @@ export async function executePortmanCollection(
   addVariables(globalVariables, collection.collection.request?.variables)
   const envVariables: Record<string, string> = Object.create(null)
   const assignedVariables: Record<string, string> = Object.create(null)
+  const scriptVariables: Record<string, unknown> = Object.create(null)
+  const removedVariables = new Set<string>()
   addVariables(envVariables, environment?.variables)
   const byPath = new Map(
     Object.values(collection.operations).map(op => [op.itemPath.join('/'), op])
@@ -463,7 +754,9 @@ export async function executePortmanCollection(
         options,
         globalVariables,
         envVariables,
-        assignedVariables
+        assignedVariables,
+        scriptVariables,
+        removedVariables
       )
       requests.push(result)
     }

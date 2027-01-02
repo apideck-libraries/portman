@@ -599,8 +599,8 @@ export class TestSuite {
     if (!settings) return this.postmanParser.mappedOperations
 
     settings.map(preRequestSetting => {
-      if (preRequestSetting.runtime === 'bruno')
-        throw new Error('Bruno pre-request scripts require the OpenCollection pipeline')
+      if (preRequestSetting.runtime && preRequestSetting.runtime !== 'postman')
+        throw new Error('Runtime-specific pre-request scripts require the OpenCollection pipeline')
       //Get Postman operations to apply PreRequestScripts to
       const operations = pmOperations || this.getOperationsFromSetting(preRequestSetting)
       preRequestSetting?.scripts &&

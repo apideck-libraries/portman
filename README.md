@@ -419,7 +419,7 @@ A native report contains the collection name, a summary and per-request results.
 }
 ```
 
-The native runner supports HTTP requests, structured assertions, variable assignments, basic, bearer and API key authentication, and JSON, text, XML and URL-encoded bodies. It rejects runtime scripts, unsupported authentication and body types, and cross-origin redirects. HTTP status alone does not fail a request unless an assertion checks it. Checks blocked by a request error are reported as **Not run** and included in the assertion total.
+The native runner supports HTTP requests, structured assertions, variable assignments, [native pre-request scripts](#native-portman-pre-request-scripts), basic, bearer and API key authentication, and JSON, text, XML and URL-encoded bodies. It rejects Postman and Bruno scripts, unsupported authentication and body types, and cross-origin redirects. HTTP status alone does not fail a request unless an assertion checks it. Checks blocked by a request error are reported as **Not run** and included in the assertion total.
 
 ### OpenAPI 3.2 support
 
@@ -804,7 +804,7 @@ For more details, review the [fuzzing example](https://github.com/apideck-librar
 ### Portman - `operationPreRequestScripts` properties
 
 The `operationPreRequestScripts` configuration injects pre-request scripts at request level.
-The default runtime is Postman. Set `runtime: bruno` to target Bruno instead.
+The default runtime is Postman. Set `runtime: bruno` or `runtime: portman` to target another runtime.
 For collection-level scripts, use `globals.collectionPreRequestScripts` for Postman or `globals.collectionBrunoPreRequestScripts` for Bruno.
 
 For example, the following configuration adds a Bruno collection script and a request script:
@@ -820,7 +820,35 @@ operationPreRequestScripts:
       - 'req.setHeader("X-Tenant", bru.getVar("tenant"))'
 ```
 
-Scripts are emitted only for their target runtime. Exporting to the other runtime reports a warning and omits the incompatible script. The legacy pipeline does not support Bruno scripts. The native runner does not execute custom runtime scripts.
+Scripts are emitted only for their target runtime. Exporting to another runtime reports a warning and omits the incompatible script. The legacy pipeline does not support Bruno or Portman scripts. The native runner executes Portman scripts and rejects Postman and Bruno scripts.
+
+#### Native Portman pre-request scripts
+
+Use `globals.collectionPortmanPreRequestScripts` for scripts that run before every request, or `runtime: portman` in `operationPreRequestScripts` for selected requests. Collection scripts run first, followed by request scripts in configuration order.
+
+```yaml
+globals:
+  collectionPortmanPreRequestScripts:
+    - |
+      const response = await portman.sendRequest({
+        method: "POST",
+        url: "{{baseUrl}}/token",
+        body: { clientId: portman.variables.get("clientId") }
+      })
+      if (response.status !== 200) throw new Error("Token request failed")
+      portman.variables.set("token", response.json().token)
+operationPreRequestScripts:
+  - openApiOperationId: getUsers
+    runtime: portman
+    scripts:
+      - 'portman.request.headers.set("Authorization", "Bearer " + portman.variables.get("token"))'
+```
+
+The scripting API provides `portman.variables.get/set/unset`, `portman.env.get`, `portman.request.url`, `method`, `body`, `headers.get/set/remove`, `portman.sendRequest` and `portman.log`. Variables set by scripts persist for subsequent requests in the run and retain JSON types. Unsetting a variable masks its other scopes for the remainder of the run. The request view contains configured values, with unresolved templates retained until the request is sent.
+
+`sendRequest` accepts an HTTP or HTTPS URL, method, headers and optional body. Its response provides `status`, `headers`, `text()` and `json()`. Redirects are not followed. Each script is limited to 10 additional requests and 5 seconds by default. Library callers can set `scriptTimeoutMs` in native run options. Script errors prevent the current request from being sent and appear in the run report.
+
+Scripts run in a separate Node process with a restricted JavaScript context. Use scripts from trusted sources only. Node's VM and process isolation do not provide a security boundary against hostile code. Scripts can make HTTP requests to any address reachable by the runner, so restrict network access in the deployment environment when needed.
 
 #### operationPreRequestScripts options
 
@@ -829,7 +857,7 @@ Scripts are emitted only for their target runtime. Exporting to the other runtim
 - **openApiOperation (String)** : Reference to combination of the OpenAPI method & path, for which the "Pre-request Scripts" will be inserted (example: `GET::/crm/leads`)
 - **excludeForOperations (Array | optional)** : References to OpenAPI operations that will be skipped for targeting. (example: `["leadsAdd", "GET::/crm/leads/{id}"]`)
 
-- **runtime (String | optional)** : `postman` (default) or `bruno`. Bruno requires the OpenCollection pipeline.
+- **runtime (String | optional)** : `postman` (default), `bruno` or `portman`. Bruno and Portman require the OpenCollection pipeline.
 - **scripts (Array)** : Scripts to execute before the targeted requests. Values can be script content or a path to the script file (with `file:` prefix).
 
 <hr>
@@ -845,6 +873,7 @@ The configuration defined in the `globals` will be executed on the full Postman 
 - **separatorSymbol (Default: "::")** : Change the separator symbol for the auto-generated Postman testName description (Example: `[GET]::/crm/leads - Status code is 2xx`). Helpful when using the [postman-to-k6](https://github.com/apideck-libraries/postman-to-k6) converter.
 - **collectionPreRequestScripts** : Array of scripts that will be injected as Postman Collection Pre-request Scripts that will be executed by Postman before every request in this collection. Values can be the script content or path to the script file (with `file:` prefix).
 - **collectionBrunoPreRequestScripts** : Bruno collection-level pre-request scripts. Values can be script content or a file path with the `file:` prefix. Requires the OpenCollection pipeline.
+- **collectionPortmanPreRequestScripts** : Native Portman collection-level pre-request scripts. Values can be script content or a file path with the `file:` prefix.
 - **collectionTestScripts**: Array of scripts that will be injected as Postman Collection Test Scripts will be executed by Postman after every request in this collection. Values can be the script content or path to the script file (with `file:` prefix).
 - **collectionVariables**: A map of key value pairs that will inserted as Postman collection variables.
 - **keyValueReplacements** : A map of parameter key names that will have their values replaced with the provided Postman variables.

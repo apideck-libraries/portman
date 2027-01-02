@@ -61,6 +61,7 @@ export function nativeCliReporter(
           ' ms'
       )
       if (request.error) write('  [ERROR] ' + request.error)
+      for (const log of request.scriptLogs || []) write('  [SCRIPT] ' + log)
       for (const assertion of request.assertions) {
         const label = assertion.notRun ? '– [NOT RUN]' : assertion.passed ? '✓ [PASS]' : '✗ [FAIL]'
         const marker = color

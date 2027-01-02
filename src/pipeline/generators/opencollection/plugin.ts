@@ -169,7 +169,7 @@ export class OpenCollectionPlugin implements OutputPlugin {
         report.issues.push({
           severity: 'warning',
           capability: 'custom-script',
-          message: 'Custom collection script cannot run in Bruno'
+          message: 'Custom ' + script.runtime + ' collection script cannot run in Bruno'
         })
       }
     }

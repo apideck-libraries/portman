@@ -58,12 +58,17 @@ export function applyCollectionVariables(
       result.metadata.globalScripts.push({ runtime: 'postman', phase, code: readScript(code) })
     }
   }
-  for (const code of globals?.collectionBrunoPreRequestScripts || []) {
-    result.metadata.globalScripts ||= []
-    result.metadata.globalScripts.push({
-      runtime: 'bruno',
-      phase: 'before-request',
-      code: readScript(code)
-    })
+  for (const [runtime, scripts] of [
+    ['bruno', globals?.collectionBrunoPreRequestScripts],
+    ['portman', globals?.collectionPortmanPreRequestScripts]
+  ] as const) {
+    for (const code of scripts || []) {
+      result.metadata.globalScripts ||= []
+      result.metadata.globalScripts.push({
+        runtime,
+        phase: 'before-request',
+        code: readScript(code)
+      })
+    }
   }
 }

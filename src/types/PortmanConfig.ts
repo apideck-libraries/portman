@@ -203,7 +203,7 @@ export type OperationPreRequestScriptConfig = RequestSelector & {
   openApiOperation?: string
   excludeForOperations?: string[]
   scripts: string[]
-  runtime?: 'postman' | 'bruno'
+  runtime?: 'postman' | 'bruno' | 'portman'
 }
 
 export interface AuthAttribute {
@@ -254,6 +254,7 @@ export type GlobalReplacement = {
 export type GlobalConfig = {
   collectionPreRequestScripts?: string[]
   collectionBrunoPreRequestScripts?: string[]
+  collectionPortmanPreRequestScripts?: string[]
   collectionTestScripts?: string[]
   collectionVariables?: Record<string, unknown>
   securityOverwrites?: SecurityOverwrite
