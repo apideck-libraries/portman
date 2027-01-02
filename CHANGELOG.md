@@ -9,6 +9,7 @@
 - feat: export native Bruno collections
 - feat: export portable HTTP request files
 - feat: export OpenCollection files
+- feat: configure runtime-targeted scripts with a shared `{ type, runtime, code }` shape
 - feat: execute requests with the native Portman runner
 - feat: report Portman runner results as summary or JSON report
 - feat: generate deterministic request examples
@@ -36,6 +37,7 @@ See the [Scalar Galaxy example](examples/openapi-3.2/readme.md) for a runnable `
 - **Authentication variables** - Basic and digest authentication use `{{username}}` and `{{password}}` in the OpenCollection pipeline. Update environments that use the legacy authentication variable names.
 - **Tag folders** - When grouping by tags, operations with multiple tags appear under the first tag. The legacy pipeline copies them into every tag folder.
 - **Export compatibility** - Unsupported generated assertions, assignments and execution settings can fail export. Review the conversion report. Use `--compatibility warn` to allow omitted assertions where supported.
+- **Script configuration** - Use `globals.scripts` and `operationScripts` in place of the prerelease Bruno and Portman script keys. Existing Postman script keys remain supported.
 - **Runtime scripts** - Custom Postman scripts are preserved in Postman exports, produce warnings for Bruno and cannot run in the native runner.
 - **Config** - The retired `overwriteRequestPathIdVariables` option is rejected. Use `overwriteRequestPathVariables` with an explicit key and value.
 - **Config** - Optional form fields are now disabled by default. Set enableOptionalParameters to true in the Postman config file to send them.
