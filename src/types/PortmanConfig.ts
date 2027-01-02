@@ -92,6 +92,7 @@ export type VariationConfig = {
   assignVariables?: AssignVariablesConfig[]
   extendTests?: ExtendTestsConfig[]
   operationPreRequestScripts?: OperationPreRequestScriptConfig[]
+  operationScripts?: OperationScriptConfig[]
 }
 
 export type ResponseBodyTest = {
@@ -203,7 +204,20 @@ export type OperationPreRequestScriptConfig = RequestSelector & {
   openApiOperation?: string
   excludeForOperations?: string[]
   scripts: string[]
-  runtime?: 'postman' | 'bruno' | 'portman'
+}
+
+export type ScriptConfig = {
+  type: 'before-request' | 'after-response' | 'tests'
+  runtime: 'postman' | 'bruno' | 'portman'
+  code: string
+}
+
+export type OperationScriptConfig = RequestSelector & {
+  openApiOperationIds?: string[]
+  openApiOperationId?: string
+  openApiOperation?: string
+  excludeForOperations?: string[]
+  scripts: ScriptConfig[]
 }
 
 export interface AuthAttribute {
@@ -253,8 +267,7 @@ export type GlobalReplacement = {
 
 export type GlobalConfig = {
   collectionPreRequestScripts?: string[]
-  collectionBrunoPreRequestScripts?: string[]
-  collectionPortmanPreRequestScripts?: string[]
+  scripts?: ScriptConfig[]
   collectionTestScripts?: string[]
   collectionVariables?: Record<string, unknown>
   securityOverwrites?: SecurityOverwrite
@@ -364,4 +377,5 @@ export interface PortmanConfig {
   overwrites?: OverwriteRequestConfig[]
   assignVariables?: AssignVariablesConfig[]
   operationPreRequestScripts?: OperationPreRequestScriptConfig[]
+  operationScripts?: OperationScriptConfig[]
 }

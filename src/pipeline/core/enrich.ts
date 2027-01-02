@@ -13,7 +13,7 @@ import {
 } from './checks/contractChecks'
 import { applyContentChecks } from './checks/applyContentChecks'
 import { addVariables } from './variables/assignVariables'
-import { addPreRequestScripts, readScript } from './scripts'
+import { normalizeOperationScripts, readScript } from './scripts'
 import { applyGlobals } from './globals/applyGlobals'
 import { orderCollection } from './globals/orderCollection'
 import { createVariationBuilder } from './variations/createVariationBuilder'
@@ -93,9 +93,12 @@ export function enrichCollection(
         fixedIndex
       )
   }
-  for (const setting of config.operationPreRequestScripts || [])
+  for (const setting of normalizeOperationScripts(
+    config.operationScripts,
+    config.operationPreRequestScripts
+  ))
     for (const op of select(setting)) {
-      addPreRequestScripts(op, setting.scripts || [], setting.runtime)
+      op.scripts.push(...setting.scripts)
     }
   // Global value substitutions establish defaults. Explicit request
   // overwrites must remain the final values on the base requests.

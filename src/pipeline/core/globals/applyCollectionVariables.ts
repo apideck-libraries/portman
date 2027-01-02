@@ -1,6 +1,7 @@
 import type { PortmanConfig } from '../../../types'
+import type { ScriptConfig } from '../../../types/PortmanConfig'
 import type { PortmanCollection } from '../model'
-import { readScript } from '../scripts'
+import { normalizeScripts } from '../scripts'
 
 export function applyCollectionVariables(
   result: PortmanCollection,
@@ -46,6 +47,7 @@ export function applyCollectionVariables(
       }
     }
   }
+  const legacy: ScriptConfig[] = []
   for (const [phase, scripts] of [
     ['before-request', globals?.collectionPreRequestScripts],
     ['tests', globals?.collectionTestScripts]
@@ -53,22 +55,9 @@ export function applyCollectionVariables(
     for (const code of scripts || []) {
       result.collection.request ||= {}
       result.collection.request.scripts ||= []
-      // Runtime-specific scripts are emitted by the matching output plugin.
-      result.metadata.globalScripts ||= []
-      result.metadata.globalScripts.push({ runtime: 'postman', phase, code: readScript(code) })
+      legacy.push({ runtime: 'postman' as const, type: phase, code })
     }
   }
-  for (const [runtime, scripts] of [
-    ['bruno', globals?.collectionBrunoPreRequestScripts],
-    ['portman', globals?.collectionPortmanPreRequestScripts]
-  ] as const) {
-    for (const code of scripts || []) {
-      result.metadata.globalScripts ||= []
-      result.metadata.globalScripts.push({
-        runtime,
-        phase: 'before-request',
-        code: readScript(code)
-      })
-    }
-  }
+  const scripts = normalizeScripts([...legacy, ...(globals?.scripts || [])])
+  if (scripts.length) (result.metadata.globalScripts ||= []).push(...scripts)
 }

@@ -30,11 +30,8 @@ export class CollectionWriter {
     const { envFile, baseUrl } = this.options
 
     const { globals = {} } = this.config
-    if (
-      globals.collectionBrunoPreRequestScripts?.length ||
-      globals.collectionPortmanPreRequestScripts?.length
-    )
-      throw new Error('Runtime-specific pre-request scripts require the OpenCollection pipeline')
+    if (globals.scripts?.length || this.config.operationScripts?.length)
+      throw new Error('Generic scripts require the OpenCollection pipeline')
     const {
       collectionPreRequestScripts = [],
       collectionTestScripts = [],

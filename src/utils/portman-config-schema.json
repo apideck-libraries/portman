@@ -73,18 +73,6 @@
     "globals": {
       "additionalProperties": false,
       "properties": {
-        "collectionBrunoPreRequestScripts": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "collectionPortmanPreRequestScripts": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
         "collectionPreRequestScripts": {
           "items": {
             "type": "string"
@@ -152,6 +140,39 @@
             "required": [
               "searchFor",
               "replaceWith"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "scripts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "runtime": {
+                "enum": [
+                  "postman",
+                  "bruno",
+                  "portman"
+                ],
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "before-request",
+                  "after-response",
+                  "tests"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "runtime",
+              "code"
             ],
             "type": "object"
           },
@@ -453,17 +474,81 @@
             },
             "type": "array"
           },
-          "runtime": {
-            "enum": [
-              "postman",
-              "bruno",
-              "portman"
-            ],
-            "type": "string"
-          },
           "scripts": {
             "items": {
               "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "scripts"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "operationScripts": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "excludeForOperations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "openApiOperation": {
+            "type": "string"
+          },
+          "openApiOperationId": {
+            "type": "string"
+          },
+          "openApiOperationIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "requestIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "scripts": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "runtime": {
+                  "enum": [
+                    "postman",
+                    "bruno",
+                    "portman"
+                  ],
+                  "type": "string"
+                },
+                "type": {
+                  "enum": [
+                    "before-request",
+                    "after-response",
+                    "tests"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "runtime",
+                "code"
+              ],
+              "type": "object"
             },
             "type": "array"
           }
@@ -1707,17 +1792,81 @@
                                   },
                                   "type": "array"
                                 },
-                                "runtime": {
-                                  "enum": [
-                                    "postman",
-                                    "bruno",
-                                    "portman"
-                                  ],
-                                  "type": "string"
-                                },
                                 "scripts": {
                                   "items": {
                                     "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "scripts"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "operationScripts": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "excludeForOperations": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "openApiOperation": {
+                                  "type": "string"
+                                },
+                                "openApiOperationId": {
+                                  "type": "string"
+                                },
+                                "openApiOperationIds": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "requestId": {
+                                  "type": "string"
+                                },
+                                "requestIds": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "scripts": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "code": {
+                                        "type": "string"
+                                      },
+                                      "runtime": {
+                                        "enum": [
+                                          "postman",
+                                          "bruno",
+                                          "portman"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "type": {
+                                        "enum": [
+                                          "before-request",
+                                          "after-response",
+                                          "tests"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "runtime",
+                                      "code"
+                                    ],
+                                    "type": "object"
                                   },
                                   "type": "array"
                                 }
@@ -2170,17 +2319,81 @@
                             },
                             "type": "array"
                           },
-                          "runtime": {
-                            "enum": [
-                              "postman",
-                              "bruno",
-                              "portman"
-                            ],
-                            "type": "string"
-                          },
                           "scripts": {
                             "items": {
                               "type": "string"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "scripts"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "operationScripts": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "excludeForOperations": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "openApiOperation": {
+                            "type": "string"
+                          },
+                          "openApiOperationId": {
+                            "type": "string"
+                          },
+                          "openApiOperationIds": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "requestId": {
+                            "type": "string"
+                          },
+                          "requestIds": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "scripts": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "code": {
+                                  "type": "string"
+                                },
+                                "runtime": {
+                                  "enum": [
+                                    "postman",
+                                    "bruno",
+                                    "portman"
+                                  ],
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "enum": [
+                                    "before-request",
+                                    "after-response",
+                                    "tests"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "runtime",
+                                "code"
+                              ],
+                              "type": "object"
                             },
                             "type": "array"
                           }

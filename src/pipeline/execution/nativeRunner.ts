@@ -3,8 +3,9 @@ import { orderedReplacements, replaceValues } from '../core/replacements'
 import { clone, PortmanCollection, PortmanOperation } from '../core/model'
 import { AssertionResult, evaluateAssertion, NativeResponse } from './nativeAssertions'
 import { describeExecutionFailure, describeNetworkFailure } from './errorDetails'
-import { runNativeScript } from './nativeScript'
-import type { NativeScriptRequest, ScriptPatch } from './nativeScript'
+import { runNativeScripts } from './nativeScript'
+import type { NativeScriptRequest } from './nativeScript'
+import { isEqual } from 'lodash'
 import { ScopedVariableStore } from './scopedVariables'
 import type { RequestVariables } from './scopedVariables'
 import { executeVariableActions, validateVariableActions } from './variableActions'
@@ -62,6 +63,11 @@ class ExecutionError extends Error {
   }
 }
 
+type ScriptPatch =
+  | { kind: 'header'; name: string; value: string | null }
+  | { kind: 'url' | 'method'; value: string }
+  | { kind: 'body'; value: unknown }
+
 function interpolate(
   value: string,
   variables: Record<string, string>,
@@ -91,10 +97,12 @@ function scriptRequest(
   item: any,
   op: PortmanOperation,
   defaults: any,
-  variables: Record<string, string>
+  variables: Record<string, string>,
+  preserveTemplates = false
 ): NativeScriptRequest {
   const http = item.http
-  const loose = (value: string) => interpolate(value, variables, true)
+  const loose = (value: string) =>
+    preserveTemplates ? String(value) : interpolate(value, variables, true)
   const headers: Record<string, string> = Object.create(null)
   for (const [name, header] of prepareHeaders(
     [...(defaults.headers || []), ...(http.headers || [])],
@@ -112,7 +120,10 @@ function scriptRequest(
     http.params || [],
     op.source?.path,
     loose,
-    encodeURIComponent
+    value =>
+      encodeURIComponent(value)
+        .replace(/%7B%7B/gi, '{{')
+        .replace(/%7D%7D/gi, '}}')
   )
   const hashIndex = address.indexOf('#')
   const hash = hashIndex < 0 ? '' : address.slice(hashIndex)
@@ -153,6 +164,55 @@ function scriptRequest(
   }
 }
 
+function scriptDraft(
+  item: any,
+  op: PortmanOperation,
+  defaults: any,
+  variables: Record<string, string>
+): NativeScriptRequest {
+  const request = scriptRequest(item, op, defaults, variables, true)
+  const hashIndex = request.url.indexOf('#')
+  const hash = hashIndex < 0 ? '' : request.url.slice(hashIndex)
+  const address = hashIndex < 0 ? request.url : request.url.slice(0, hashIndex)
+  const queryIndex = address.indexOf('?')
+  const query = new URLSearchParams(queryIndex < 0 ? '' : address.slice(queryIndex + 1))
+  return {
+    ...request,
+    url: (queryIndex < 0 ? address : address.slice(0, queryIndex)) + hash,
+    query: Array.from(query, ([name, value]) => ({ name, value }))
+  }
+}
+
+function scriptChanges(before: NativeScriptRequest, after: NativeScriptRequest): ScriptPatch[] {
+  const patches: ScriptPatch[] = []
+  if (before.url !== after.url || !isEqual(before.query, after.query)) {
+    const query = new URLSearchParams()
+    for (const entry of after.query || []) query.append(entry.name, entry.value)
+    const queryText = query
+      .toString()
+      .replace(/%7B%7B/gi, '{{')
+      .replace(/%7D%7D/gi, '}}')
+    const [address, ...hash] = after.url.split('#')
+    patches.push({
+      kind: 'url',
+      value:
+        address + (queryText ? '?' + queryText : '') + (hash.length ? '#' + hash.join('#') : '')
+    })
+  }
+  if (before.method !== after.method) patches.push({ kind: 'method', value: after.method })
+  const oldHeaders = Object.fromEntries(
+    Object.entries(before.headers).map(([k, v]) => [k.toLowerCase(), v])
+  )
+  const newHeaders = Object.fromEntries(
+    Object.entries(after.headers).map(([k, v]) => [k.toLowerCase(), v])
+  )
+  for (const name of new Set([...Object.keys(oldHeaders), ...Object.keys(newHeaders)]))
+    if (oldHeaders[name] !== newHeaders[name])
+      patches.push({ kind: 'header', name, value: newHeaders[name] ?? null })
+  if (!isEqual(before.body, after.body)) patches.push({ kind: 'body', value: after.body })
+  return patches
+}
+
 function checkedActions(action: () => void): void {
   try {
     action()
@@ -174,13 +234,27 @@ function applyScriptPatches(
       if (patch.value === null) headers.delete(patch.name)
       else headers.set(patch.name, interpolate(patch.value, variables))
     } else if (patch.kind === 'url') {
-      const url = new URL(interpolate(patch.value, variables))
+      const hashIndex = patch.value.indexOf('#')
+      const address = hashIndex < 0 ? patch.value : patch.value.slice(0, hashIndex)
+      const queryIndex = address.indexOf('?')
+      const url = new URL(
+        interpolate(queryIndex < 0 ? address : address.slice(0, queryIndex), variables)
+      )
+      if (hashIndex >= 0) url.hash = interpolate(patch.value.slice(hashIndex), variables)
+      if (queryIndex >= 0)
+        for (const [name, value] of new URLSearchParams(address.slice(queryIndex + 1)))
+          url.searchParams.append(interpolate(name, variables), interpolate(value, variables))
       if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
         throw new ExecutionError('Request URL must use HTTP or HTTPS without embedded credentials')
       spec.url = url
     } else if (patch.kind === 'method') {
       spec.init.method = patch.value.toUpperCase()
     } else if (patch.kind === 'body') {
+      if (patch.value === undefined) {
+        spec.init.body = undefined
+        spec.body = undefined
+        continue
+      }
       spec.init.body =
         typeof patch.value === 'string'
           ? interpolate(patch.value, variables)
@@ -255,6 +329,8 @@ async function sendScriptRequest(
   const variables: Record<string, string> = Object.create(null)
   for (const [name, value] of Object.entries(values || {})) variables[name] = scriptValue(value)
   const url = new URL(interpolate(request.url, variables))
+  for (const entry of request.query || [])
+    url.searchParams.append(interpolate(entry.name, variables), interpolate(entry.value, variables))
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
     throw new ExecutionError('Script request must use HTTP or HTTPS without embedded credentials')
   const method = String(request.method || 'GET').toUpperCase()
@@ -518,26 +594,25 @@ async function runNativeRequest(
   try {
     if (
       blocked ||
-      collection.metadata.globalScripts?.some(
-        script => script.runtime !== 'portman' || script.phase !== 'before-request'
-      ) ||
+      collection.metadata.globalScripts?.some(script => script.runtime !== 'portman') ||
       collection.collection.request?.scripts?.length
     )
       throw new ExecutionError(blocked || 'Collection scripts are unsupported')
     const actions = [...(defaults.actions || []), ...(item.runtime?.actions || [])]
     checkedActions(() => validateVariableActions(actions))
-    if (
-      op.scripts.some(
-        script => script.runtime !== 'portman' || script.phase !== 'before-request'
-      ) ||
-      item.runtime?.scripts?.length
-    )
+    if (op.scripts.some(script => script.runtime !== 'portman') || item.runtime?.scripts?.length)
       throw new ExecutionError('Runtime scripts are unsupported')
     if (collection.metadata.runtimeAuth || op.runtimeAuth)
       throw new ExecutionError('Runtime authentication is unsupported')
     if (collection.metadata.issues?.some(issue => issue.severity === 'error'))
       throw new ExecutionError('Collection has unresolved compatibility errors')
     if (!item.http) throw new ExecutionError('Only HTTP requests are supported')
+    const scripts = [...(collection.metadata.globalScripts || []), ...op.scripts]
+    const unsupportedPhase = scripts.find(script => script.phase !== 'before-request')
+    if (unsupportedPhase)
+      throw new ExecutionError(
+        'Unsupported Portman script phase: ' + unsupportedPhase.phase + ' (main request not sent)'
+      )
     if (actions.some(action => !action.disabled && action.phase === 'before-request'))
       checkedActions(() =>
         executeVariableActions(
@@ -548,47 +623,33 @@ async function runNativeRequest(
         )
       )
     let variables = scope.strings()
-    const scripts = [
-      ...(collection.metadata.globalScripts || []).filter(script => script.runtime === 'portman'),
-      ...op.scripts.filter(script => script.runtime === 'portman')
-    ]
     const patches: ScriptPatch[] = []
     if (scripts.length) {
-      const request = scriptRequest(item, op, defaults, variables)
+      const request = scriptDraft(item, op, defaults, variables)
       const controller = new AbortController()
       try {
-        for (const script of scripts) {
-          const output = await runNativeScript(
-            script,
-            {
-              variables: scope.values(),
-              environment: scope.values('environment'),
-              request
-            },
-            (input, values) =>
-              sendScriptRequest(
-                input,
-                values,
-                options.fetch || fetch,
-                controller.signal,
-                options.timeoutMs || 30000
-              ),
-            options.scriptTimeoutMs
-          )
-          for (const name of output.removed) scope.unset(name)
-          for (const [name, value] of Object.entries(output.changes)) scope.set(name, value)
-          variables = scope.strings()
-          for (const patch of output.patches) {
-            patches.push(patch)
-            if (patch.kind === 'header') {
-              if (patch.value === null) delete request.headers[patch.name]
-              else request.headers[patch.name] = patch.value
-            } else if (patch.kind === 'url') request.url = patch.value
-            else if (patch.kind === 'method') request.method = patch.value
-            else if (patch.kind === 'body') request.body = patch.value
-          }
-          if (output.logs.length) (result.scriptLogs ||= []).push(...output.logs)
-        }
+        const output = await runNativeScripts(
+          scripts,
+          {
+            variables: scope.values(),
+            environment: scope.values('environment'),
+            request
+          },
+          (input, values) =>
+            sendScriptRequest(
+              input,
+              values,
+              options.fetch || fetch,
+              controller.signal,
+              options.timeoutMs || 30000
+            ),
+          options.scriptTimeoutMs
+        )
+        for (const name of output.removed) scope.unset(name)
+        for (const [name, value] of Object.entries(output.changes)) scope.set(name, value)
+        variables = scope.strings()
+        patches.push(...scriptChanges(request, output.request))
+        if (output.logs.length) (result.scriptLogs ||= []).push(...output.logs)
       } catch (error) {
         throw new ExecutionError(
           error instanceof Error ? error.message : 'Native pre-request script failed'

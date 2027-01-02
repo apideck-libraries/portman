@@ -243,6 +243,8 @@ export class VariationWriter {
     variation: VariationConfig,
     variationMeta: VariationTestConfig | IntegrationTest | null
   ): void {
+    if (variation.operationScripts?.length)
+      throw new Error('Generic scripts require the OpenCollection pipeline')
     const { overwrites, tests, assignVariables, operationPreRequestScripts } = variation
 
     let targetOaRequest = variation?.openApiRequest

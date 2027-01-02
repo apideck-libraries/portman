@@ -1,4 +1,4 @@
-import { runNativeScript } from './nativeScript'
+import { runNativeScript, runNativeScripts } from './nativeScript'
 import type { NativeScriptContext } from './nativeScript'
 import type { RuntimeScript } from '../core/model'
 import { requestAt } from '../core/model'
@@ -41,11 +41,11 @@ it('supports typed variables, request edits, logs and controlled HTTP calls', as
     expect.objectContaining({ count: 2 })
   )
   expect(result.changes).toEqual({ token: 'abc', next: 3 })
-  expect(result.patches).toEqual([
-    { kind: 'header', name: 'authorization', value: 'Bearer abc' },
-    { kind: 'header', name: 'x-old', value: null },
-    { kind: 'url', value: 'https://example.test/new' }
-  ])
+  expect(result.request).toMatchObject({
+    url: 'https://example.test/new',
+    headers: { authorization: 'Bearer abc' },
+    query: []
+  })
   expect(result.logs).toEqual(['test'])
 })
 
@@ -95,16 +95,23 @@ it('runs collection then request scripts before resolving the request and carrie
   portman.convert()
   const collection = portman.enrich({
     globals: {
-      collectionPortmanPreRequestScripts: [
-        'portman.variables.set("count", (portman.variables.get("count") || 0) + 1)'
+      scripts: [
+        {
+          type: 'before-request',
+          runtime: 'portman',
+          code: 'portman.variables.set("count", (portman.variables.get("count") || 0) + 1)'
+        }
       ]
     },
-    operationPreRequestScripts: [
+    operationScripts: [
       {
         openApiOperationId: 'first',
-        runtime: 'portman',
         scripts: [
-          'const r = await portman.sendRequest({url:"https://example.test/token"}); portman.variables.set("token", r.json().token); portman.request.headers.set("X-Token", portman.variables.get("token"));'
+          {
+            type: 'before-request',
+            runtime: 'portman',
+            code: 'const r = await portman.sendRequest({url:"https://example.test/token"}); portman.variables.set("token", r.json().token); portman.request.headers.set("X-Token", portman.variables.get("token"));'
+          }
         ]
       }
     ]
@@ -141,13 +148,21 @@ it('replaces unresolved request templates before interpolation and reports scrip
   })
   portman.convert()
   const collection = portman.enrich({
-    operationPreRequestScripts: [
+    operationScripts: [
       {
         openApiOperationId: 'one',
-        runtime: 'portman',
-        scripts: ['portman.request.headers.set("X-Ready", "yes"); portman.log("ready")']
+        scripts: [
+          {
+            type: 'before-request',
+            runtime: 'portman',
+            code: 'portman.request.headers.set("X-Ready", "yes"); portman.log("ready")'
+          }
+        ]
       },
-      { openApiOperationId: 'two', runtime: 'portman', scripts: ['throw new Error("failed")'] }
+      {
+        openApiOperationId: 'two',
+        scripts: [{ type: 'before-request', runtime: 'portman', code: 'throw new Error("failed")' }]
+      }
     ]
   })
   const first = Object.values(collection.operations).find(op => op.source?.operationId === 'one')!
@@ -161,7 +176,7 @@ it('replaces unresolved request templates before interpolation and reports scrip
   expect(fetcher).toHaveBeenCalledTimes(1)
   expect(report.requests[0].scriptLogs).toEqual(['ready'])
   expect(report.requests[1].error).toContain('failed')
-  expect(report.requests[1].error).toContain('Native pre-request script: failed')
+  expect(report.requests[1].error).toContain('Native pre-request script #1 failed')
 })
 
 it('exposes query parameters and query authentication in the script request URL', async () => {
@@ -176,11 +191,16 @@ it('exposes query parameters and query authentication in the script request URL'
   })
   portman.convert()
   const collection = portman.enrich({
-    operationPreRequestScripts: [
+    operationScripts: [
       {
         openApiOperationId: 'items',
-        runtime: 'portman',
-        scripts: ['portman.request.url = portman.request.url']
+        scripts: [
+          {
+            type: 'before-request',
+            runtime: 'portman',
+            code: 'portman.request.query[0].value = "changed"'
+          }
+        ]
       }
     ]
   })
@@ -196,7 +216,137 @@ it('exposes query parameters and query authentication in the script request URL'
   const report = await executePortmanCollection(collection, { fetch: fetcher })
   expect(report.requests[0].outcome).toBe('passed')
   const url = new URL(String(fetcher.mock.calls[0][0]))
-  expect(url.searchParams.getAll('id')).toEqual(['a', 'b'])
+  expect(url.searchParams.getAll('id')).toEqual(['changed', 'b'])
   expect(url.searchParams.get('api_key')).toBe('secret')
   expect(url.searchParams.has('hidden')).toBe(false)
+})
+
+it('runs scripts in one context and resolves untouched templates after the last edit', async () => {
+  const portman = new Portman()
+  portman.loadOpenApi({
+    openapi: '3.0.3',
+    info: { title: 'Edits', version: '1' },
+    servers: [{ url: 'https://example.test' }],
+    paths: {
+      '/items': {
+        post: {
+          operationId: 'items',
+          requestBody: {
+            content: {
+              'application/json': {
+                schema: { type: 'object', example: { nested: { value: 'old' } } }
+              }
+            }
+          },
+          responses: { '200': { description: 'OK' } }
+        }
+      }
+    }
+  })
+  portman.convert()
+  const collection = portman.enrich({
+    globals: {
+      collectionPreRequestScripts: ['pm.variables.set("legacy", true)'],
+      scripts: [
+        {
+          type: 'before-request',
+          runtime: 'portman',
+          code: 'portman.variables.set("value", "first"); portman.request.headers.set("X-Value", "{{value}}"); portman.request.query.push({name:"q",value:"{{value}}"}); portman.request.body.nested.value = "{{value}}";'
+        }
+      ]
+    },
+    operationScripts: [
+      {
+        openApiOperationId: 'items',
+        scripts: [
+          {
+            type: 'before-request',
+            runtime: 'portman',
+            code: 'if (portman.request.body.nested.value !== "{{value}}") throw Error("missing edit"); portman.variables.set("value", "a&b"); portman.request.query.push({name:"q",value:"second"}); console.log("ready");'
+          }
+        ]
+      }
+    ]
+  })
+  // Legacy Postman scripts are retained for export but cannot run natively.
+  const legacy = collection.metadata.globalScripts!.find(s => s.runtime === 'postman')!
+  collection.metadata.globalScripts = collection.metadata.globalScripts!.filter(s => s !== legacy)
+  const fetcher = jest.fn(async (_url: any, _init?: RequestInit) => new Response('OK'))
+  const report = await executePortmanCollection(collection, { fetch: fetcher })
+  expect(report.requests[0]).toMatchObject({ outcome: 'passed', scriptLogs: ['ready'] })
+  const [url, init] = fetcher.mock.calls[0]
+  expect(new URL(String(url)).searchParams.getAll('q')).toEqual(['a&b', 'second'])
+  expect(new Headers(init?.headers).get('x-value')).toBe('a&b')
+  expect(JSON.parse(String(init?.body))).toEqual({ nested: { value: 'a&b' } })
+})
+
+it('reports the failing script index and rejects unsupported phases before sending', async () => {
+  const fetcher = jest.fn(async () => new Response('OK'))
+  await expect(
+    runNativeScripts(
+      [script('portman.variables.set("a", 1)'), script('throw Error("broken")')],
+      input,
+      noRequest
+    )
+  ).rejects.toThrow('script #2 failed (main request not sent): broken')
+  const portman = new Portman()
+  portman.loadOpenApi({
+    openapi: '3.0.3',
+    info: { title: 'Phases', version: '1' },
+    servers: [{ url: 'https://example.test' }],
+    paths: { '/one': { get: { operationId: 'one', responses: { '200': { description: 'OK' } } } } }
+  })
+  portman.convert()
+  const collection = portman.enrich({
+    globals: {
+      scripts: [{ type: 'after-response', runtime: 'portman', code: 'throw Error("unused")' }]
+    }
+  })
+  const report = await executePortmanCollection(collection, { fetch: fetcher })
+  expect(report.requests[0].error).toContain('Unsupported Portman script phase: after-response')
+  expect(fetcher).not.toHaveBeenCalled()
+})
+
+it('keeps URL and query edits visible to subsequent scripts', async () => {
+  const result = await runNativeScripts(
+    [
+      script(
+        'portman.request.query.push({name:"keep", value:"yes"}); portman.request.url = "https://example.test/new?x=1&x=2"'
+      ),
+      script(
+        'if (portman.request.url !== "https://example.test/new") throw Error("url"); portman.request.query.push({name:"last",value:"3"})'
+      )
+    ],
+    input,
+    noRequest
+  )
+  expect(result.request.query).toEqual([
+    { name: 'keep', value: 'yes' },
+    { name: 'x', value: '1' },
+    { name: 'x', value: '2' },
+    { name: 'last', value: '3' }
+  ])
+})
+
+it('provides standard URL and crypto globals and observes query edits immediately', async () => {
+  const result = await runNativeScripts(
+    [
+      script(`
+      const address = new URL("https://example.test/next?q=one");
+      portman.request.url = address.toString();
+      if (portman.request.query[0].value !== "one") throw Error("missing query");
+      portman.request.query[0].value = "two";
+      portman.variables.set("uuid", crypto.randomUUID());
+    `),
+      script(`
+      if (portman.request.query[0].value !== "two") throw Error("lost edit");
+      portman.request.headers.set("X-Id", portman.variables.get("uuid"));
+    `)
+    ],
+    input,
+    noRequest
+  )
+  expect(result.changes.uuid).toMatch(/^[a-f0-9-]{36}$/)
+  expect(result.request.headers['x-id']).toBe(result.changes.uuid)
+  expect(result.request.query).toEqual([{ name: 'q', value: 'two' }])
 })

@@ -22,15 +22,28 @@ const document = (baseUrl = 'http://localhost:1234') => ({
 const config = {
   globals: {
     collectionPreRequestScripts: ['pm.variables.set("postman", "yes")'],
-    collectionBrunoPreRequestScripts: ['bru.setVar("tenant", "demo")']
+    scripts: [
+      {
+        type: 'before-request' as const,
+        runtime: 'bruno' as const,
+        code: 'bru.setVar("tenant", "demo")'
+      }
+    ]
   },
-  operationPreRequestScripts: [
-    { openApiOperationId: 'getUsers', scripts: ['pm.variables.set("request", "yes")'] },
+  operationScripts: [
     {
       openApiOperationId: 'getUsers',
-      runtime: 'bruno' as const,
-      scripts: ['req.setHeader("X-Tenant", bru.getVar("tenant"))']
+      scripts: [
+        {
+          type: 'before-request' as const,
+          runtime: 'bruno' as const,
+          code: 'req.setHeader("X-Tenant", bru.getVar("tenant"))'
+        }
+      ]
     }
+  ],
+  operationPreRequestScripts: [
+    { openApiOperationId: 'getUsers', scripts: ['pm.variables.set("request", "yes")'] }
   ]
 }
 
@@ -79,8 +92,16 @@ it('preserves the runtime target on variation scripts', () => {
                 {
                   name: 'step',
                   tests: {},
-                  operationPreRequestScripts: [
-                    { runtime: 'bruno', scripts: ['bru.setVar("step", "ready")'] }
+                  operationScripts: [
+                    {
+                      scripts: [
+                        {
+                          type: 'before-request',
+                          runtime: 'bruno',
+                          code: 'bru.setVar("step", "ready")'
+                        }
+                      ]
+                    }
                   ]
                 }
               ]
@@ -116,9 +137,9 @@ it('executes Bruno collection and request pre-request scripts in order', async (
     portman.convert()
     portman.enrich({
       globals: {
-        collectionBrunoPreRequestScripts: config.globals.collectionBrunoPreRequestScripts
+        scripts: config.globals.scripts
       },
-      operationPreRequestScripts: [config.operationPreRequestScripts[1]]
+      operationScripts: config.operationScripts
     })
     writeBrunoCollection(portman.export({ format: 'bruno' }).data as BrunoArtifact, dir)
     await execute(path.resolve('node_modules/.bin/bru'), ['run', '-r', '--env', 'Environment 1'], {

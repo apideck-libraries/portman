@@ -13,7 +13,7 @@ import {
 } from '../checks/contractChecks'
 import { applyContentChecks } from '../checks/applyContentChecks'
 import { addVariables } from '../variables/assignVariables'
-import { addPreRequestScripts, readScript } from '../scripts'
+import { normalizeOperationScripts, readScript } from '../scripts'
 
 export type VariationBuilder = (
   base: PortmanOperation,
@@ -144,8 +144,11 @@ export function createVariationBuilder(
           overwrite: setting.overwrite,
           prepend: setting.append === false
         })
-    for (const setting of variation.operationPreRequestScripts || [])
-      addPreRequestScripts(op, setting.scripts || [], setting.runtime)
+    for (const setting of normalizeOperationScripts(
+      variation.operationScripts,
+      variation.operationPreRequestScripts
+    ))
+      op.scripts.push(...setting.scripts)
   }
   const expandVariation = (
     base: PortmanOperation,

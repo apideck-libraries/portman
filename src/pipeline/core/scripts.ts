@@ -1,5 +1,10 @@
 import fs from '../../utils/filesystem'
-import type { PortmanOperation, RuntimeScript } from './model'
+import type { RuntimeScript } from './model'
+import type {
+  ScriptConfig,
+  OperationScriptConfig,
+  OperationPreRequestScriptConfig
+} from '../../types/PortmanConfig'
 
 export function readScript(file: string): string {
   if (file.startsWith('file:')) {
@@ -11,11 +16,28 @@ export function readScript(file: string): string {
   return fs.existsSync(file) && fs.statSync(file).isFile() ? fs.readFileSync(file, 'utf8') : file
 }
 
-export function addPreRequestScripts(
-  op: PortmanOperation,
-  scripts: string[] = [],
-  runtime: RuntimeScript['runtime'] = 'postman'
-): void {
-  for (const code of scripts)
-    op.scripts.push({ runtime, phase: 'before-request', code: readScript(code) })
+export function normalizeScripts(scripts: ScriptConfig[] = []): RuntimeScript[] {
+  return scripts.map(script => ({
+    runtime: script.runtime,
+    phase: script.type,
+    code: readScript(script.code)
+  }))
+}
+
+export function normalizeOperationScripts(
+  scripts: OperationScriptConfig[] = [],
+  legacy: OperationPreRequestScriptConfig[] = []
+): (Omit<OperationScriptConfig, 'scripts'> & { scripts: RuntimeScript[] })[] {
+  return [
+    ...legacy.map(({ scripts: codes, ...selector }) => ({
+      ...selector,
+      scripts: normalizeScripts(
+        codes.map(code => ({ type: 'before-request', runtime: 'postman', code }))
+      )
+    })),
+    ...scripts.map(({ scripts: entries, ...selector }) => ({
+      ...selector,
+      scripts: normalizeScripts(entries)
+    }))
+  ]
 }
