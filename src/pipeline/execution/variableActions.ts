@@ -81,8 +81,7 @@ export function executeVariableActions(
       value = value[key]
       previous = key
     }
-    if (value === undefined)
+    if (!variables.assign(action.variable.name, value, action.variable.scope))
       throw new Error('OpenCollection selector returned no value: ' + action.selector.expression)
-    variables.set(action.variable.name, value, action.variable.scope)
   }
 }

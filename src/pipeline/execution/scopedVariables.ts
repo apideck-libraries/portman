@@ -91,6 +91,12 @@ export class RequestVariables {
     this.scope(scope).set(name, value)
   }
 
+  assign(name: string, value: unknown, scope: VariableScope = 'runtime'): boolean {
+    if (value === undefined) return false
+    this.set(name, value, scope)
+    return true
+  }
+
   unset(name: string): void {
     this.store.runtime.set(name, masked)
   }

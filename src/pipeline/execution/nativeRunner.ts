@@ -1,7 +1,6 @@
-import { get } from 'lodash'
 import { preparePathParameters, unresolvedPathParameter } from '../utils/pathParameters'
 import { orderedReplacements, replaceValues } from '../core/replacements'
-import { clone, PortmanCollection, PortmanOperation, VariableAssignment } from '../core/model'
+import { clone, PortmanCollection, PortmanOperation } from '../core/model'
 import { AssertionResult, evaluateAssertion, NativeResponse } from './nativeAssertions'
 import { describeExecutionFailure, describeNetworkFailure } from './errorDetails'
 import { runNativeScript } from './nativeScript'
@@ -9,6 +8,7 @@ import type { NativeScriptRequest, ScriptPatch } from './nativeScript'
 import { ScopedVariableStore } from './scopedVariables'
 import type { RequestVariables } from './scopedVariables'
 import { executeVariableActions, validateVariableActions } from './variableActions'
+import { applyVariableAssignment } from './variableAssignments'
 import {
   bodyContentType,
   prepareAuthentication,
@@ -486,27 +486,6 @@ async function sendRequest(
   }
 }
 
-function assignVariable(
-  assignment: VariableAssignment,
-  response: NativeResponse,
-  requestBody: unknown
-): unknown {
-  let value: unknown
-  if (assignment.source === 'value') value = assignment.value
-  else if (assignment.source === 'response.header')
-    value = response.headers[(assignment.path || '').toLowerCase()]
-  else {
-    const source =
-      assignment.source === 'response.body'
-        ? response.body === undefined
-          ? {}
-          : response.body
-        : requestBody
-    value = assignment.path && assignment.path !== '.' ? get(source, assignment.path) : source
-  }
-  return value
-}
-
 function openCollectionAssertionName(assertion: any): string {
   return typeof assertion.description === 'string' ? assertion.description : 'HTTP status'
 }
@@ -657,12 +636,8 @@ async function runNativeRequest(
           : { error: 'Expected status ' + assertion.value + ', received ' + response.status })
       })
     }
-    for (const assignment of op.variableAssignments) {
-      const value = assignVariable(assignment, response, spec.body)
-      if (value !== undefined) {
-        scope.set(assignment.name, value)
-      }
-    }
+    for (const assignment of op.variableAssignments)
+      applyVariableAssignment(assignment, response, spec.body, scope)
     checkedActions(() =>
       executeVariableActions(actions, 'after-response', { res: response }, scope)
     )
