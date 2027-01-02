@@ -115,7 +115,7 @@ Usage `portman -u <url> | -l <path> [options]`. See the [CLI options](#cli-optio
 | `--url`, `-u <url>` | Load an OpenAPI document from a URL |
 | `--local`, `-l <path>` | Load a local OpenAPI document |
 | `--baseUrl`, `-b <url>` | Override the server URL |
-| `--format` | `postman` (default), `opencollection`, `bruno`, `bruno-json` or `http` |
+| `--format` | `postman` (default), `opencollection`, `bruno`, `bruno-json`, `http` or `vitest` |
 | `--output`, `-o <path>` | Set the output file or directory |
 | `--layout` | OpenCollection layout, `bundled` (default) or `directory` |
 | `--compatibility` | `strict` (default) or `warn` to allow omitted assertions where supported |
@@ -361,6 +361,38 @@ The output directory must be empty or new. Run the generated collection with `br
 Bruno exports disable redirect following by default. An explicit request setting is preserved, including `followRedirects: true`. Embedded path values containing URL delimiters require encoding before running in Bruno. Portman reports a warning when it detects such values during export.
 
 For a single Bruno JSON export, use `--format bruno-json --output ./tmp/bruno.json`. Import the file into Bruno. The library also supports `export({ format: 'bruno-json' })`.
+
+### Vitest export
+
+Generate a directory of native Vitest tests from the enriched collection.
+
+```sh
+portman -l api.yaml -c portman-config.json --format vitest -o ./tmp/api-vitest
+npx vitest run ./tmp/api-vitest/collection.test.ts
+```
+
+The output directory must be new or empty. The generated test contains a `fetch`
+call and individual Vitest assertions for each request. Assigned variables
+carry between requests in the same file. Environment defaults live in
+`utils/env.ts`. Set `PORTMAN_ENV` to select an environment or provide overrides
+through `PORTMAN_VARIABLES` as a JSON object. Individual overrides use
+`PORTMAN_<UPPER_SNAKE_CASE_NAME>`, such as `PORTMAN_BASE_URL`. JSON overrides
+take precedence over prefixed variables and configured defaults.
+
+Assigned variables can be referenced inside other variables. The exporter
+supports `$randomInt`, `$randomBoolean`, `$randomUUID`, `$guid`, `$timestamp`
+and `$isoTimestamp`. Other Postman dynamic variables are reported as
+unsupported.
+
+Install Vitest in the project running the tests. Schema checks additionally
+require `ajv` and `ajv-formats`, for example with
+`npm install -D vitest ajv ajv-formats`. Review generated files for credentials before
+committing. Custom runtime scripts, custom assertion chains and unsupported
+request settings are reported during export. Use
+`--compatibility warn --conversionReport ./tmp/vitest-report.json` to allow
+omissions and review the report.
+
+See the [CRM example](examples/export-vitest/README.md).
 
 ### HTTP export
 

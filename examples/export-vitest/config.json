@@ -1,0 +1,32 @@
+{
+  "globals": {
+    "collectionVariables": {
+      "bearerToken": "YOUR_ACCESS_TOKEN",
+      "appId": "YOUR_APP_ID",
+      "consumerId": "YOUR_CONSUMER_ID",
+      "leadId": "YOUR_LEAD_ID"
+    },
+    "keyValueReplacements": {
+      "x-apideck-app-id": "{{appId}}",
+      "x-apideck-consumer-id": "{{consumerId}}"
+    }
+  },
+  "overwrites": [
+    {
+      "openApiOperationId": "leadsOne",
+      "overwriteRequestPathVariables": [
+        { "key": "id", "value": "{{leadId}}", "overwrite": true }
+      ]
+    }
+  ],
+  "tests": {
+    "contractTests": [
+      {
+        "openApiOperation": "*::/*",
+        "statusSuccess": { "enabled": true },
+        "jsonBody": { "enabled": true },
+        "schemaValidation": { "enabled": true }
+      }
+    ]
+  }
+}

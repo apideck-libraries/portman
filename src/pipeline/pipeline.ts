@@ -18,6 +18,7 @@ import { OpenCollectionPlugin } from './generators/opencollection'
 import { PostmanPlugin } from './generators/postman'
 import { BrunoJsonPlugin, BrunoPlugin } from './generators/bruno'
 import { HttpPlugin } from './generators/http'
+import { VitestPlugin } from './generators/vitest'
 import { repairMediaTypes } from './input/mediaTypes'
 import { jsonArtifact } from './generators/shared/artifacts'
 import type { OutputArtifact } from './core/model'
@@ -33,7 +34,8 @@ export class CollectionPipeline {
     ['opencollection', new OpenCollectionPlugin()],
     ['bruno', new BrunoPlugin()],
     ['bruno-json', new BrunoJsonPlugin()],
-    ['http', new HttpPlugin()]
+    ['http', new HttpPlugin()],
+    ['vitest', new VitestPlugin()]
   ])
 
   loadOpenApi(document: OpenApiDocument): void {
