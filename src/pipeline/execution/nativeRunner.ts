@@ -131,15 +131,38 @@ function scriptRequest(
     true
   )
   if (auth.header) headers[auth.header.name.toLowerCase()] = auth.header.value
+  const address = preparePathParameters(
+    http.url || '',
+    http.params || [],
+    op.source?.path,
+    loose,
+    encodeURIComponent
+  )
+  const hashIndex = address.indexOf('#')
+  const hash = hashIndex < 0 ? '' : address.slice(hashIndex)
+  const withoutHash = hashIndex < 0 ? address : address.slice(0, hashIndex)
+  const queryIndex = withoutHash.indexOf('?')
+  const base = queryIndex < 0 ? withoutHash : withoutHash.slice(0, queryIndex)
+  const query = new URLSearchParams(queryIndex < 0 ? '' : withoutHash.slice(queryIndex + 1))
+  const seen = new Set<string>()
+  for (const param of http.params || []) {
+    if (param.type !== 'query') continue
+    const name = loose(param.name)
+    if (!seen.has(name)) {
+      query.delete(name)
+      seen.add(name)
+    }
+    if (!param.disabled) query.append(name, loose(param.value))
+  }
+  if (auth.query) query.set(auth.query.name, auth.query.value)
+  // Keep unresolved Portman templates readable in the script's request view.
+  const queryText = query
+    .toString()
+    .replace(/%7B%7B/gi, '{{')
+    .replace(/%7D%7D/gi, '}}')
   const body = selectedBody(http.body)
   return {
-    url: preparePathParameters(
-      http.url || '',
-      http.params || [],
-      op.source?.path,
-      loose,
-      encodeURIComponent
-    ),
+    url: base + (queryText ? '?' + queryText : '') + hash,
     method: String(http.method || 'GET').toUpperCase(),
     headers,
     ...(body ? { body: body.data } : {})
@@ -205,9 +228,21 @@ function prepareScriptOverrides(
           ? auth.key?.toLowerCase()
           : undefined
       : undefined
-  const nextOp = authHeader && headers.has(authHeader) ? { ...op, disableAuth: true } : op
+  const replacesUrl = patches.some(p => p.kind === 'url')
+  const nextOp =
+    (authHeader && headers.has(authHeader)) ||
+    (replacesUrl &&
+      auth &&
+      auth !== 'inherit' &&
+      auth.type === 'apikey' &&
+      auth.placement === 'query')
+      ? { ...op, disableAuth: true }
+      : op
   for (const patch of patches) {
-    if (patch.kind === 'url') http.url = patch.value
+    if (patch.kind === 'url') {
+      http.url = patch.value
+      http.params = (http.params || []).filter(param => param.type !== 'query')
+    }
     if (patch.kind === 'method') http.method = patch.value
     if (patch.kind === 'body') http.body = undefined
   }
@@ -604,6 +639,10 @@ async function runNativeRequest(
           }
           if (output.logs.length) (result.scriptLogs ||= []).push(...output.logs)
         }
+      } catch (error) {
+        throw new ExecutionError(
+          error instanceof Error ? error.message : 'Native pre-request script failed'
+        )
       } finally {
         controller.abort()
       }

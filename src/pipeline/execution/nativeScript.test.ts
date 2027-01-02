@@ -161,4 +161,42 @@ it('replaces unresolved request templates before interpolation and reports scrip
   expect(fetcher).toHaveBeenCalledTimes(1)
   expect(report.requests[0].scriptLogs).toEqual(['ready'])
   expect(report.requests[1].error).toContain('failed')
+  expect(report.requests[1].error).toContain('Native pre-request script: failed')
+})
+
+it('exposes query parameters and query authentication in the script request URL', async () => {
+  const portman = new Portman()
+  portman.loadOpenApi({
+    openapi: '3.0.3',
+    info: { title: 'Query', version: '1' },
+    servers: [{ url: 'https://example.test' }],
+    paths: {
+      '/items': { get: { operationId: 'items', responses: { '200': { description: 'OK' } } } }
+    }
+  })
+  portman.convert()
+  const collection = portman.enrich({
+    operationPreRequestScripts: [
+      {
+        openApiOperationId: 'items',
+        runtime: 'portman',
+        scripts: ['portman.request.url = portman.request.url']
+      }
+    ]
+  })
+  const op = Object.values(collection.operations)[0]
+  const http = requestAt(collection.collection, op.itemPath).http!
+  http.params = [
+    { type: 'query', name: 'id', value: 'a' },
+    { type: 'query', name: 'id', value: 'b' },
+    { type: 'query', name: 'hidden', value: 'no', disabled: true }
+  ]
+  http.auth = { type: 'apikey', key: 'api_key', value: 'secret', placement: 'query' }
+  const fetcher = jest.fn(async (_url: any, _init?: RequestInit) => new Response('OK'))
+  const report = await executePortmanCollection(collection, { fetch: fetcher })
+  expect(report.requests[0].outcome).toBe('passed')
+  const url = new URL(String(fetcher.mock.calls[0][0]))
+  expect(url.searchParams.getAll('id')).toEqual(['a', 'b'])
+  expect(url.searchParams.get('api_key')).toBe('secret')
+  expect(url.searchParams.has('hidden')).toBe(false)
 })
