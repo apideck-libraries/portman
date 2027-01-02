@@ -1,5 +1,5 @@
 import fs from '../../utils/filesystem'
-import type { PortmanOperation } from './model'
+import type { PortmanOperation, RuntimeScript } from './model'
 
 export function readScript(file: string): string {
   if (file.startsWith('file:')) {
@@ -11,7 +11,11 @@ export function readScript(file: string): string {
   return fs.existsSync(file) && fs.statSync(file).isFile() ? fs.readFileSync(file, 'utf8') : file
 }
 
-export function addPreRequestScripts(op: PortmanOperation, scripts: string[] = []): void {
+export function addPreRequestScripts(
+  op: PortmanOperation,
+  scripts: string[] = [],
+  runtime: RuntimeScript['runtime'] = 'postman'
+): void {
   for (const code of scripts)
-    op.scripts.push({ runtime: 'postman', phase: 'before-request', code: readScript(code) })
+    op.scripts.push({ runtime, phase: 'before-request', code: readScript(code) })
 }

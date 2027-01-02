@@ -803,9 +803,24 @@ For more details, review the [fuzzing example](https://github.com/apideck-librar
 
 ### Portman - `operationPreRequestScripts` properties
 
-The `operationPreRequestScripts` configuration will inject pre-request scripts in the Postman collection, on request level.
-Postman executes pre-request scripts before a request runs. If you want to set the Postman Collection pre-request scripts on the collection level, you can use the `globals` > `collectionPreRequestScripts` configuration.
-The `operationPreRequestScripts` is inserted on the request level.
+The `operationPreRequestScripts` configuration injects pre-request scripts at request level.
+The default runtime is Postman. Set `runtime: bruno` to target Bruno instead.
+For collection-level scripts, use `globals.collectionPreRequestScripts` for Postman or `globals.collectionBrunoPreRequestScripts` for Bruno.
+
+For example, the following configuration adds a Bruno collection script and a request script:
+
+```yaml
+globals:
+  collectionBrunoPreRequestScripts:
+    - 'bru.setVar("tenant", "demo")'
+operationPreRequestScripts:
+  - openApiOperationId: getUsers
+    runtime: bruno
+    scripts:
+      - 'req.setHeader("X-Tenant", bru.getVar("tenant"))'
+```
+
+Scripts are emitted only for their target runtime. Exporting to the other runtime reports a warning and omits the incompatible script. The legacy pipeline does not support Bruno scripts. The native runner does not execute custom runtime scripts.
 
 #### operationPreRequestScripts options
 
@@ -814,7 +829,8 @@ The `operationPreRequestScripts` is inserted on the request level.
 - **openApiOperation (String)** : Reference to combination of the OpenAPI method & path, for which the "Pre-request Scripts" will be inserted (example: `GET::/crm/leads`)
 - **excludeForOperations (Array | optional)** : References to OpenAPI operations that will be skipped for targeting. (example: `["leadsAdd", "GET::/crm/leads/{id}"]`)
 
-- **scripts (Array)** : Array of scripts that will be injected as Postman Pre-request Scripts on request level, that will be executed before the targeted requests in this collection. Values can be the script content or path to the script file (with `file:` prefix).
+- **runtime (String | optional)** : `postman` (default) or `bruno`. Bruno requires the OpenCollection pipeline.
+- **scripts (Array)** : Scripts to execute before the targeted requests. Values can be script content or a path to the script file (with `file:` prefix).
 
 <hr>
 
@@ -828,6 +844,7 @@ The configuration defined in the `globals` will be executed on the full Postman 
 - **variableCasing** : Change the casing of the auto-generated Postman variables. Supported values are: `camelCase`, `pascalCase`, `kebabCase`, `trainCase`, `snakeCase`, `adaCase`, `constantCase`, `cobolCase`, `dotNotation`. See the [Assign & Overwrite example](https://github.com/apideck-libraries/portman/tree/main/examples/testsuite-assign-overwrite#globals) for the different casing options.
 - **separatorSymbol (Default: "::")** : Change the separator symbol for the auto-generated Postman testName description (Example: `[GET]::/crm/leads - Status code is 2xx`). Helpful when using the [postman-to-k6](https://github.com/apideck-libraries/postman-to-k6) converter.
 - **collectionPreRequestScripts** : Array of scripts that will be injected as Postman Collection Pre-request Scripts that will be executed by Postman before every request in this collection. Values can be the script content or path to the script file (with `file:` prefix).
+- **collectionBrunoPreRequestScripts** : Bruno collection-level pre-request scripts. Values can be script content or a file path with the `file:` prefix. Requires the OpenCollection pipeline.
 - **collectionTestScripts**: Array of scripts that will be injected as Postman Collection Test Scripts will be executed by Postman after every request in this collection. Values can be the script content or path to the script file (with `file:` prefix).
 - **collectionVariables**: A map of key value pairs that will inserted as Postman collection variables.
 - **keyValueReplacements** : A map of parameter key names that will have their values replaced with the provided Postman variables.

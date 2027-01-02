@@ -22,4 +22,10 @@ it('adds pre-request scripts in order', () => {
     { runtime: 'postman', phase: 'before-request', code: 'first()' },
     { runtime: 'postman', phase: 'before-request', code: 'second()' }
   ])
+  addPreRequestScripts(op, ['bru.setVar("ready", "yes")'], 'bruno')
+  expect(op.scripts[2]).toEqual({
+    runtime: 'bruno',
+    phase: 'before-request',
+    code: 'bru.setVar("ready", "yes")'
+  })
 })

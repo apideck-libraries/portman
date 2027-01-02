@@ -73,6 +73,12 @@
     "globals": {
       "additionalProperties": false,
       "properties": {
+        "collectionBrunoPreRequestScripts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "collectionPreRequestScripts": {
           "items": {
             "type": "string"
@@ -440,6 +446,13 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "runtime": {
+            "enum": [
+              "postman",
+              "bruno"
+            ],
+            "type": "string"
           },
           "scripts": {
             "items": {
@@ -1687,6 +1700,13 @@
                                   },
                                   "type": "array"
                                 },
+                                "runtime": {
+                                  "enum": [
+                                    "postman",
+                                    "bruno"
+                                  ],
+                                  "type": "string"
+                                },
                                 "scripts": {
                                   "items": {
                                     "type": "string"
@@ -2141,6 +2161,13 @@
                               "type": "string"
                             },
                             "type": "array"
+                          },
+                          "runtime": {
+                            "enum": [
+                              "postman",
+                              "bruno"
+                            ],
+                            "type": "string"
                           },
                           "scripts": {
                             "items": {

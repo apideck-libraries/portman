@@ -145,7 +145,7 @@ export function createVariationBuilder(
           prepend: setting.append === false
         })
     for (const setting of variation.operationPreRequestScripts || [])
-      addPreRequestScripts(op, setting.scripts || [])
+      addPreRequestScripts(op, setting.scripts || [], setting.runtime)
   }
   const expandVariation = (
     base: PortmanOperation,

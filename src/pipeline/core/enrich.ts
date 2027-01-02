@@ -95,7 +95,7 @@ export function enrichCollection(
   }
   for (const setting of config.operationPreRequestScripts || [])
     for (const op of select(setting)) {
-      addPreRequestScripts(op, setting.scripts || [])
+      addPreRequestScripts(op, setting.scripts || [], setting.runtime)
     }
   // Global value substitutions establish defaults. Explicit request
   // overwrites must remain the final values on the base requests.

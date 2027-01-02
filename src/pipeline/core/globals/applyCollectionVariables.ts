@@ -53,9 +53,17 @@ export function applyCollectionVariables(
     for (const code of scripts || []) {
       result.collection.request ||= {}
       result.collection.request.scripts ||= []
-      // Runtime specific collection scripts are emitted only by the Postman plugin.
+      // Runtime-specific scripts are emitted by the matching output plugin.
       result.metadata.globalScripts ||= []
       result.metadata.globalScripts.push({ runtime: 'postman', phase, code: readScript(code) })
     }
+  }
+  for (const code of globals?.collectionBrunoPreRequestScripts || []) {
+    result.metadata.globalScripts ||= []
+    result.metadata.globalScripts.push({
+      runtime: 'bruno',
+      phase: 'before-request',
+      code: readScript(code)
+    })
   }
 }
