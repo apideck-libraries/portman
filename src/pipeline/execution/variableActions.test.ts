@@ -24,7 +24,7 @@ it('supports bounded property and index selectors without executing code', () =>
     expect(() => actionPath(expression, 'after-response')).toThrow('Unsupported')
 })
 
-it('writes to the requested scope and rejects missing values', () => {
+it('writes to the requested scope and preserves values when a selector is missing', () => {
   const store = new ScopedVariableStore()
   store.addFolder('0')
   const scope = store.request(['0'])
@@ -43,14 +43,14 @@ it('writes to the requested scope and rejects missing values', () => {
   )
   expect(scope.values('folder').token).toBe('abc')
   expect(scope.values('environment').token).toBe(42)
-  expect(() =>
-    executeVariableActions(
-      [action('res.body.missing')],
-      'after-response',
-      { res: { body: {} } },
-      scope
-    )
-  ).toThrow('returned no value')
+  scope.set('token', 'previous')
+  executeVariableActions(
+    [action('res.body.missing')],
+    'after-response',
+    { res: { body: {} } },
+    scope
+  )
+  expect(scope.values().token).toBe('previous')
   expect(() => validateVariableActions([action('res.body.id + 1')])).toThrow('Unsupported')
 })
 

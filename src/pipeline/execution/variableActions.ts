@@ -81,7 +81,7 @@ export function executeVariableActions(
       value = value[key]
       previous = key
     }
-    if (!variables.assign(action.variable.name, value, action.variable.scope))
-      throw new Error('OpenCollection selector returned no value: ' + action.selector.expression)
+    // Missing values leave the previous variable intact, matching Portman assignments.
+    variables.assign(action.variable.name, value, action.variable.scope)
   }
 }

@@ -8,6 +8,17 @@ import { finish, newReport, renderScripts } from '../shared/render'
 import { validateOpenCollection } from '../../core/openCollectionValidation'
 import { replaceOutput } from '../shared/outputReplacements'
 import { prepareBrunoVariables } from '../shared/brunoVariables'
+import { assignmentActions } from './assignmentActions'
+
+function hasFolderScripts(collection: OpenCollection, location: number[]): boolean {
+  let items: any[] = collection.items || []
+  for (const index of location.slice(0, -1)) {
+    const folder = items[index]
+    if (folder?.request?.scripts?.length) return true
+    items = folder?.items || []
+  }
+  return false
+}
 
 // Bruno may parse the URL before resolving its variables when applying query
 // authentication. Put the key directly on the request URL for both layouts.
@@ -126,7 +137,30 @@ export class OpenCollectionPlugin implements OutputPlugin {
       }
       // Bruno's declarative assertion reporter uses the expression as its title.
       // Render generated checks as named tests to preserve Portman's report titles.
-      const scripts = renderScripts(op, 'bruno', options, report)
+      const actions =
+        options.format === 'opencollection'
+          ? assignmentActions(
+              op,
+              options.logAssignVariables,
+              Boolean(
+                collection.request?.scripts?.length ||
+                input.metadata.globalScripts?.some(script => script.phase === 'tests') ||
+                item.runtime?.scripts?.length ||
+                item.runtime?.assertions?.length ||
+                hasFolderScripts(collection, op.itemPath)
+              )
+            )
+          : undefined
+      if (actions) {
+        item.runtime ||= {}
+        item.runtime.actions = [...actions, ...(item.runtime.actions || [])]
+      }
+      const scripts = renderScripts(
+        actions ? { ...op, variableAssignments: [] } : op,
+        'bruno',
+        options,
+        report
+      )
       if (scripts.length) {
         item.runtime ||= {}
         item.runtime.scripts ||= []
