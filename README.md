@@ -874,6 +874,8 @@ The API provides `portman.variables.get/set/unset/resolve`, `portman.request`, a
 
 For body signing, sign the exact string assigned to the request. This also handles JSON bodies containing unquoted templates, which the script receives as text.
 
+When scripts resolve or edit JSON bodies, send IDs above `Number.MAX_SAFE_INTEGER` as strings if the API allows it, since JavaScript numbers can lose precision.
+
 ```javascript
 const resolved = portman.variables.resolve(portman.request.body)
 const body = typeof resolved === "string" ? resolved : JSON.stringify(resolved)
