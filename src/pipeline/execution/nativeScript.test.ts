@@ -541,3 +541,45 @@ it('reports unresolved and circular values during explicit resolution', async ()
     )
   ).rejects.toThrow('Cannot resolve a circular value')
 })
+
+it('resolves raw JSON template values without turning numbers into strings', async () => {
+  const { collection, http } = scriptedRequest(`
+    portman.variables.set("count", 3);
+    portman.variables.set("enabled", true);
+    portman.variables.set("details", { id: 7 });
+    const body = portman.variables.resolve(portman.request.body);
+    if (typeof body.count !== "number" || body.enabled !== true || body.details.id !== 7)
+      throw Error("raw JSON types were lost");
+    if (body.label !== "3") throw Error("quoted template changed type");
+    portman.request.body = body;
+  `)
+  http.body = {
+    type: 'json',
+    data: '{"count":"{{{count}}}","enabled":"{{{enabled}}}","details":"{{{details}}}","label":"{{count}}"}'
+  }
+  const fetcher = jest.fn(async (_url: any, _init?: RequestInit) => new Response('OK'))
+  const report = await executePortmanCollection(collection, { fetch: fetcher })
+  expect(report.requests[0].outcome).toBe('passed')
+  expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({
+    count: 3,
+    enabled: true,
+    details: { id: 7 },
+    label: '3'
+  })
+})
+
+it('resolves raw JSON text and rejects invalid raw values', async () => {
+  const result = await runNativeScript(
+    script(`
+    portman.variables.set("n", 3);
+    portman.variables.set("text", "not-json");
+    portman.variables.set("json", portman.variables.resolve('{"n":"{{{n}}}"}'));
+    try { portman.variables.resolve("{{{text}}}"); }
+    catch (error) { portman.variables.set("error", error.message); }
+  `),
+    input,
+    noRequest
+  )
+  expect(result.changes.json).toBe('{"n":3}')
+  expect(result.changes.error).toContain('Raw JSON variable is not valid JSON: text')
+})

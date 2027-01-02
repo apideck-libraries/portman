@@ -1,3 +1,6 @@
+import { rawJsonTemplate } from './jsonTemplateSyntax'
+export { rawJsonTemplate } from './jsonTemplateSyntax'
+
 // Keep templates as JSON strings in the internal model while accepting raw JSON templates.
 export function parseJsonTemplate(input: string): any {
   let quoted = false
@@ -20,14 +23,6 @@ export function parseJsonTemplate(input: string): any {
     else if (c === '"') quoted = !quoted
   }
   return JSON.parse(safe)
-}
-
-// Triple braces denote an unquoted JSON value in Portman's template syntax.
-export function rawJsonTemplate(input: string): string {
-  return input.replace(
-    /(?<!\\)"\{\{\{([^{}]+)\}\}\}"/g,
-    (_match, name: string) => '{{' + name + '}}'
-  )
 }
 
 // Postman also treats these built-in variables as raw JSON values.
