@@ -8,6 +8,7 @@ import { runNativeScript } from './nativeScript'
 import type { NativeScriptRequest, ScriptPatch } from './nativeScript'
 import { ScopedVariableStore } from './scopedVariables'
 import type { RequestVariables } from './scopedVariables'
+import { executeVariableActions, validateVariableActions } from './variableActions'
 import {
   bodyContentType,
   prepareAuthentication,
@@ -136,11 +137,29 @@ function scriptRequest(
     .replace(/%7B%7B/gi, '{{')
     .replace(/%7D%7D/gi, '}}')
   const body = selectedBody(http.body)
+  let bodyValue = body?.data
+  if (body?.type === 'json' && typeof bodyValue === 'string') {
+    try {
+      bodyValue = JSON.parse(bodyValue)
+    } catch {
+      // A template can contain unresolved values and remain a string.
+    }
+  }
   return {
     url: base + (queryText ? '?' + queryText : '') + hash,
     method: String(http.method || 'GET').toUpperCase(),
     headers,
-    ...(body ? { body: body.data } : {})
+    ...(body ? { body: bodyValue } : {})
+  }
+}
+
+function checkedActions(action: () => void): void {
+  try {
+    action()
+  } catch (error) {
+    throw new ExecutionError(
+      error instanceof Error ? error.message : 'OpenCollection action failed'
+    )
   }
 }
 
@@ -526,8 +545,8 @@ async function runNativeRequest(
       collection.collection.request?.scripts?.length
     )
       throw new ExecutionError(blocked || 'Collection scripts are unsupported')
-    if (collection.collection.request?.actions?.length || item.runtime?.actions?.length)
-      throw new ExecutionError('OpenCollection actions are unsupported')
+    const actions = [...(defaults.actions || []), ...(item.runtime?.actions || [])]
+    checkedActions(() => validateVariableActions(actions))
     if (
       op.scripts.some(
         script => script.runtime !== 'portman' || script.phase !== 'before-request'
@@ -540,6 +559,15 @@ async function runNativeRequest(
     if (collection.metadata.issues?.some(issue => issue.severity === 'error'))
       throw new ExecutionError('Collection has unresolved compatibility errors')
     if (!item.http) throw new ExecutionError('Only HTTP requests are supported')
+    if (actions.some(action => !action.disabled && action.phase === 'before-request'))
+      checkedActions(() =>
+        executeVariableActions(
+          actions,
+          'before-request',
+          { req: scriptRequest(item, op, defaults, scope.strings()) },
+          scope
+        )
+      )
     let variables = scope.strings()
     const scripts = [
       ...(collection.metadata.globalScripts || []).filter(script => script.runtime === 'portman'),
@@ -635,6 +663,9 @@ async function runNativeRequest(
         scope.set(assignment.name, value)
       }
     }
+    checkedActions(() =>
+      executeVariableActions(actions, 'after-response', { res: response }, scope)
+    )
     result.outcome = result.assertions.some(assertion => !assertion.passed) ? 'failed' : 'passed'
   } catch (error) {
     result.error = error instanceof ExecutionError ? error.message : describeExecutionFailure(error)
@@ -704,10 +735,7 @@ export async function executePortmanCollection(
       if (item.items) {
         const folder = item.request || {}
         store.addFolder(location.join('/'), folder.variables)
-        const folderBlocked =
-          folder.scripts?.length || folder.actions?.length
-            ? 'Folder scripts or actions are unsupported'
-            : blocked
+        const folderBlocked = folder.scripts?.length ? 'Folder scripts are unsupported' : blocked
         await visit(
           item.items,
           location,
@@ -715,6 +743,7 @@ export async function executePortmanCollection(
             auth: folder.auth && folder.auth !== 'inherit' ? folder.auth : defaults.auth,
             headers: [...(defaults.headers || []), ...(folder.headers || [])],
             variables: [...(defaults.variables || []), ...(folder.variables || [])],
+            actions: [...(defaults.actions || []), ...(folder.actions || [])],
             settings: folder.settings || defaults.settings
           },
           folderBlocked,
