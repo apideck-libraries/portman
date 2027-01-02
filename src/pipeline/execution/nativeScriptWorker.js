@@ -12,9 +12,12 @@ const request = workerData.input.request
 const pending = new Map()
 let nextId = 0
 let scriptIndex = 0
+let logBytes = 0
+let logsTruncated = false
 
 const send = value => parentPort.postMessage(JSON.parse(JSON.stringify(value)))
 const log = (...values) => {
+  if (logsTruncated) return
   const line = values
     .map(value =>
       typeof value === 'string'
@@ -28,7 +31,18 @@ const log = (...values) => {
           })
     )
     .join(' ')
-  send({ type: 'log', line })
+  const marker = ' [truncated]'
+  const remaining = Math.max(0, workerData.maxLogBytes - Buffer.byteLength(marker) - logBytes - 1)
+  const bytes = Buffer.from(line, 'utf8')
+  if (bytes.length > remaining) {
+    // Drop an incomplete UTF-8 character at the boundary.
+    const prefix = new TextDecoder().decode(bytes.subarray(0, remaining), { stream: true })
+    logsTruncated = true
+    send({ type: 'log', line: prefix + marker })
+  } else {
+    logBytes += bytes.length + 1
+    send({ type: 'log', line })
+  }
 }
 
 // Headers remain directly editable as properties. The convenience methods are

@@ -67,6 +67,7 @@ export async function runNativeScripts(
     const worker = new Worker(path.join(__dirname, 'nativeScriptWorker.js'), {
       workerData: {
         scripts,
+        maxLogBytes,
         input: { ...input, request: { ...input.request, query: input.request.query || [] } }
       },
       env: {},

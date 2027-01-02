@@ -482,9 +482,14 @@ it('limits individual messages and logs independently', async () => {
   await expect(
     runNativeScript(script('portman.variables.set("big", "x".repeat(1100000))'), input, noRequest)
   ).rejects.toThrow('message exceeds 1 MiB limit')
-  await expect(
-    runNativeScript(script('console.log("x".repeat(66000))'), input, noRequest)
-  ).rejects.toThrow('script logs exceed 64 KiB limit')
+  const result = await runNativeScript(
+    script('console.log("é".repeat(66000)); console.log("ignored")'),
+    input,
+    noRequest
+  )
+  expect(result.logs).toHaveLength(1)
+  expect(result.logs[0]).toMatch(/\[truncated\]$/)
+  expect(Buffer.byteLength(result.logs[0], 'utf8')).toBeLessThanOrEqual(64 * 1024)
 })
 
 it('logs errors and circular objects without throwing', async () => {
@@ -582,4 +587,45 @@ it('resolves raw JSON text and rejects invalid raw values', async () => {
   )
   expect(result.changes.json).toBe('{"n":3}')
   expect(result.changes.error).toContain('Raw JSON variable is not valid JSON: text')
+})
+
+it.each([
+  {
+    label: 'formatted JSON without templates',
+    data: '{\n  "a": 1,\n  "b": "x"\n}',
+    expected: '{"a":1,"b":"x"}'
+  },
+  { label: 'unquoted JSON templates', data: '{"n": {{count}}}', expected: '{"n": 3}' }
+])('signs the exact bytes sent for $label', async ({ data, expected }) => {
+  const { createHmac } = await import('crypto')
+  const { collection, http } = scriptedRequest(`
+    portman.variables.set("count", 3);
+    const resolved = portman.variables.resolve(portman.request.body);
+    const body = typeof resolved === "string" ? resolved : JSON.stringify(resolved);
+    portman.request.body = body;
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode("secret"),
+      {name:"HMAC",hash:"SHA-256"}, false, ["sign"]);
+    const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
+    portman.request.headers.set("X-Signature", Array.from(new Uint8Array(signature),
+      b => b.toString(16).padStart(2, "0")).join(""));
+  `)
+  http.body = { type: 'json', data }
+  const fetcher = jest.fn(async (_url: any, _init?: RequestInit) => new Response('OK'))
+  const report = await executePortmanCollection(collection, { fetch: fetcher })
+  expect(report.requests[0].outcome).toBe('passed')
+  const init = fetcher.mock.calls[0][1]!
+  expect(init.body).toBe(expected)
+  const signature = createHmac('sha256', 'secret').update(String(init.body)).digest('hex')
+  expect(new Headers(init.headers).get('x-signature')).toBe(signature)
+})
+
+it('continues sending the main request after logs are truncated', async () => {
+  const { collection } = scriptedRequest(
+    'console.log("x".repeat(100000)); portman.request.headers.set("X-Ready", "yes")'
+  )
+  const fetcher = jest.fn(async () => new Response('OK'))
+  const report = await executePortmanCollection(collection, { fetch: fetcher })
+  expect(report.requests[0].outcome).toBe('passed')
+  expect(report.requests[0].scriptLogs?.[0]).toEqual(expect.stringContaining('[truncated]'))
+  expect(fetcher).toHaveBeenCalledTimes(1)
 })
